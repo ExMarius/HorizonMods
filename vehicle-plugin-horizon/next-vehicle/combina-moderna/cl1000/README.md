@@ -14,3 +14,13 @@ python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/minecraft/build_part
 Primul pas reconstruiește cele 453 mesh-uri drept cuburi din aceleași vârfuri și texturi, păstrând grupurile și rotațiile din fișierul utilizatorului. Al doilea aplică transformările ierarhiei în fiecare cub, scalează lățimea totală la 4,8 blocuri (estimare) și le repartizează în grupuri de vehicul. Roțile, tubul, scaunul și rabatorul sunt identificate din numele grupurilor sursă; o parte a hederului este identificată spațial. Pivoții și împărțirea hederului sunt estimative, `intake_auger` este încă gol. Rezultă lungime totală aproximativă 8,50 blocuri și înălțime 3,72 blocuri; cerința de 4,8 blocuri se aplică lățimii totale, nu unei măsurători certificate a hederului.
 
 Exportul experimental conține 96 părți ItemDisplay și 453 cuburi, nu este optimizat conform țintei anterioare de 250–300 elemente. Nu este un pack complet și nu trebuie instalat peste cel al serverului. Texturile, orientarea UV, transparența, ierarhia/pivoții și poziția jucătorului trebuie verificate în client. Nu sunt implementate în plugin rigul, animațiile, recoltarea, buncărul, descărcarea, transferul sau gararea acestui vehicul. Nu a fost efectuat niciun deploy pentru combină.
+
+## Pregătirea unei copii a pack-ului serverului
+
+După exportul de mai sus, `merge_resource_pack.py` adaugă modelele într-o **copie nouă** a unui pack 1.21.4 indicat explicit, verificând SHA-256 al bazei, coliziunile și referințele asset-urilor. Nu instalează și nu suprascrie intrările sau un output existent. Exemplu (înlocuiți căile și hash-ul cu cele reale):
+
+```sh
+python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py <pack-server.zip> downloads/combina-cl1000-bb-piese.zip downloads/combina-cl1000-bb-piese-manifest.json <pack-nou.zip> --base-sha256 <sha256-pack-server>
+```
+
+Pack-ul rezultat este experimental, nu adaugă singur vehiculul în plugin și nu trebuie instalat până nu sunt gata rigul și verificările din Minecraft.
