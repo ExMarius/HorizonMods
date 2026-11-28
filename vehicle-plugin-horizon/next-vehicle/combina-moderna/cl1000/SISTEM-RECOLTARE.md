@@ -1,11 +1,11 @@
 # Propunere: recoltare și descărcare CL1000
 
-Acesta este un plan, nu o funcție instalată. În preview, culturile, tractorul și remorca sunt schematice; capacitatea și cantitățile afișate nu sunt stabilite pentru server.
+Acesta este un plan, nu o funcție instalată. Preview-ul folosește texturi Minecraft pentru culturi și iteme, respectiv modelele tractorului și remorcilor din proiect; amplasarea lor este aproximativă. Capacitatea și cantitățile afișate nu sunt stabilite pentru server.
 
 ## Recoltare
 
 - Hederul de cereale și rabatorul lucrează în fața combinei, în timp ce aceasta înaintează. Încep cu grâul Minecraft ajuns la maturitate; plantele imature rămân intacte.
-- Grâul matur produce grâu (`WHEAT`) și semințe (`WHEAT_SEEDS`), în cantități provenite din loot-ul Minecraft, nu generate în mod fix ca în preview. Se colectează în buncăr pe tipuri distincte. În Minecraft, un balot de fân (`HAY_BLOCK`) nu este același lucru cu grâul; transformarea automată în baloți sau recoltarea ierbii ca fân necesită confirmare.
+- Grâul matur produce grâu (`WHEAT`) și semințe (`WHEAT_SEEDS`), în cantități provenite din loot-ul Minecraft, nu generate în mod fix ca în preview. Se colectează în buncăr pe tipuri distincte. Conform deciziei utilizatorului, nu se produc brazde, paie sau baloturi: grâul și semințele merg în buncăr, apoi în remorcă.
 - Cu hederul ridicat la/peste −6° sau treieratul oprit, rabatorul încetinește treptat și recoltarea se oprește. Cu buncărul plin, combina nu distruge plantele a căror recoltă nu încape. Porumbul rămâne neimplementat.
 
 ## Transfer în remorcă, inclusiv în mers
@@ -21,3 +21,10 @@ Acesta este un plan, nu o funcție instalată. În preview, culturile, tractorul
 - Mișcarea rabatorului, a roților și a tubului; sunete și particule limitate; feedback când hederul este ridicat. Fără logici pentru porumb până la o etapă ulterioară.
 - Persistență pentru conținut și starea relevantă, restaurare după garare/restart; descărcarea activă se oprește la dispariția unui vehicul. Compatibilitate cu inventarele existente, fără un jurnal tranzacțional nou în această etapă.
 - Folosim mecanismele de evenimente ale serverului pentru recoltare și păstrăm protecțiile suplimentare amânate. Nu încărcăm chunk-uri doar ca să căutăm remorci; căutarea și particulele se limitează la vehiculele apropiate și active.
+
+## Ordinea de integrare
+
+1. Model și rig: integrare în pack-ul existent fără suprascrierea celorlalte modele, afișare și poziția șoferului, apoi roți, heder, rabator și tub. Conversia actuală are 96 părți ItemDisplay, pivoți și UV nevalidate în client; se verifică în Minecraft înainte de a pretinde fidelitate sau performanță.
+2. Comportament: înaintare, ridicare heder și oprire graduală, recoltare matură și buncăr persistent; fără recoltarea porumbului.
+3. Descărcare: calculul poziției relative a gurii tubului pentru ambele remorci, transfer în inventarul lor existent inclusiv în mers, și efecte vizuale fără iteme reale duplicabile.
+4. Verificare cu utilizatorul în Minecraft: modele, locul șoferului, animații, culturi, inventar, garare și restart. Acestea nu au fost încă implementate sau validate pentru combină.
