@@ -28,3 +28,7 @@ Acesta este un plan, nu o funcție instalată. Preview-ul folosește texturi Min
 2. Comportament: înaintare, ridicare heder și oprire graduală, recoltare matură și buncăr persistent; fără recoltarea porumbului.
 3. Descărcare: calculul poziției relative a gurii tubului pentru ambele remorci, transfer în inventarul lor existent inclusiv în mers, și efecte vizuale fără iteme reale duplicabile.
 4. Verificare cu utilizatorul în Minecraft: modele, locul șoferului, animații, culturi, inventar, garare și restart. Acestea nu au fost încă implementate sau validate pentru combină.
+
+## Progres implementare
+
+`paper-plugin/.../vehicle/CombineHopper.java` conține contabilitatea inițială a grâului și semințelor și transferul limitat către inventarul existent al remorcii agricole. Nu este încă legat de un vehicul, recoltare, geometrie, comenzi sau persistență și nu constituie funcționalitate activă. Acceptarea unei recolte este integrală sau deloc și respinge iteme necunoscute/cu metadate; se scade din buncăr numai cantitatea acceptată de inventar. Persistența separată și crash-ul nu sunt tranzacționale. Capacitatea nu este stabilită.
