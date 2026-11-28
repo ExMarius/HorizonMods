@@ -39,7 +39,7 @@ final class CombineHopper {
      * rather than silently discarding item metadata or unrelated plugin drops.
      * A caller must handle the block break event and remove the block itself.
      */
-    boolean addHarvest(Collection<ItemStack> drops) {
+    boolean canAcceptHarvest(Collection<ItemStack> drops) {
         requireMainThread();
         Objects.requireNonNull(drops, "drops");
         long addWheat = 0, addSeeds = 0;
@@ -51,8 +51,15 @@ final class CombineHopper {
             if (addWheat + addSeeds > remaining()) return false;
         }
         if (addWheat + addSeeds == 0) return false;
-        wheat += (int) addWheat;
-        seeds += (int) addSeeds;
+        return true;
+    }
+
+    boolean addHarvest(Collection<ItemStack> drops) {
+        if (!canAcceptHarvest(drops)) return false;
+        for (ItemStack stack : drops) {
+            if (stack.getType() == Material.WHEAT) wheat += stack.getAmount();
+            else seeds += stack.getAmount();
+        }
         return true;
     }
 

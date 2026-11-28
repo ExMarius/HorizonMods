@@ -32,3 +32,5 @@ Acesta este un plan, nu o funcție instalată. Preview-ul folosește texturi Min
 ## Progres implementare
 
 `paper-plugin/.../vehicle/CombineHopper.java` conține contabilitatea inițială a grâului și semințelor și transferul limitat către inventarul existent al remorcii agricole. Nu este încă legat de un vehicul, recoltare, geometrie, comenzi sau persistență și nu constituie funcționalitate activă. Acceptarea unei recolte este integrală sau deloc și respinge iteme necunoscute/cu metadate; se scade din buncăr numai cantitatea acceptată de inventar. Persistența separată și crash-ul nu sunt tranzacționale. Capacitatea nu este stabilită.
+
+`CombineHarvest.java` pregătește recoltarea pe traseul hederului: parcurgere limitată, doar chunk-uri încărcate, grâu matur și eveniment `BlockBreakEvent` cu anulare respectată. Recolta integrală trebuie să încapă înainte de schimbarea blocului, nu se generează iteme pe sol. Calea trebuie conectată la hederul real, condițiile de mers, driver și buncărul persistent; nu rulează încă. Poziția/latimea necesită calibrare în Minecraft; evenimentele altor pluginuri trebuie verificate în practică.
