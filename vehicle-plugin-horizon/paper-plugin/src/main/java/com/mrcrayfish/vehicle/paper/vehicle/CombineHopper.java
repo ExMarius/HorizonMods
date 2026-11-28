@@ -6,7 +6,9 @@ import org.bukkit.Material;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -27,6 +29,47 @@ final class CombineHopper {
         this.capacity = capacity;
         this.wheat = wheat;
         this.seeds = seeds;
+    }
+
+    /**
+     * Restore from the existing vehicle storage snapshot representation. A null
+     * list represents a new/legacy vehicle with an empty hopper. Reject corrupt
+     * or incompatible data instead of clamping amounts or dropping metadata.
+     * The vehicle manager is not yet wired to use this method.
+     */
+    static CombineHopper fromStorage(int capacity, List<ItemStack> contents) {
+        requireMainThread();
+        if (contents == null) return new CombineHopper(capacity, 0, 0);
+        long wheat = 0, seeds = 0;
+        for (ItemStack stack : contents) {
+            if (stack == null || stack.getAmount() <= 0 || stack.hasItemMeta()
+                    || stack.getAmount() > stack.getMaxStackSize()) {
+                throw new IllegalArgumentException("Invalid saved combine hopper stack");
+            }
+            if (stack.getType() == Material.WHEAT) wheat += stack.getAmount();
+            else if (stack.getType() == Material.WHEAT_SEEDS) seeds += stack.getAmount();
+            else throw new IllegalArgumentException("Unsupported item in saved combine hopper");
+            if (wheat + seeds > capacity) throw new IllegalArgumentException("Saved hopper exceeds capacity");
+        }
+        return new CombineHopper(capacity, (int) wheat, (int) seeds);
+    }
+
+    /** Detached snapshot for StoredVehicle's existing item-list storage format. */
+    List<ItemStack> storageSnapshot() {
+        requireMainThread();
+        List<ItemStack> result = new ArrayList<>();
+        appendStacks(result, Material.WHEAT, wheat);
+        appendStacks(result, Material.WHEAT_SEEDS, seeds);
+        return result;
+    }
+
+    private static void appendStacks(List<ItemStack> output, Material type, int count) {
+        int maxStack = type.getMaxStackSize();
+        while (count > 0) {
+            int amount = Math.min(count, maxStack);
+            output.add(new ItemStack(type, amount));
+            count -= amount;
+        }
     }
 
     int wheat() { return wheat; }
