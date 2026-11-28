@@ -24,3 +24,11 @@ python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resourc
 ```
 
 Pack-ul rezultat este experimental, nu adaugă singur vehiculul în plugin și nu trebuie instalat până nu sunt gata rigul și verificările din Minecraft.
+
+## Metadate pentru viitorul rig Paper
+
+`generate_paper_parts.py` transformă manifestul de mai sus în `paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Cl1000Parts.java`, cu cele 96 modele, grupuri, pivoți și rotații. Verifică versiunea, axele, grupurile și numărul pieselor. Aceste date sunt pregătitoare: clasa nu creează afișaje și nu înregistrează vehiculul. Pivoții și împărțirea rămân aproximative.
+
+```sh
+python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/generate_paper_parts.py downloads/combina-cl1000-bb-piese-manifest.json vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Cl1000Parts.java
+```
