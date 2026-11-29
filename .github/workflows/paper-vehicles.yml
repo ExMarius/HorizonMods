@@ -168,10 +168,14 @@ jobs:
       - name: Validate compact combine assets
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_compact_assets.py
       - name: Compile and run targeted combine checks
-        run: >-
-          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test
-          --tests com.mrcrayfish.vehicle.paper.vehicle.CombineMechanismsTest
-          --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest
+        run: |
+          set -o pipefail
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test \
+            --tests com.mrcrayfish.vehicle.paper.vehicle.CombineMechanismsTest \
+            --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest 2>&1 | tee /tmp/cl1000-build.log || {
+            python3 -c "from pathlib import Path; lines=Path('/tmp/cl1000-build.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-45:])[:12000])"
+            exit 1
+          }
       - name: Build matching pack from verified release
         env:
           GH_TOKEN: ${{ github.token }}
