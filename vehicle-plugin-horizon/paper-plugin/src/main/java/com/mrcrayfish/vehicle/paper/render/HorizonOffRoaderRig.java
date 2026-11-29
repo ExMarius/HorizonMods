@@ -1,6 +1,5 @@
 package com.mrcrayfish.vehicle.paper.render;
 
-import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -24,6 +23,7 @@ final class HorizonOffRoaderRig {
     private static final float Z = 14.5F * 1.42F / 16F;
     private static final Quaternionf ITEM_YAW = new Quaternionf().rotateY((float)Math.PI);
     private final List<Piece> pieces = new ArrayList<>();
+    private final DisplayPoseCache poses = new DisplayPoseCache();
     private boolean wheelsVisible = true;
     private String wheelModel = "wheel_sports";
 
@@ -98,9 +98,8 @@ final class HorizonOffRoaderRig {
             center.sub(driverSeat);
             Transformation t = HorizonPartTransform.group(center, scale, p.group.origin(), p.group.rotation(), localRotation);
             Quaternionf right = new Quaternionf(t.getRightRotation()).mul(ITEM_YAW);
-            p.display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-            p.display.setRotation(anchor.getYaw(), 0);
-            p.display.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), t.getScale(), right));
+            poses.place(p.display, anchor, anchor.getYaw(),
+                    new Transformation(t.getTranslation(), t.getLeftRotation(), t.getScale(), right));
         }
     }
 

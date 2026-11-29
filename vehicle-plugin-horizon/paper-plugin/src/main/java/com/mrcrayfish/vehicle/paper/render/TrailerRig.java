@@ -2,7 +2,6 @@ package com.mrcrayfish.vehicle.paper.render;
 
 import com.mrcrayfish.vehicle.paper.vehicle.LandVehicleSpec;
 import com.mrcrayfish.vehicle.paper.vehicle.TrailerSpec;
-import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -41,6 +40,8 @@ public final class TrailerRig {
     private int lastGrainAmount = -1;
     private final List<Entity> entities;
     private int inventoryFingerprint = Integer.MIN_VALUE;
+    private final DisplayPoseCache poses = new DisplayPoseCache();
+    private Location lastInteractionPose;
 
     private TrailerRig(UUID trailerId, TrailerSpec spec, Interaction interaction, ItemDisplay body,
                        List<WheelDisplay> wheels, List<ExtraDisplay> extras,
@@ -240,8 +241,12 @@ public final class TrailerRig {
         }
         syncInventoryDisplays(root, inventoryContents);
         float yaw = root.getYaw();
-        interaction.teleport(root);
-        interaction.setRotation(yaw, 0.0F);
+        if (!root.equals(lastInteractionPose)) {
+            if (interaction.teleport(root)) {
+                interaction.setRotation(yaw, 0.0F);
+                lastInteractionPose = root.clone();
+            }
+        }
 
         if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
             if (tickCount % 5 == 0) updateBrightness(root);
@@ -372,6 +377,7 @@ public final class TrailerRig {
             ItemDisplay entity = current.entity;
             if (!entity.isValid()) {
                 entities.remove(entity);
+                poses.forget(entity);
                 entity.remove();
                 entity = inventoryDisplay(world, root, layout);
             } else if (!entity.getItemStack().isSimilar(layout.stack)) {
@@ -382,6 +388,7 @@ public final class TrailerRig {
         for (int index = inventoryDisplays.size() - 1; index >= desired.size(); index--) {
             InventoryDisplay removed = inventoryDisplays.remove(index);
             entities.remove(removed.entity);
+            poses.forget(removed.entity);
             removed.entity.remove();
         }
         for (int index = shared; index < desired.size(); index++) {
@@ -567,8 +574,7 @@ public final class TrailerRig {
             lastGrainAmount = 0;
             return;
         }
-        grain.teleport(root, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-        grain.setRotation(root.getYaw(), 0F);
+        poses.move(grain, root, root.getYaw());
         if (lastGrainAmount != amount) {
             boolean modern = spec.kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN;
             float bottom = modern ? 1.165F : .58F;
@@ -586,10 +592,10 @@ public final class TrailerRig {
 
     private void updateFluid(Location root, FluidVisual visual) {
         if (visual == null || visual.fraction() <= 0.0F) {
-            fluid.setVisibleByDefault(false);
+            if (fluid.isVisibleByDefault()) fluid.setVisibleByDefault(false);
             return;
         }
-        fluid.setVisibleByDefault(true);
+        if (!fluid.isVisibleByDefault()) fluid.setVisibleByDefault(true);
         BlockData data = visual.material().createBlockData();
         if (!data.matches(fluid.getBlock())) {
             fluid.setBlock(data);
@@ -599,9 +605,7 @@ public final class TrailerRig {
          * depth=1.67. It is drawn inside the common body transform. */
         float height = spec.bodyScale() * 9.9F * LandVehicleSpec.MODEL_UNIT
                 * Math.min(1.0F, visual.fraction());
-        fluid.teleport(root, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-        fluid.setRotation(root.getYaw(), 0.0F);
-        fluid.setTransformation(new Transformation(
+        poses.place(fluid, root, root.getYaw(), new Transformation(
                 new Vector3f(spec.bodyPartX(-0.3875F), spec.bodyPartY(-0.1875F),
                         spec.bodyPartZ(-0.99F)),
                 new Quaternionf(),
@@ -610,12 +614,10 @@ public final class TrailerRig {
                 new Quaternionf()));
     }
 
-    private static void place(ItemDisplay display, Location root, Vector3f center,
-                              Quaternionf leftRotation, Vector3f scale, Quaternionf rightRotation) {
-        display.teleport(root, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-        display.setRotation(root.getYaw(), 0.0F);
+    private void place(ItemDisplay display, Location root, Vector3f center,
+                       Quaternionf leftRotation, Vector3f scale, Quaternionf rightRotation) {
         Quaternionf itemDisplayCompensation = new Quaternionf(rightRotation).rotateY((float) Math.PI);
-        display.setTransformation(new Transformation(center, leftRotation, scale, itemDisplayCompensation));
+        poses.place(display, root, root.getYaw(), new Transformation(center, leftRotation, scale, itemDisplayCompensation));
     }
 
     private void updateBrightness(Location root) {

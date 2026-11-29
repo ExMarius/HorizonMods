@@ -1,6 +1,5 @@
 package com.mrcrayfish.vehicle.paper.render;
 
-import io.papermc.paper.entity.TeleportFlag;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -25,6 +24,7 @@ final class HorizonGoKartRig {
     private static final float REAR_Z = -11.4F * 1.18F / 16F;
     private static final Quaternionf ITEM_YAW = new Quaternionf().rotateY((float)Math.PI);
     private final List<Piece> pieces = new ArrayList<>();
+    private final DisplayPoseCache poses = new DisplayPoseCache();
     private boolean wheelsVisible = true;
     private String wheelModel = "wheel_standard";
     private String engineModel = "engine_iron";
@@ -113,9 +113,8 @@ final class HorizonGoKartRig {
             center.sub(driverSeat);
             Transformation t = HorizonPartTransform.group(center, scale, p.group.origin(), p.group.rotation(), localRotation);
             Quaternionf right = new Quaternionf(t.getRightRotation()).mul(ITEM_YAW);
-            p.display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-            p.display.setRotation(anchor.getYaw(), 0);
-            p.display.setTransformation(new Transformation(t.getTranslation(), t.getLeftRotation(), t.getScale(), right));
+            poses.place(p.display, anchor, anchor.getYaw(),
+                    new Transformation(t.getTranslation(), t.getLeftRotation(), t.getScale(), right));
         }
     }
 

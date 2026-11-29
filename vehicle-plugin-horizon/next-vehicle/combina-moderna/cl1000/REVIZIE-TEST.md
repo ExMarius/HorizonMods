@@ -95,3 +95,7 @@ La cererea utilizatorului, se instalează candidatul `experimental-exact-hybrid`
 ## Corecție experimentală a rotației ItemDisplay
 
 După raportul de piese plutitoare în testul de 35, candidatul este regenerat ținând cont de rotația de 180° a item display-ului din client, suplimentar rotației de compensare a rigului; acestea se anulează în calculul folosit pentru grupare. Roțile și grupurile incompatibile rămân neatinse față de backup; nu se rotunjesc unghiuri. Testul verifică toate colțurile celor 232 cuburi reunite conform modelului de transformări presupus și verifică identitatea modelelor rămase separate. Testul nu verifică UV, clientul Minecraft sau performanța; este o ipoteză de corecție, care necesită test vizual. Numărul rămâne 35 de afișaje vizibile.
+
+## Actualizări staționare: remorci și modelele Horizon
+
+Cache-ul compară separat poziția/rotația entității și transformarea afișajului pentru remorci, Horizon Go Kart și Horizon Off Roader. La poziție sau animație schimbată se actualizează valorile relevante; vibrația motorului Go Kart rămâne activă cât motorul funcționează. La remorci, încărcătura, nivelul de lichid/cereale, vizibilitatea, iluminarea și noile afișaje ale inventarului se procesează în continuare separat. Cache-ul afișajelor eliminate din inventar se curăță. Nu este modificat modelul combinei sau al celorlalte vehicule și nu se pretinde zero pachete ori câștig FPS fără măsurare; testul în joc al remorcilor, articulațiilor, pasagerilor și mecanismelor este necesar.
