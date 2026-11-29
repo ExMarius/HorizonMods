@@ -1600,6 +1600,23 @@ public final class LandVehicle {
         }
     }
 
+    /** CL1000 controls for the actual driver; never applies to other vehicles. */
+    public boolean combineCommand(Player player, String action) {
+        if (combine == null || player == null || driver().filter(player::equals).isEmpty()) return false;
+        switch (action.toLowerCase(java.util.Locale.ROOT)) {
+            case "heder" -> player.sendMessage(combine.toggleHeader()
+                    ? "Hederul coboară." : "Hederul se ridică.");
+            case "treierat" -> player.sendMessage(combine.toggleThresh()
+                    ? "Treierat pornit când hederul este coborât." : "Treierat oprit.");
+            case "tub" -> player.sendMessage(combine.togglePipe()
+                    ? "Tubul se deschide." : "Tubul se închide.");
+            case "buncar" -> player.sendMessage("Buncăr: grâu " + combine.wheat()
+                    + ", semințe " + combine.seeds() + " / " + combine.capacity() + " iteme.");
+            default -> player.sendMessage("/vehicle combina heder|treierat|tub|buncar");
+        }
+        return true;
+    }
+
     public boolean chestAttached() {
         return chestAttached;
     }

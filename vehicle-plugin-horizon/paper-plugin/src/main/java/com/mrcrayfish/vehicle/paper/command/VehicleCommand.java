@@ -53,6 +53,7 @@ public final class VehicleCommand implements CommandExecutor, TabCompleter {
                 else sender.sendMessage("Utilizare în joc: /vehicle tractare incarca|descarca");
             }
             case "sirena" -> siren(sender);
+            case "combina" -> combine(sender, args);
             case "cupleaza_remorca" -> { if (sender instanceof Player player) vehicles.trailers().coupleFarmTrailer(player); else sender.sendMessage("Doar din joc."); }
             case "cupleaza" -> { if (sender instanceof Player player) vehicles.trailers().couplePlough(player); else sender.sendMessage("Doar din joc."); }
             case "cupleaza_disc" -> { if (sender instanceof Player player) vehicles.trailers().coupleHarrow(player); else sender.sendMessage("Doar din joc."); }
@@ -145,6 +146,18 @@ public final class VehicleCommand implements CommandExecutor, TabCompleter {
         player.sendRichMessage("<gray>Vopseste cu o <gold>capsula de spray</gold> in mana, "
                 + "direct pe masina <gold>ridicata pe cric</gold> (la mecanic). "
                 + "Apropie-te de bancul de lucru pentru cric si unelte.</gray>");
+    }
+
+    /** Controls only the combine currently driven by the requesting player. */
+    private void combine(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage("Comanda se folosește în joc.");
+            return;
+        }
+        for (LandVehicle vehicle : vehicles.vehicles()) {
+            if (vehicle.combineCommand(player, args.length > 1 ? args[1] : "")) return;
+        }
+        player.sendMessage("Trebuie să fii la volanul unei combine CL1000.");
     }
 
     /** Only the driver may play the supplied sample; no fabricated emergency lights. */
