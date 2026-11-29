@@ -5,7 +5,7 @@ Requires numpy/scipy. Original geometry is kept in assets/backup-81. Output
 uses one native element rotation per cube. Angles and UV orientation require
 Minecraft client review; it does not replace the live assets.
 """
-import collections, copy, itertools, json, math, zipfile
+import argparse, collections, copy, itertools, json, math, zipfile
 from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -13,7 +13,8 @@ from scipy.spatial.transform import Rotation
 ROOT=Path(__file__).resolve().parent
 ASSETS=ROOT/'assets'
 BACKUP=ASSETS/'backup-81'
-OUTPUT=ASSETS/'experimental-10-display'
+TEN_OUTPUT=ASSETS/'experimental-10-display'
+EXACT_OUTPUT=ASSETS/'experimental-exact-hybrid'
 FACES={
  'north': ((0,0,-1),(-1,0,0),(0,-1,0)), 'south':((0,0,1),(1,0,0),(0,-1,0)),
  'east':((1,0,0),(0,0,-1),(0,-1,0)), 'west':((-1,0,0),(0,0,1),(0,-1,0)),
@@ -54,12 +55,13 @@ def remap_faces(faces,p):
         result[new]=value
     return result
 
-def build():
+def build(exact_only=False):
+    OUTPUT = EXACT_OUTPUT if exact_only else TEN_OUTPUT
     manifest=json.loads((BACKUP/'cl1000-cereale-manifest.json').read_text())
     with zipfile.ZipFile(BACKUP/'cl1000-cereale-parts.zip') as archive:
         files={n:archive.read(n) for n in archive.namelist()}
     OUTPUT.mkdir(parents=True, exist_ok=True)
-    report={'method':'nearest native rotation with quarter-turn axis permutation, cube centre as native pivot; approximate, not client verified','bones':{}}
+    report={'method':('exact rotations only; retains incompatible displays' if exact_only else 'nearest native rotation with quarter-turn axis permutation, cube centre as native pivot; approximate') + '; not client verified', 'bones':{}}
     for bone in ('body','header_assembly','reel','unloading_auger','seat_driver'):
         members=[p for p in manifest['parts'] if p['bone']==bone]
         base=next(p for p in members if p['rotation_degrees_xyz']==[0,0,0])
@@ -77,6 +79,8 @@ def build():
             axis,angle,n,p,approx=min((o for v,o in ranked if v < best+1e-9),
                 key=lambda o:(np.linalg.norm(o[3]-np.eye(3)),abs(o[1])))
             angular=math.degrees(math.acos(np.clip((np.trace(q.T@approx)-1)/2,-1,1)))
+            if exact_only and np.linalg.norm(q-approx) > 1e-7:
+                continue
             for element in model['elements']:
                 if 'rotation' in element:raise ValueError('Unexpected nested rotation')
                 lo=np.array(element['from'])-8;hi=np.array(element['to'])-8
@@ -104,7 +108,7 @@ def build():
             'max_angular_error_degrees':round(max(errors),4),'max_corner_error_blocks':round(worst_corner*8*1.1/16,4),
             'worst_part':worst_name}
     report['display_count']=len(manifest['parts']);report['cubes']=sum(p['element_count'] for p in manifest['parts'])
-    manifest['notes'] += ' APPROXIMATE experimental candidate; reference asset backup-81.'
+    manifest['notes'] += (' Exact-rotation hybrid candidate' if exact_only else ' APPROXIMATE experimental candidate') + '; reference asset backup-81; client verification required.'
     out=OUTPUT/'cl1000-cereale-parts.zip'
     with zipfile.ZipFile(out,'w',zipfile.ZIP_DEFLATED) as archive:
         for name,content in sorted(files.items()):
@@ -112,4 +116,7 @@ def build():
     (OUTPUT/'cl1000-cereale-manifest.json').write_text(json.dumps(manifest,separators=(',',':'))+'\n')
     (OUTPUT/'report.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))
-if __name__=='__main__':build()
+if __name__=='__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--exact-only', action='store_true', help='retain parts that cannot be converted exactly')
+    build(parser.parse_args().exact_only)
