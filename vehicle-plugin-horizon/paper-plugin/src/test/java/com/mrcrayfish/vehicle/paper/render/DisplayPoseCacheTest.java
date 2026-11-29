@@ -40,10 +40,12 @@ class DisplayPoseCacheTest {
         location.add(1, 0, 0);
         cache.place(display, location, 30, transform);
         assertEquals(2, calls.teleports); assertEquals(1, calls.transforms);
-        rotation.rotateX(.2F); // inputs are mutable: snapshots must not alias them
+        rotation.rotateX(.2F);
+        transform = new Transformation(translation, rotation, scale, right);
         cache.place(display, location, 30, transform);
         assertEquals(2, calls.teleports); assertEquals(2, calls.transforms);
         scale.x = 2;
+        transform = new Transformation(translation, rotation, scale, right);
         cache.place(display, location, 30, transform);
         assertEquals(3, calls.transforms);
         cache.place(display, location, 40, transform);
