@@ -146,13 +146,18 @@ final class CombineController {
         return selected;
     }
 
-    private static Location pipeOutlet(Location root, float pipeDegrees) {
-        // User-specified target in authored frame (-Z forward), converted to
-        // Paper local frame (+Z forward). The model's real opening may differ;
-        // this target is provisional until checked in Minecraft.
-        double x = 2.75D, z = 0D;
+    /** World point of Object_597's bottom-face centre, transformed by the
+     * same source pivot, Y rotation and model-facing correction as Cl1000Rig.
+     * Source values are calculated from the approved bbmodel at 4.8-block scale;
+     * client visual rendering and seat height still require in-game validation. */
+    static Location pipeOutlet(Location root, float pipeDegrees) {
+        double pivotX = -.82129754D, pivotZ = 1.03087248D;
+        double dx = -.82416107D - pivotX, dz = 4.92790694D - pivotZ;
+        double angle = Math.toRadians(-pipeDegrees), cos = Math.cos(angle), sin = Math.sin(angle);
+        double x = -(pivotX + dx * cos + dz * sin);
+        double z = -(pivotZ - dx * sin + dz * cos);
         double yaw = Math.toRadians(root.getYaw());
-        return root.clone().add(x * Math.cos(yaw) - z * Math.sin(yaw), 2.75D,
+        return root.clone().add(x * Math.cos(yaw) - z * Math.sin(yaw), 2.57101031D,
                 x * Math.sin(yaw) + z * Math.cos(yaw));
     }
 

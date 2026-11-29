@@ -30,6 +30,18 @@ class CombineMechanismsTest {
         assertEquals(auger, c.auger(), .0001F);
     }
 
+    @Test void openedOutletMatchesSourceNozzleAndTracksVehicleYaw() {
+        var root = new org.bukkit.Location(null, 10, 20, 30, 0, 0);
+        var outlet = CombineController.pipeOutlet(root, 90F);
+        assertEquals(14.718332, outlet.getX(), .0001);
+        assertEquals(22.571010, outlet.getY(), .0001);
+        assertEquals(28.971991, outlet.getZ(), .0001);
+        root.setYaw(90);
+        outlet = CombineController.pipeOutlet(root, 90F);
+        assertEquals(11.028009, outlet.getX(), .0001);
+        assertEquals(34.718332, outlet.getZ(), .0001);
+    }
+
     @Test void departureDoesNotRestartThreshing() {
         CombineController c = new CombineController();
         c.toggleHeader(); c.toggleThresh();

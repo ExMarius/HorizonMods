@@ -15,6 +15,10 @@ on:
       - '.github/workflows/paper-vehicles.yml'
   workflow_dispatch:
     inputs:
+      install_combine_test:
+        description: Install experimental CL1000 JAR and pack on test server (user restarts)
+        type: boolean
+        default: false
       build_combine_candidate:
         description: Build CL1000 candidate pack and Paper JAR without installing
         type: boolean
@@ -80,7 +84,7 @@ jobs:
           retention-days: 14
 
   recovery-package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.build_combine_candidate
+    if: github.event_name == 'workflow_dispatch' && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.build_combine_candidate && !inputs.install_combine_test
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -109,7 +113,7 @@ jobs:
           retention-days: 14
 
   combine-candidate:
-    if: github.event_name == 'workflow_dispatch' && inputs.build_combine_candidate && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins
+    if: github.event_name == 'workflow_dispatch' && inputs.build_combine_candidate && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.install_combine_test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -145,6 +149,53 @@ jobs:
             /tmp/cl1000/HorizonCL1000-candidate.zip
           if-no-files-found: error
           retention-days: 14
+
+  combine-install:
+    if: github.event_name == 'workflow_dispatch' && inputs.install_combine_test && !inputs.build_combine_candidate && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile and run targeted combine checks
+        run: >-
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test
+          --tests com.mrcrayfish.vehicle.paper.vehicle.CombineMechanismsTest
+          --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest
+      - name: Build matching pack from verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cl1000/base /tmp/cl1000/new
+          gh release download horizon-offroader-46130203080 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/cl1000/base
+          python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
+            /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-parts.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-manifest.json \
+            /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip \
+            --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918
+      - name: Publish experimental resource pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'CL1000 experimental test pack' --notes 'Unverified CL1000 visual and gameplay candidate for Minecraft 1.21.4.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+      - name: Install matching plugin and pack settings (no restart)
+        run: >-
+          python3 paper-vehicles/deploy/falix_install_cl1000.py
+          vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+          /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip
+          /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip
+          "$PACK_URL"
 
   recovery-install:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab
