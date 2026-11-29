@@ -48,6 +48,9 @@ public final class LandVehicleRig {
     private final ItemDisplay body;
     private HorizonOffRoaderRig horizonRig;
     private HorizonGoKartRig kartRig;
+    // CL1000 remains unreachable through the public vehicle registry for now.
+    private Cl1000Rig combineRig;
+    private float combineHeader, combinePipe, combineReel;
     private DaciaHorizonWheels daciaWheels;
     private final ItemDisplay engine;
     private final ItemDisplay steering;
@@ -138,7 +141,8 @@ public final class LandVehicleRig {
 
         boolean horizon = "horizon_off_roader".equals(spec.id());
         boolean horizonKart = "horizon_go_kart".equals(spec.id());
-        ItemDisplay body = display(world, location, (horizon || horizonKart) ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
+        boolean combine = "cl1000".equals(spec.id());
+        ItemDisplay body = display(world, location, (horizon || horizonKart || combine) ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
         mark(body, vehicleId);
         all.add(body);
 
@@ -178,7 +182,7 @@ public final class LandVehicleRig {
         }
 
         List<WheelDisplay> wheels = new ArrayList<>();
-        for (LandVehicleSpec.Wheel properties : (horizon || horizonKart) ? List.<LandVehicleSpec.Wheel>of() : spec.wheels()) {
+        for (LandVehicleSpec.Wheel properties : (horizon || horizonKart || combine) ? List.<LandVehicleSpec.Wheel>of() : spec.wheels()) {
             ItemDisplay wheel = display(world, location, model(wheelModelFor(spec, properties, "standard_wheel")));
             mark(wheel, vehicleId);
             all.add(wheel);
@@ -216,6 +220,7 @@ public final class LandVehicleRig {
         }
         if (horizon) rig.horizonRig = new HorizonOffRoaderRig(location, vehicleId, all);
         if (horizonKart) rig.kartRig = new HorizonGoKartRig(location, vehicleId, all);
+        if (combine) rig.combineRig = new Cl1000Rig(location, vehicleId, all);
         if ("dacia_logan_police".equals(spec.id())) {
             rig.daciaWheels = new DaciaHorizonWheels(location, vehicleId, all, spec);
             rig.setWheelModel("standard_wheel");
@@ -223,6 +228,15 @@ public final class LandVehicleRig {
         for (Entity entity : all) rig.markSpawnSession(entity);
         rig.update(location, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, false, 0);
         return rig;
+    }
+
+    /** Runtime animation values only; controls and safety gates belong to CL1000 logic. */
+    public void setCombineAnimation(float headerDegrees, float pipeDegrees, float reelDegrees) {
+        if (combineRig == null || !Float.isFinite(headerDegrees) || !Float.isFinite(pipeDegrees)
+                || !Float.isFinite(reelDegrees)) return;
+        combineHeader = Math.max(-16F, Math.min(0F, headerDegrees));
+        combinePipe = Math.max(0F, Math.min(90F, pipeDegrees));
+        combineReel = reelDegrees;
     }
 
     public UUID spawnSessionId() { return spawnSessionId; }
@@ -371,6 +385,9 @@ public final class LandVehicleRig {
         if (kartRig != null) kartRig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
                 frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()),
                 engineRunning, tickCount);
+
+        if (combineRig != null) combineRig.update(renderAnchor, driverSeat, chassisRotation,
+                combineHeader, combinePipe, combineReel, frontWheelRotation, rearWheelRotation);
 
         if (engine != null) {
             LandVehicleSpec.Part part = spec.engine();
@@ -971,6 +988,7 @@ public final class LandVehicleRig {
                 && (storageInteraction == null || storageInteraction.isValid())
                 && (horizonRig == null || horizonRig.valid())
                 && (kartRig == null || kartRig.valid())
+                && (combineRig == null || combineRig.valid())
                 && (daciaWheels == null || daciaWheels.valid())
                 && wheels.stream().allMatch(wheel -> wheel.entity.isValid())
                 && seats.stream().allMatch(seat -> seat.anchor.isValid());
@@ -1129,7 +1147,7 @@ public final class LandVehicleRig {
         }
         if (horizonRig != null) horizonRig.applyColor(rgb);
         if (kartRig != null) kartRig.applyColor(rgb);
-        if (horizonRig == null && kartRig == null && body != null && body.isValid()) {
+        if (horizonRig == null && kartRig == null && combineRig == null && body != null && body.isValid()) {
             policeColor = rgb;
             body.setItemStack(coloredStack(policeBodyModel(), rgb));
         }

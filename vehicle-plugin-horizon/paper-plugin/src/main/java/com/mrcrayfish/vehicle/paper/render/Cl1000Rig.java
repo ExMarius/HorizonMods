@@ -22,7 +22,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * CL1000 multipart display renderer. Not registered as a vehicle yet.
+ * CL1000 multipart display renderer. Draft vehicle is not publicly registered yet.
  * The 96 models and pivots are produced by the experimental Blockbench
  * conversion; UVs, axes, pivot positions and passenger position require an
  * actual client check. This class does not implement harvesting or controls.
@@ -108,8 +108,12 @@ final class Cl1000Rig {
                     .rotateZ(radians(part.rotationZ()))
                     .rotateY(radians(part.rotationY()))
                     .rotateX(radians(part.rotationX()));
-            Vector3f translation = new Quaternionf(chassis).transform(pivot).sub(driverSeat);
-            Quaternionf left = new Quaternionf(chassis).mul(animation).mul(partRotation);
+            // The authored front is -Z; land-vehicle forward is +Z in the
+            // Paper rig's local space. Rotate the complete model, not the
+            // individual parts, around the vehicle root before chassis pitch.
+            Quaternionf modelFacing = new Quaternionf().rotateY((float) Math.PI);
+            Vector3f translation = new Quaternionf(chassis).mul(modelFacing).transform(pivot).sub(driverSeat);
+            Quaternionf left = new Quaternionf(chassis).mul(modelFacing).mul(animation).mul(partRotation);
             ItemDisplay display = piece.display();
             display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
             display.setRotation(anchor.getYaw(), 0);

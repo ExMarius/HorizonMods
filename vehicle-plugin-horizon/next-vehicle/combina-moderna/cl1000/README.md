@@ -41,4 +41,4 @@ python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/generate_pape
 python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/build_showcase.py downloads/combina-cl1000-bb-piese.zip downloads/combina-cl1000-bb-piese-manifest.json downloads/CL1000-prezentare-minecraft-1.21.4.zip
 ```
 
-`Cl1000Rig.java` pregătește randarea celor 96 de piese cu grupuri separate pentru roți, heder, rabator și tub. Nu este încă instanțiat/înregistrat de `LandVehicleRig`; nu există încă vehicul CL1000, comenzi sau animații funcționale în server. Transformările sunt provizorii și trebuie compilate și verificate în client.
+`Cl1000Rig.java` pregătește randarea celor 96 de piese cu grupuri separate pentru roți, heder, rabator și tub. Este conectat la `LandVehicleRig` pentru definiția fizică experimentală `CL1000_DRAFT`, însă aceasta este intenționat neînregistrată în catalog: nu există încă vehicul CL1000 accesibil, comenzi sau gameplay funcțional pe server. Transformările sunt provizorii și trebuie compilate și verificate în client.

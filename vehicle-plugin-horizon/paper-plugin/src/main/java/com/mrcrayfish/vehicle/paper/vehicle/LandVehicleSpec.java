@@ -1025,6 +1025,27 @@ public record LandVehicleSpec(
      * source (VehicleUtil.createModDependentEntityType("cfm", "bath", ...)), and this
      * port only reproduces the Vehicle Mod's own source code/assets, not other mods'. */
 
+    /** CL1000 physical draft: deliberately not in BY_ID until pack, controls,
+     * harvesting and persistence are ready together. Dimensions and seat pose
+     * require calibration with the original model in the Minecraft client. */
+    public static final LandVehicleSpec CL1000_DRAFT = new LandVehicleSpec(
+            "cl1000", "Combina CL1000", "combina_cl1000_anchor",
+            4.8F, 3.72F, 1.0F,
+            1.0F, 0.0F, 0.0F,
+            8.0F, 30.0F, 4.58166F * MODEL_UNIT, -48.68009F * MODEL_UNIT, 4.0F,
+            15_000.0F, 0.25F, 0.8F, 1.6F, "vehicle:entity.tractor.engine",
+            false, new Point(0F, 0F, 0F), null, null, null, null, List.of(),
+            List.of(
+                    new Wheel(-1, true, -19.17136F * MODEL_UNIT, 12.88591F * MODEL_UNIT, -4.58166F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
+                    new Wheel(1, true, 19.77271F * MODEL_UNIT, 12.88591F * MODEL_UNIT, -4.58166F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
+                    new Wheel(-1, false, -14.017F * MODEL_UNIT, 8.61924F * MODEL_UNIT, -48.68009F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
+                    new Wheel(1, false, 13.47293F * MODEL_UNIT, 8.61924F * MODEL_UNIT, -48.68009F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F)),
+            List.of(new Seat(true, new Point(.6085F * MODEL_UNIT,
+                    37.73475F * MODEL_UNIT - RIDER_HEIGHT_CORRECTION, .72528F * MODEL_UNIT), 0F)),
+            false, "tow_bar", new Point(0F, 0F, 0F), new Point(0F, 0F, 0F),
+            null, null, List.of(), false
+    );
+
     private static final Map<String, LandVehicleSpec> BY_ID = Map.ofEntries(
             Map.entry(GO_KART.id, GO_KART),
             Map.entry(HORIZON_GO_KART.id, HORIZON_GO_KART),
@@ -1131,7 +1152,7 @@ public record LandVehicleSpec(
             }
             switch (id) {
                 // Grele/mari = LARGE_MOTOR (off_roader, sporturile, utilitarele):
-                case "off_roader", "horizon_off_roader", "dacia_logan_police", "bmw_m6", "sports_car", "mini_bus", "tractor", "utb_650", "speed_boat",
+                case "off_roader", "horizon_off_roader", "dacia_logan_police", "bmw_m6", "sports_car", "mini_bus", "tractor", "utb_650", "cl1000", "speed_boat",
                         "sports_plane", "compact_helicopter" -> {
                     return com.mrcrayfish.vehicle.paper.mechanic.EngineType.LARGE_MOTOR;
                 }
