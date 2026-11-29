@@ -124,6 +124,8 @@ jobs:
           java-version: '21'
       - name: Validate compact combine assets
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_compact_assets.py
+      - name: Validate experimental ten-display combine
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_ten_candidate.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
       - name: Compile plugin and run targeted combine unit checks
@@ -170,6 +172,8 @@ jobs:
           java-version: '21'
       - name: Validate compact combine assets
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_compact_assets.py
+      - name: Validate experimental ten-display combine
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_ten_candidate.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
       - name: Compile and run targeted combine checks

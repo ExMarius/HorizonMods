@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 class CompactWheelAssets(unittest.TestCase):
     def test_wheels_have_one_display_and_unchanged_cube_counts(self):
         manifest = json.loads((ROOT / 'assets/cl1000-cereale-manifest.json').read_text())
-        self.assertEqual(81, len(manifest['parts']))
+        self.assertEqual(10, len(manifest['parts']))
         self.assertEqual(453, sum(p['element_count'] for p in manifest['parts']))
         with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as z:
             self.assertIsNone(z.testzip())
@@ -34,9 +34,9 @@ class CompactWheelAssets(unittest.TestCase):
                         angles.append(rotation['angle'])
                 self.assertEqual({-45, -22.5, 22.5, 45}, set(angles))
 
-    def test_full_original_models_restored_without_proxy(self):
+    def test_candidate_is_the_experimental_export(self):
         current = (ROOT / 'assets/cl1000-cereale-parts.zip').read_bytes()
-        backup = (ROOT / 'assets/backup-81/cl1000-cereale-parts.zip').read_bytes()
+        backup = (ROOT / 'assets/experimental-10-display/cl1000-cereale-parts.zip').read_bytes()
         self.assertEqual(backup, current)
 
     def test_item_yaw_conjugates_native_x_rotation(self):

@@ -36,9 +36,10 @@ def main():
         flat.write_text(json.dumps(data,separators=(',',':'))+'\n')
         run(MINECRAFT/'build_parts.py',flat,'--variant','cereale','--compact-wheels','--output',pack,'--manifest',manifest)
         run(CL/'generate_paper_parts.py',manifest,java)
-        tracked=CL/'assets/cl1000-cereale-parts.zip'
-        tracked_java=ROOT/'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Cl1000Parts.java'
-        if pack.read_bytes()!=tracked.read_bytes():raise ValueError('Generated pack is not byte-identical to current game pack')
+        tracked=CL/'assets/backup-81/cl1000-cereale-parts.zip'
+        tracked_java=t/'backup-java.java'
+        run(CL/'generate_paper_parts.py', CL/'assets/backup-81/cl1000-cereale-manifest.json', tracked_java)
+        if pack.read_bytes()!=tracked.read_bytes():raise ValueError('Generated pack is not byte-identical to 81-display backup pack')
         if java.read_bytes()!=tracked_java.read_bytes():raise ValueError('Generated rig metadata differs')
-        print('PASS: user reassembly produces the exact same pack and rig as the 81-display game version.')
+        print('PASS: user reassembly produces the exact same pack and rig as the 81-display backup.')
 if __name__=='__main__':main()
