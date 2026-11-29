@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /**
  * CL1000 multipart display renderer. Draft vehicle is not publicly registered yet.
- * The 97 models and pivots are produced by the experimental Blockbench
+ * The 81 models and pivots are produced by the experimental Blockbench
  * conversion; UVs, axes, pivot positions and passenger position require an
  * actual client check. This class does not implement harvesting or controls.
  */
@@ -63,8 +63,8 @@ final class Cl1000Rig {
                     entity.setItemStack(item);
                     entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                     entity.setInterpolationDelay(0);
-                    entity.setInterpolationDuration(0);
-                    entity.setTeleportDuration(0);
+                    entity.setInterpolationDuration(1);
+                    entity.setTeleportDuration(1);
                     entity.setInvulnerable(true);
                     entity.setPersistent(false);
                     entity.setShadowRadius(0);
@@ -148,7 +148,7 @@ final class Cl1000Rig {
                 display.setRotation(anchor.getYaw(), 0);
             }
             // Body geometry is unchanged while driving straight: avoid sending
-            // 97 redundant metadata transforms every tick. Animated bones still
+            // 81 redundant metadata transforms every tick. Animated bones still
             // update independently whenever their actual transform changes.
             if (!translation.equals(piece.lastTranslation) || !left.equals(piece.lastRotation)) {
                 display.setTransformation(new Transformation(translation, left,

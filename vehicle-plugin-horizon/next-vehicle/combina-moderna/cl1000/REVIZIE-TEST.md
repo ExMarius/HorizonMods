@@ -17,3 +17,7 @@ Fizica folosește virajul punții spate în loc să vireze fizic puntea față �
 ## Reglaj ulterior: scaun, viraj, 50 km/h
 
 Punctul scaunului a fost ridicat 0,14 blocuri față de revizia anterioară (acum 0,16 sub perna scalată); poziția efectivă trebuie verificată în client. Ancorele combinei și piesele folosesc aceeași actualizare fără interpolare, pentru a evita defazarea la viraj, cu compromis posibil de mișcare mai sacadată la 20 TPS. La viteză maximă unghiul punții spate scade progresiv spre 12°; la staționare are până la 30°. Limita de 50 km/h este calculată în funcție de factorul cosmetic al HUD-ului, cu respectarea plafonului global al serverului; nu se garantează că motorul poate atinge limita în orice condiții. Comportamentul vizual și viteza efectivă trebuie măsurate în joc.
+
+## Optimizare roți și mișcare
+
+Fiecare roată folosește un singur ItemDisplay în loc de cinci: rotațiile fixe ale cuburilor sunt păstrate ca rotații de element Minecraft, iar întregul ansamblu primește aceeași rotație de viraj și rulare. Numărul total scade de la 97 la 81 afișaje (−16, aproximativ 16,5%), fără eliminarea cuburilor sau a texturilor. Comparația automată locală a verificat fiecare colț și fețele/UV-urile tuturor celor 68 cuburi de roată față de exportul anterior; validarea finală de client rămâne necesară. Pentru a îmbunătăți fluiditatea față de varianta fără interpolare, scaunul și piesele au aceeași interpolare de un tick. Costul TPS/FPS efectiv nu a fost măsurat și pot exista în continuare decalaje sau glitch-uri de client.
