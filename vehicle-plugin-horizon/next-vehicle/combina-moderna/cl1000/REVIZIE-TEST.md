@@ -87,3 +87,7 @@ Părțile modelului evitau deja transformările identice; acum și hitbox-ul, an
 La cererea utilizatorului, candidatul aproximativ cu 10 modele devine versiunea de test: corp, heder, rabator, melc, tub, patru roți și scaun/volan. Există în continuare o ancoră ItemDisplay goală și un Interaction: 12 entități tehnice fără șofer, 13 cu porcul suport. Nu există LOD. Piesele nu corespund exact celor nouă foldere: oasele animate sunt separate.
 
 Exportul conține toate cele 453 de cuburi, dar orientările sunt aproximative (maxim 45° și 0,235 blocuri la un colț, după raport). Poate arăta greșit; UV, geometria, virajele și FPS nu sunt validate în Minecraft. Copia exactă a packului anterior se află în `assets/backup-81/`; metadata se poate regenera cu generatorul din manifestul backup. Întregul istoric de mai sus descrie reviziile trecute, nu modelul activ.
+
+## Testul hibrid cu 35 ItemDisplay-uri
+
+La cererea utilizatorului, se instalează candidatul `experimental-exact-hybrid`: rotirile incompatibile nu sunt aproximate, ci păstrate în afișaje separate. Rezultă 35 de afișaje ale modelului, plus ancora goală de scaun și un Interaction: 37 entități tehnice fără șofer, 38 cu porcul de scaun. Matematica rotațiilor testată nu validează Minecraft, texturile sau animațiile. Versiunea cu 10 și backupul cu 81 sunt păstrate; instalarea necesită restart manual.

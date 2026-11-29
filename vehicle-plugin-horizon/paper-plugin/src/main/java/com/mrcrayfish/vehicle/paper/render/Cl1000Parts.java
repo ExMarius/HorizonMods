@@ -24,8 +24,31 @@ final class Cl1000Parts {
         new Bone("seat_driver", "body", -0.60850000F, 37.73475000F, -0.72528000F)
     );
     static final List<Part> PARTS = List.of(
+        new Part("combina_cereale_0000", "body", -135.00000000F, 45.00000000F, -90.00000000F),
+        new Part("combina_cereale_0001", "body", -112.50000000F, 45.00000000F, -90.00000000F),
+        new Part("combina_cereale_0003", "body", -67.50000000F, 45.00000000F, -90.00000000F),
+        new Part("combina_cereale_0004", "body", -45.00000000F, 45.00000000F, -90.00000000F),
+        new Part("combina_cereale_0005", "body", 8.50000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0006", "body", 0.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0033", "body", -35.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0034", "body", 13.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0035", "body", 80.50000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0038", "body", 15.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0039", "body", 30.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0040", "body", -12.50000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0042", "body", 5.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0043", "body", 10.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0047", "body", -8.50000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0048", "header_assembly", 0.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0049", "header_assembly", 0.00000000F, -72.50000000F, 0.00000000F),
+        new Part("combina_cereale_0050", "header_assembly", 0.00000000F, 72.50000000F, 0.00000000F),
+        new Part("combina_cereale_0052", "header_assembly", -15.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0053", "header_assembly", 7.50000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0054", "header_assembly", 30.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0055", "header_assembly", 52.50000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0056", "header_assembly", -5.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0057", "header_assembly", 82.50000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0058", "header_assembly", 15.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0059", "reel", 0.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0064", "intake_auger", 45.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0065", "unloading_auger", 0.00000000F, 0.00000000F, 0.00000000F),
@@ -33,6 +56,8 @@ final class Cl1000Parts {
         new Part("combina_cereale_0079", "wheel_fr", 0.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0084", "wheel_rl", 0.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0089", "wheel_rr", 0.00000000F, 0.00000000F, 0.00000000F),
-        new Part("combina_cereale_0095", "seat_driver", 0.00000000F, 0.00000000F, 0.00000000F)
+        new Part("combina_cereale_0094", "seat_driver", 8.50000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0095", "seat_driver", 0.00000000F, 0.00000000F, 0.00000000F),
+        new Part("combina_cereale_0096", "seat_driver", -8.00000000F, 0.00000000F, 0.00000000F)
     );
 }

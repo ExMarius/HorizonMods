@@ -11,8 +11,8 @@ class Cl1000MetadataTest {
     @Test void registeredModelHasAllRequiredArticulations() {
         assertNotNull(LandVehicleSpec.byId("cl1000"));
         assertEquals(1, LandVehicleSpec.byId("cl1000").seats().size());
-        assertEquals(10, Cl1000Parts.PARTS.size());
-        assertEquals(10, Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::item).distinct().count());
+        assertEquals(35, Cl1000Parts.PARTS.size());
+        assertEquals(35, Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::item).distinct().count());
         Set<String> parts = Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::bone).collect(Collectors.toSet());
         assertTrue(parts.containsAll(Set.of("body", "header_assembly", "intake_auger", "reel", "unloading_auger", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "seat_driver")));
     }
@@ -35,14 +35,14 @@ class Cl1000MetadataTest {
     }
     @Test void combineHasOneInteractionAndNoExtraBodyPartsInSpec() {
         var spec = LandVehicleSpec.byId("cl1000");
-        assertEquals(10, Cl1000Parts.PARTS.size());
+        assertEquals(35, Cl1000Parts.PARTS.size());
         assertNull(spec.engine());
         assertNull(spec.steering());
         assertFalse(spec.canTowTrailers());
         assertNull(spec.mopedParts());
         assertTrue(spec.bodyParts().isEmpty());
         assertEquals(1, spec.seats().size());
-        // The rig creates 10 visible displays, one empty seat anchor and
+        // The rig creates 35 visible displays, one empty seat anchor and
         // one Interaction; the Pig carrier exists only for a mounted rider.
     }
     @Test void parkedPoseCacheInvalidatesForMovementAndArticulation() {
