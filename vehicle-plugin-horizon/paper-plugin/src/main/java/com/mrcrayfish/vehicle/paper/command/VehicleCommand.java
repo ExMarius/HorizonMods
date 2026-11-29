@@ -850,7 +850,7 @@ public final class VehicleCommand implements CommandExecutor, TabCompleter {
             return filter(List.of("1", "8", "16", "64"), args[2]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("combina")) {
-            return filter(List.of("lucru", "tub"), args[1]);
+            return filter(List.of("lucru"), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("spawn")) {
             List<String> types = new ArrayList<>(LandVehicleSpec.ids());

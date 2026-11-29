@@ -69,6 +69,14 @@ class CombineMechanismsTest {
         assertEquals(0, stopped.displacement().length(), 1e-8);
     }
 
+    @Test void pipeProximityHasStableOpenAndCloseThresholds() {
+        assertTrue(CombineController.pipeProximity(false, 4.0 * 4.0));
+        assertFalse(CombineController.pipeProximity(false, 4.1 * 4.1));
+        assertTrue(CombineController.pipeProximity(true, 4.1 * 4.1));
+        assertFalse(CombineController.pipeProximity(true, 4.81 * 4.81));
+        assertFalse(CombineController.pipeProximity(true, Double.NaN));
+    }
+
     @Test void departureDoesNotRestartThreshing() {
         CombineController c = new CombineController();
         c.toggleWork();

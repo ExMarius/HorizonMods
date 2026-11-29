@@ -276,7 +276,14 @@ public final class LandVehicle {
                 renderWheelAngle = 0.0F;
             }
             traction = wheelType.baseTraction();
-            if (openablesChanged || previousRenderAngle != renderWheelAngle) {
+            boolean combineChanged = false;
+            if (combine != null) {
+                float oldPipe = combine.pipe(), oldHeader = combine.header();
+                combine.tick(location.clone(), location, null, false, onGround, trailers.trailers(), age);
+                combineChanged = oldPipe != combine.pipe() || oldHeader != combine.header();
+                if (combineChanged) rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel(), combine.auger());
+            }
+            if (openablesChanged || combineChanged || previousRenderAngle != renderWheelAngle) {
                 rig.update(location, renderWheelAngle, frontWheelRotation, rearWheelRotation,
                         0.0F, spec.bodyRoll(steeringAngle, horizontalSpeed()), false, age);
             } else if (age % 20 == 0) {
@@ -1637,9 +1644,7 @@ public final class LandVehicle {
                 } else player.sendMessage(combine.toggleWork()
                         ? "Lucru pornit; hederul coboară." : "Lucru oprit; hederul se ridică.");
             }
-            case "tub" -> player.sendMessage(combine.togglePipe()
-                    ? "Tubul se deschide; descărcarea este automată." : "Tubul se închide.");
-            default -> player.sendMessage("/vehicle combina lucru|tub");
+            default -> player.sendMessage("/vehicle combina lucru (tubul este automat)");
         }
         return true;
     }

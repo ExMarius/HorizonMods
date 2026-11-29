@@ -37,12 +37,14 @@ public final class TrailerRig {
     private final List<ExtraDisplay> extras;
     private final List<InventoryDisplay> inventoryDisplays = new ArrayList<>();
     private final BlockDisplay fluid;
+    private final BlockDisplay grain;
+    private int lastGrainAmount = -1;
     private final List<Entity> entities;
     private int inventoryFingerprint = Integer.MIN_VALUE;
 
     private TrailerRig(UUID trailerId, TrailerSpec spec, Interaction interaction, ItemDisplay body,
                        List<WheelDisplay> wheels, List<ExtraDisplay> extras,
-                       BlockDisplay fluid, List<Entity> entities) {
+                       BlockDisplay fluid, BlockDisplay grain, List<Entity> entities) {
         this.trailerId = trailerId;
         this.spec = spec;
         this.interaction = interaction;
@@ -50,6 +52,7 @@ public final class TrailerRig {
         this.wheels = wheels;
         this.extras = extras;
         this.fluid = fluid;
+        this.grain = grain;
         this.entities = entities;
     }
 
@@ -161,8 +164,19 @@ public final class TrailerRig {
             all.add(fluid);
         }
 
+        BlockDisplay grain = null;
+        if (spec.isFarmTrailer()) {
+            grain = world.spawn(location, BlockDisplay.class, display -> {
+                display.setBlock(Material.YELLOW_CONCRETE_POWDER.createBlockData());
+                configure(display);
+                display.setInterpolationDuration(4);
+                display.setVisibleByDefault(false);
+            });
+            mark(grain, trailerId);
+            all.add(grain);
+        }
         TrailerRig rig = new TrailerRig(trailerId, spec, interaction, body,
-                Collections.unmodifiableList(wheels), Collections.unmodifiableList(extras), fluid, all);
+                Collections.unmodifiableList(wheels), Collections.unmodifiableList(extras), fluid, grain, all);
         rig.update(location, 0.0F, null, inventoryContents, 0);
         if (spec.kind() == TrailerSpec.Kind.DISC_GD32) rig.updateHarrow(location, 0, 0, 0, 0, false);
         return rig;
@@ -277,6 +291,7 @@ public final class TrailerRig {
         if (fluid != null) {
             updateFluid(root, fluidVisual);
         }
+        if (grain != null) updateGrain(root, inventoryContents);
         if (tickCount % 5 == 0) {
             updateBrightness(root);
         }
@@ -331,7 +346,7 @@ public final class TrailerRig {
                 && !spec.isFarmTrailer()) {
             return;
         }
-        int fingerprint = inventoryFingerprint(contents);
+        int fingerprint = inventoryFingerprint(contents, spec.isFarmTrailer());
         if (fingerprint == inventoryFingerprint
                 && inventoryDisplays.stream().allMatch(display -> display.entity.isValid())) {
             return;
@@ -400,7 +415,8 @@ public final class TrailerRig {
         int[] amounts = new int[contents.length];
         for (int slot = 0; slot < contents.length; slot++) {
             ItemStack stack = contents[slot];
-            if (stack != null && !stack.getType().isAir()) {
+            if (stack != null && !stack.getType().isAir()
+                    && !(spec.isFarmTrailer() && isGrain(stack.getType()))) {
                 amounts[slot] = stack.getAmount();
             }
         }
@@ -409,7 +425,8 @@ public final class TrailerRig {
         float[] fullness = new float[contents.length];
         for (int slot = 0; slot < contents.length; slot++) {
             ItemStack item = contents[slot];
-            if (item != null && !item.getType().isAir()) {
+            if (item != null && !item.getType().isAir()
+                    && !(spec.isFarmTrailer() && isGrain(item.getType()))) {
                 blocks[slot] = item.getType().isBlock();
                 fullness[slot] = Math.min(1.0F, (float) item.getAmount() / Math.max(1, item.getMaxStackSize()));
             }
@@ -517,14 +534,54 @@ public final class TrailerRig {
         return List.copyOf(transforms);
     }
 
-    private static int inventoryFingerprint(ItemStack[] contents) {
+    private static int inventoryFingerprint(ItemStack[] contents, boolean farm) {
         int result = 1;
         if (contents != null) {
             for (ItemStack stack : contents) {
-                result = 31 * result + (stack == null ? 0 : stack.hashCode());
+                result = 31 * result + (stack == null || (farm && isGrain(stack.getType())) ? 0 : stack.hashCode());
             }
         }
         return result;
+    }
+
+    static boolean isGrain(Material material) {
+        return material == Material.WHEAT || material == Material.WHEAT_SEEDS;
+    }
+
+    /** Fraction of the 27-slot inventory occupied by wheat and seed items.
+     * Other cargo keeps its own representation and is never counted as grain. */
+    static float grainFraction(int grainCount, int slots) {
+        if (grainCount <= 0 || slots <= 0) return 0F;
+        return Math.min(1F, grainCount / (slots * 64F));
+    }
+
+    /** One shallow golden mass inside the bed: height derives from the actual
+     * inventory, never from transient particles or a separate persisted count. */
+    private void updateGrain(Location root, ItemStack[] contents) {
+        int amount = 0;
+        if (contents != null) for (ItemStack item : contents) {
+            if (item != null && isGrain(item.getType())) amount += Math.max(0, item.getAmount());
+        }
+        if (amount == 0) {
+            if (lastGrainAmount != 0) grain.setVisibleByDefault(false);
+            lastGrainAmount = 0;
+            return;
+        }
+        grain.teleport(root, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+        grain.setRotation(root.getYaw(), 0F);
+        if (lastGrainAmount != amount) {
+            boolean modern = spec.kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN;
+            float bottom = modern ? 1.165F : .58F;
+            float maxHeight = modern ? .94F : .64F;
+            float width = modern ? 1.96F : 1.59F;
+            float length = modern ? 3.90F : 2.05F;
+            float height = Math.max(.025F, maxHeight * grainFraction(amount, 27));
+            grain.setInterpolationDelay(0);
+            grain.setTransformation(new Transformation(new Vector3f(-width / 2F, bottom, -length / 2F),
+                    new Quaternionf(), new Vector3f(width, height, length), new Quaternionf()));
+            grain.setVisibleByDefault(true);
+            lastGrainAmount = amount;
+        }
     }
 
     private void updateFluid(Location root, FluidVisual visual) {
@@ -583,7 +640,7 @@ public final class TrailerRig {
         return interaction.isValid() && body.isValid()
                 && wheels.stream().allMatch(wheel -> wheel.entity.isValid())
                 && extras.stream().allMatch(extra -> extra.entity.isValid())
-                && (fluid == null || fluid.isValid());
+                && (fluid == null || fluid.isValid()) && (grain == null || grain.isValid());
     }
 
     public void remove() {

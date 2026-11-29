@@ -129,6 +129,7 @@ jobs:
           ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test
           --tests com.mrcrayfish.vehicle.paper.vehicle.CombineMechanismsTest
           --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest
+          --tests com.mrcrayfish.vehicle.paper.render.TrailerInventoryLayoutTest
       - name: Prepare experimental combine pack without changing server
         env:
           GH_TOKEN: ${{ github.token }}
@@ -172,7 +173,8 @@ jobs:
           set -o pipefail
           ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test \
             --tests com.mrcrayfish.vehicle.paper.vehicle.CombineMechanismsTest \
-            --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest 2>&1 | tee /tmp/cl1000-build.log || {
+            --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest \
+            --tests com.mrcrayfish.vehicle.paper.render.TrailerInventoryLayoutTest 2>&1 | tee /tmp/cl1000-build.log || {
             python3 -c "from pathlib import Path; lines=Path('/tmp/cl1000-build.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-45:])[:12000])"
             exit 1
           }

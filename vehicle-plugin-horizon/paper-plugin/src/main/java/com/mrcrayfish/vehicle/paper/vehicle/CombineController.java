@@ -33,7 +33,6 @@ final class CombineController {
     List<ItemStack> storageSnapshot() { return hopper.storageSnapshot(); }
     void restore(List<ItemStack> contents) { hopper = CombineHopper.fromStorage(CAPACITY, contents); }
     boolean toggleWork() { return lowered = !lowered; }
-    boolean togglePipe() { return pipeOpen = !pipeOpen; }
     /** Safety stop when driver leaves or the engine cannot operate. */
     void stopWork() { lowered = false; }
     int wheat() { return hopper.wheat(); }
@@ -46,6 +45,7 @@ final class CombineController {
 
     void tick(Location previous, Location current, Player driver, boolean enginePowered, boolean onGround,
               Collection<PaperTrailer> trailers, int tickCount) {
+        if (tickCount % 2 == 0) pipeOpen = trailerNearOpenOutlet(current, trailers, pipeOpen);
         boolean working = advanceMechanisms(driver != null, enginePowered);
         if (tickCount % 2 == 0) unload(current, trailers);
         if (working && onGround && current.getWorld() != null && tickCount % 4 == 0)
@@ -63,6 +63,29 @@ final class CombineController {
             double depth = HEADER_NEAR_Z + (HEADER_FAR_Z - HEADER_NEAR_Z) * i / 4.0D;
             CombineHarvest.harvestSweep(headerCenter(previous, depth), headerCenter(current, depth), HEADER_HALF_WIDTH, driver, hopper);
         }
+    }
+
+    /** Detect the trailer near the fully-open outlet, not around the rear or
+     * opposite side of the combine. Hysteresis avoids pipe oscillation. */
+    private static boolean trailerNearOpenOutlet(Location root, Collection<PaperTrailer> trailers, boolean wasOpen) {
+        if (root.getWorld() == null) return false;
+        Location target = pipeOutlet(root, 90F);
+        for (PaperTrailer trailer : trailers) {
+            if (!trailer.spec().isFarmTrailer() || trailer.inventory() == null || !trailer.isInLoadedChunk()
+                    || !trailer.rig().valid()) continue;
+            Location at = trailer.location();
+            if (!root.getWorld().equals(at.getWorld())) continue;
+            double top = trailer.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN ? 2.15D : 1.25D;
+            if (target.getY() < at.getY() + top || target.getY() > at.getY() + top + 4D) continue;
+            double dx = target.getX() - at.getX(), dz = target.getZ() - at.getZ();
+            if (pipeProximity(wasOpen, dx * dx + dz * dz)) return true;
+        }
+        return false;
+    }
+
+    static boolean pipeProximity(boolean wasOpen, double distanceSquared) {
+        double radius = wasOpen ? 4.8D : 4.0D;
+        return Double.isFinite(distanceSquared) && distanceSquared >= 0 && distanceSquared <= radius * radius;
     }
 
     /** Single-tick mechanism update, independent from world scanning. */
@@ -93,9 +116,22 @@ final class CombineController {
             double top = trailer.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN ? 2.15D : 1.25D;
             if (outlet.getY() < at.getY() + top) continue;
             if (hopper.unload(trailer, 25) == 0) continue;
-            double fall = Math.max(.1D, outlet.getY() - (at.getY() + top));
-            root.getWorld().spawnParticle(Particle.FALLING_DUST, outlet.clone().subtract(0, fall * .5D, 0),
-                    5, .08D, fall * .35D, .08D, 0D, Material.YELLOW_CONCRETE_POWDER.createBlockData());
+            int grain = 0;
+            for (ItemStack item : trailer.inventory().getStorageContents()) {
+                if (item != null && (item.getType() == Material.WHEAT || item.getType() == Material.WHEAT_SEEDS))
+                    grain += item.getAmount();
+            }
+            boolean modern = trailer.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN;
+            double surface = at.getY() + (modern ? 1.165D : .58D)
+                    + Math.max(.025D, (modern ? .94D : .64D) * Math.min(1D, grain / (27D * 64D)));
+            double fall = Math.max(.1D, outlet.getY() - surface);
+            // A narrow continuous-looking column, rather than particles scattered
+            // throughout the trailer. It exists only while items transfer.
+            var powder = Material.YELLOW_CONCRETE_POWDER.createBlockData();
+            for (int step = 0; step < 5; step++) {
+                Location point = outlet.clone().subtract(0, fall * step / 5D, 0);
+                root.getWorld().spawnParticle(Particle.FALLING_DUST, point, 2, .035D, .04D, .035D, 0D, powder);
+            }
             break;
         }
     }

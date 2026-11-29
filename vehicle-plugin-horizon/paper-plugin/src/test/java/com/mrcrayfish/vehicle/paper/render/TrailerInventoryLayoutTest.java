@@ -93,6 +93,18 @@ class TrailerInventoryLayoutTest {
         assertTrue(TrailerRig.inventoryTransforms(TrailerSpec.STORAGE_TRAILER, 64).isEmpty());
     }
 
+    @Test
+    void grainVolumeTracksActualAmountAndIsBounded() {
+        assertEquals(0F, TrailerRig.grainFraction(0, 27), EPSILON);
+        assertEquals(.5F, TrailerRig.grainFraction(864, 27), EPSILON);
+        assertEquals(1F, TrailerRig.grainFraction(1728, 27), EPSILON);
+        assertEquals(1F, TrailerRig.grainFraction(2000, 27), EPSILON);
+        assertEquals(0F, TrailerRig.grainFraction(5, 0), EPSILON);
+        assertTrue(TrailerRig.isGrain(org.bukkit.Material.WHEAT));
+        assertTrue(TrailerRig.isGrain(org.bukkit.Material.WHEAT_SEEDS));
+        assertTrue(!TrailerRig.isGrain(org.bukkit.Material.COBBLESTONE));
+    }
+
     private static void assertTransform(TrailerRig.InventoryTransform transform,
                                         float x, float y, float z, float scale) {
         assertEquals(x, transform.center().x, EPSILON);
