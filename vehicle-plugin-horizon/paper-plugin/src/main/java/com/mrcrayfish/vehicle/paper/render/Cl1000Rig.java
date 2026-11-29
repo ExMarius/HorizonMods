@@ -1,0 +1,130 @@
+package com.mrcrayfish.vehicle.paper.render;
+
+import io.papermc.paper.entity.TeleportFlag;
+import org.bukkit.Color;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.LeatherArmorMeta;
+import org.bukkit.util.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * CL1000 multipart display renderer. Not registered as a vehicle yet.
+ * The 96 models and pivots are produced by the experimental Blockbench
+ * conversion; UVs, axes, pivot positions and passenger position require an
+ * actual client check. This class does not implement harvesting or controls.
+ */
+final class Cl1000Rig {
+    private static final float PIXEL = 1.0F / 16.0F;
+    private static final Quaternionf ITEM_YAW = new Quaternionf().rotateY((float) Math.PI);
+    private final List<Piece> pieces = new ArrayList<>();
+    private final Map<String, Cl1000Parts.Bone> bones = new HashMap<>();
+
+    private record Piece(ItemDisplay display, Cl1000Parts.Part part, Cl1000Parts.Bone bone) {}
+
+    Cl1000Rig(Location location, UUID vehicleId, List<Entity> ownerEntities) {
+        World world = Objects.requireNonNull(location.getWorld(), "vehicle world");
+        for (Cl1000Parts.Bone bone : Cl1000Parts.BONES) bones.put(bone.name(), bone);
+        // Clean up a partial spawn if an entity/model construction fails.
+        try {
+            for (Cl1000Parts.Part part : Cl1000Parts.PARTS) {
+                Cl1000Parts.Bone bone = Objects.requireNonNull(bones.get(part.bone()), "missing combine bone");
+                ItemStack item = item(part.item());
+                ItemDisplay display = world.spawn(location, ItemDisplay.class, entity -> {
+                    entity.setItemStack(item);
+                    entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+                    entity.setInterpolationDelay(0);
+                    entity.setInterpolationDuration(1);
+                    entity.setTeleportDuration(3);
+                    entity.setInvulnerable(true);
+                    entity.setPersistent(false);
+                    entity.setShadowRadius(0);
+                    entity.setShadowStrength(0);
+                });
+                pieces.add(new Piece(display, part, bone));
+                display.addScoreboardTag(LandVehicleRig.ENTITY_TAG);
+                display.addScoreboardTag("mcv_" + vehicleId);
+            }
+        } catch (RuntimeException exception) {
+            for (Piece piece : pieces) piece.display().remove();
+            throw exception;
+        }
+        for (Piece piece : pieces) ownerEntities.add(piece.display());
+    }
+
+    private static ItemStack item(String name) {
+        ItemStack stack = new ItemStack(Material.LEATHER_HORSE_ARMOR);
+        LeatherArmorMeta meta = (LeatherArmorMeta) stack.getItemMeta();
+        meta.setItemModel(new NamespacedKey("vehicle", name));
+        meta.setColor(Color.fromRGB(0xF9FFFE));
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    /**
+     * Render relative to the normal driver-seat anchor used by LandVehicleRig.
+     * Angles are degrees: header -16..0, pipe 0..90, wheel/reel unbounded.
+     * No attempt is made here to decide whether these mechanisms may operate.
+     */
+    void update(Location anchor, Vector3f driverSeat, Quaternionf chassis,
+                float headerDegrees, float pipeDegrees, float reelDegrees,
+                float frontSpinDegrees, float rearSpinDegrees) {
+        if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, frontSpinDegrees, rearSpinDegrees)) return;
+        float header = radians(-Math.max(-16.0F, Math.min(0.0F, headerDegrees)));
+        float pipe = radians(-Math.max(0.0F, Math.min(90.0F, pipeDegrees)));
+        Quaternionf headerRotation = new Quaternionf().rotateX(header);
+        Vector3f headerPivot = point(bones.get("header_assembly"));
+        for (Piece piece : pieces) {
+            Cl1000Parts.Part part = piece.part();
+            Vector3f pivot = point(piece.bone());
+            Quaternionf animation = new Quaternionf();
+            switch (part.bone()) {
+                case "header_assembly" -> animation.set(headerRotation);
+                case "reel" -> {
+                    pivot.sub(headerPivot);
+                    headerRotation.transform(pivot);
+                    pivot.add(headerPivot);
+                    animation.set(headerRotation).rotateX(radians(reelDegrees));
+                }
+                case "unloading_auger" -> animation.rotateY(pipe);
+                case "wheel_fl", "wheel_fr" -> animation.rotateX(radians(-frontSpinDegrees));
+                case "wheel_rl", "wheel_rr" -> animation.rotateX(radians(-rearSpinDegrees));
+                default -> { }
+            }
+            Quaternionf partRotation = new Quaternionf()
+                    .rotateZ(radians(part.rotationZ()))
+                    .rotateY(radians(part.rotationY()))
+                    .rotateX(radians(part.rotationX()));
+            Vector3f translation = new Quaternionf(chassis).transform(pivot).sub(driverSeat);
+            Quaternionf left = new Quaternionf(chassis).mul(animation).mul(partRotation);
+            ItemDisplay display = piece.display();
+            display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+            display.setRotation(anchor.getYaw(), 0);
+            display.setTransformation(new Transformation(translation, left,
+                    new Vector3f(Cl1000Parts.DISPLAY_SCALE), new Quaternionf(ITEM_YAW)));
+        }
+    }
+
+    boolean valid() { return pieces.stream().allMatch(piece -> piece.display().isValid()); }
+    private static Vector3f point(Cl1000Parts.Bone bone) {
+        return new Vector3f(bone.x() * PIXEL, bone.y() * PIXEL, bone.z() * PIXEL);
+    }
+    private static float radians(float degrees) { return (float) Math.toRadians(degrees); }
+    private static boolean finite(float... values) {
+        for (float value : values) if (!Float.isFinite(value)) return false;
+        return true;
+    }
+}
