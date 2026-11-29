@@ -58,6 +58,7 @@ public final class LandVehicle {
     private final com.mrcrayfish.vehicle.paper.runtime.PoliceSiren policeSiren;
     private final double[] wheelPositions;
     private final Inventory storageInventory;
+    private final CombineController combine;
     private final Map<String, Inventory> compartmentInventories;
 
     private Location location;
@@ -162,6 +163,7 @@ public final class LandVehicle {
         this.spec = spec;
         this.trailers = trailers;
         this.rig = rig;
+        this.combine = "cl1000".equals(spec.id()) ? new CombineController() : null;
         this.soundController = new EngineSoundController(spec, rig);
         this.policeSiren = new com.mrcrayfish.vehicle.paper.runtime.PoliceSiren(rig);
         this.wheelPositions = new double[spec.wheels().size() * 3];
@@ -291,6 +293,7 @@ public final class LandVehicle {
         if (!stationaryWithIdleInput(driver)) {
             updateWheelPositions();
         }
+        Location combinePrevious = combine == null ? null : location.clone();
         float yawBeforeMovement=location.getYaw();
         updateVehicleMotion(globalSpeedLimit, enginePowered);
         trackRealTravel(motion);
@@ -372,6 +375,10 @@ public final class LandVehicle {
          * rotatia scaunului (corp blocat + cap liber, validat prin seattest). */
         float wheelieAngle = -30.0F * boostStrength * wheelieProgress();
         float bodyRoll = spec.bodyRoll(steeringAngle, horizontalSpeed());
+        if (combine != null) {
+            combine.tick(combinePrevious, location, driver, enginePowered, onGround);
+            rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel());
+        }
         rig.update(location, renderWheelAngle, frontWheelRotation, rearWheelRotation,
                 wheelieAngle, bodyRoll, driver != null && enginePowered, age);
         effects(driver, enginePowered);
@@ -1605,6 +1612,7 @@ public final class LandVehicle {
         for (Map.Entry<String, Inventory> entry : compartmentInventories.entrySet()) {
             contents.put(entry.getKey(), copyContents(entry.getValue()));
         }
+        if (combine != null) contents.put(CombineController.STORAGE_KEY, combine.storageSnapshot());
         return contents;
     }
 
@@ -1617,6 +1625,7 @@ public final class LandVehicle {
     }
 
     public void restoreStorage(boolean attached, Map<String, List<ItemStack>> contents) {
+        if (combine != null) combine.restore(contents == null ? null : contents.get(CombineController.STORAGE_KEY));
         if (storageInventory != null) {
             storageInventory.clear();
             chestAttached = attached;
