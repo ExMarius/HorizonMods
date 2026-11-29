@@ -1,7 +1,6 @@
 package com.mrcrayfish.vehicle.paper.vehicle;
 
 import com.mrcrayfish.vehicle.paper.runtime.PaperTrailer;
-import com.mrcrayfish.vehicle.paper.vehicle.TrailerSpec;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -37,7 +36,15 @@ final class CombineController {
     boolean toggleHeader() { return lowered = !lowered; }
     boolean toggleThresh() { return thresh = !thresh; }
     boolean togglePipe() { pipeOpen = !pipeOpen; if (!pipeOpen) unloading = false; return pipeOpen; }
-    boolean toggleUnload() { unloading = !unloading; return unloading; }
+    String toggleUnload(Location root, Collection<PaperTrailer> trailers) {
+        if (unloading) { unloading = false; return "Descărcare oprită."; }
+        if (pipe < 89.99F) return "Deschide complet tubul înainte de descărcare.";
+        if (hopper.wheat() + hopper.seeds() == 0) return "Buncărul este gol.";
+        if (root.getWorld() == null || alignedTrailer(root, trailers) == null)
+            return "Așază gura tubului deasupra unei remorci agricole.";
+        unloading = true;
+        return "Descărcare pornită; se oprește dacă remorca se depărtează sau se umple.";
+    }
     int wheat() { return hopper.wheat(); }
     int seeds() { return hopper.seeds(); }
     int capacity() { return hopper.capacity(); }
@@ -72,6 +79,22 @@ final class CombineController {
             return;
         }
         Location outlet = pipeOutlet(root, pipe);
+        PaperTrailer selected = alignedTrailer(root, trailers);
+        if (selected == null) { unloading = false; return; }
+        Material visual = hopper.wheat() > 0 ? Material.WHEAT : Material.WHEAT_SEEDS;
+        int moved = hopper.unload(selected, 4);
+        if (moved == 0) { unloading = false; return; }
+        if (tickCount % 3 == 0) {
+            double top = selected.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN ? 2.15D : 1.25D;
+            double fall = Math.max(0.1D, outlet.getY() - (selected.location().getY() + top));
+            Location particle = outlet.clone().subtract(0, fall * .5D, 0);
+            root.getWorld().spawnParticle(Particle.ITEM, particle, 3, .08D, fall * .35D, .08D, 0D,
+                    new ItemStack(visual));
+        }
+    }
+
+    private PaperTrailer alignedTrailer(Location root, Collection<PaperTrailer> trailers) {
+        Location outlet = pipeOutlet(root, pipe);
         PaperTrailer selected = null;
         double closest = Double.POSITIVE_INFINITY;
         for (PaperTrailer trailer : trailers) {
@@ -96,17 +119,7 @@ final class CombineController {
             closest = distance;
             selected = trailer;
         }
-        if (selected == null) { unloading = false; return; }
-        Material visual = hopper.wheat() > 0 ? Material.WHEAT : Material.WHEAT_SEEDS;
-        int moved = hopper.unload(selected, 4);
-        if (moved == 0) { unloading = false; return; }
-        if (tickCount % 3 == 0) {
-            double top = selected.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN ? 2.15D : 1.25D;
-            double fall = Math.max(0.1D, outlet.getY() - (selected.location().getY() + top));
-            Location particle = outlet.clone().subtract(0, fall * .5D, 0);
-            root.getWorld().spawnParticle(Particle.ITEM, particle, 3, .08D, fall * .35D, .08D, 0D,
-                    new ItemStack(visual));
-        }
+        return selected;
     }
 
     private static Location pipeOutlet(Location root, float pipeDegrees) {

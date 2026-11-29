@@ -48,9 +48,9 @@ public final class LandVehicleRig {
     private final ItemDisplay body;
     private HorizonOffRoaderRig horizonRig;
     private HorizonGoKartRig kartRig;
-    // CL1000 remains unreachable through the public vehicle registry for now.
+    // CL1000 is experimental and requires the matching candidate resource pack.
     private Cl1000Rig combineRig;
-    private float combineHeader, combinePipe, combineReel;
+    private float combineHeader = -16F, combinePipe, combineReel;
     private DaciaHorizonWheels daciaWheels;
     private final ItemDisplay engine;
     private final ItemDisplay steering;

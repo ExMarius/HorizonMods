@@ -1036,7 +1036,7 @@ public final class LandVehicle {
     }
 
     private void updateCharging(boolean enginePowered) {
-        if ("horizon_recovery_prototype".equals(spec.id())) {
+        if ("horizon_recovery_prototype".equals(spec.id()) || combine != null) {
             charging=false;chargingAmount=0F;boosting=false;boostStrength=0F;boostTimer=0;speedMultiplier=0F;wheelieCount=0;
             return;
         }
@@ -1610,8 +1610,7 @@ public final class LandVehicle {
                     ? "Treierat pornit când hederul este coborât." : "Treierat oprit.");
             case "tub" -> player.sendMessage(combine.togglePipe()
                     ? "Tubul se deschide." : "Tubul se închide.");
-            case "descarca" -> player.sendMessage(combine.toggleUnload()
-                    ? "Descărcare pornită; tubul trebuie deschis și remorca aliniată." : "Descărcare oprită.");
+            case "descarca" -> player.sendMessage(combine.toggleUnload(location, trailers.trailers()));
             case "buncar" -> player.sendMessage("Buncăr: grâu " + combine.wheat()
                     + ", semințe " + combine.seeds() + " / " + combine.capacity() + " iteme.");
             default -> player.sendMessage("/vehicle combina heder|treierat|tub|descarca|buncar");

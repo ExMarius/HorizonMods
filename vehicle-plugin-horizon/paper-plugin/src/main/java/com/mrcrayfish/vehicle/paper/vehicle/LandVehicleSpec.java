@@ -1025,9 +1025,8 @@ public record LandVehicleSpec(
      * source (VehicleUtil.createModDependentEntityType("cfm", "bath", ...)), and this
      * port only reproduces the Vehicle Mod's own source code/assets, not other mods'. */
 
-    /** CL1000 physical draft: deliberately not in BY_ID until pack, controls,
-     * harvesting and persistence are ready together. Dimensions and seat pose
-     * require calibration with the original model in the Minecraft client. */
+    /** CL1000 experimental physical definition. Dimensions, seat and
+     * animations require calibration with the original model in Minecraft. */
     public static final LandVehicleSpec CL1000_DRAFT = new LandVehicleSpec(
             "cl1000", "Combina CL1000", "combina_cl1000_anchor",
             4.8F, 3.72F, 1.0F,
@@ -1040,8 +1039,10 @@ public record LandVehicleSpec(
                     new Wheel(1, true, 19.77271F * MODEL_UNIT, 12.88591F * MODEL_UNIT, -4.58166F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
                     new Wheel(-1, false, -14.017F * MODEL_UNIT, 8.61924F * MODEL_UNIT, -48.68009F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
                     new Wheel(1, false, 13.47293F * MODEL_UNIT, 8.61924F * MODEL_UNIT, -48.68009F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F)),
-            List.of(new Seat(true, new Point(.6085F * MODEL_UNIT,
-                    37.73475F * MODEL_UNIT - RIDER_HEIGHT_CORRECTION, .72528F * MODEL_UNIT), 0F)),
+            // Cushion Object_649: top Y=2.058, centre x=-.038, z=-.0805
+            // in authored block coordinates. Model-facing 180° reverses X/Z.
+            List.of(new Seat(true, new Point(.038F,
+                    2.058F - RIDER_HEIGHT_CORRECTION, .0805F), 0F)),
             false, "tow_bar", new Point(0F, 0F, 0F), new Point(0F, 0F, 0F),
             null, null, List.of(), false
     );
@@ -1050,6 +1051,7 @@ public record LandVehicleSpec(
             Map.entry(GO_KART.id, GO_KART),
             Map.entry(HORIZON_GO_KART.id, HORIZON_GO_KART),
             Map.entry(LAWN_MOWER.id, LAWN_MOWER),
+            Map.entry(CL1000_DRAFT.id, CL1000_DRAFT),
             Map.entry(QUAD_BIKE.id, QUAD_BIKE),
             Map.entry(DUNE_BUGGY.id, DUNE_BUGGY),
             Map.entry(TRACTOR.id, TRACTOR),
