@@ -2,6 +2,8 @@ package com.mrcrayfish.vehicle.paper.vehicle;
 
 import com.mrcrayfish.vehicle.paper.runtime.PaperTrailer;
 import org.bukkit.Location;
+import org.bukkit.Color;
+import org.bukkit.GameMode;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Player;
@@ -24,6 +26,7 @@ final class CombineController {
     private static final double HEADER_HALF_WIDTH = 2.4D * (double) LandVehicleSpec.CL1000_SCALE;
     private CombineHopper hopper = new CombineHopper(CAPACITY, 0, 0);
     private boolean lowered;
+    private int cropMisses;
     private boolean pipeOpen;
     private float header = -16F;
     private float pipe;
@@ -32,9 +35,15 @@ final class CombineController {
 
     List<ItemStack> storageSnapshot() { return hopper.storageSnapshot(); }
     void restore(List<ItemStack> contents) { hopper = CombineHopper.fromStorage(CAPACITY, contents); }
-    boolean toggleWork() { return lowered = !lowered; }
     /** Safety stop when driver leaves or the engine cannot operate. */
-    void stopWork() { lowered = false; }
+    void stopWork() { lowered = false; cropMisses = 0; }
+
+    /** Three consecutive empty checks avoid flicker between rows. */
+    void observeCrops(boolean eligible, boolean crops) {
+        if (!eligible) { stopWork(); return; }
+        if (crops) { lowered = true; cropMisses = 0; }
+        else if (++cropMisses >= 3) { lowered = false; cropMisses = 3; }
+    }
     int wheat() { return hopper.wheat(); }
     int seeds() { return hopper.seeds(); }
     int capacity() { return hopper.capacity(); }
@@ -46,6 +55,13 @@ final class CombineController {
     void tick(Location previous, Location current, Player driver, boolean enginePowered, boolean onGround,
               Collection<PaperTrailer> trailers, int tickCount) {
         if (tickCount % 2 == 0) pipeOpen = trailerNearOpenOutlet(current, trailers, pipeOpen);
+        boolean eligible = driver != null && driver.isOnline() && enginePowered && onGround
+                && hopper.remaining() >= 3 && driver.getGameMode() != GameMode.ADVENTURE
+                && driver.getGameMode() != GameMode.SPECTATOR && current.getWorld() != null
+                && current.getWorld().equals(driver.getWorld());
+        if (!eligible) stopWork();
+        else if (tickCount % 4 == 0) observeCrops(true, CombineHarvest.hasMatureAhead(current,
+                HEADER_NEAR_Z - .3D, HEADER_FAR_Z + 4.8D, HEADER_HALF_WIDTH));
         boolean working = advanceMechanisms(driver != null, enginePowered);
         if (tickCount % 2 == 0) unload(current, trailers);
         if (working && onGround && current.getWorld() != null && tickCount % 4 == 0)
@@ -57,12 +73,9 @@ final class CombineController {
         double yaw = Math.toRadians(current.getYaw());
         double forwardDistance = -Math.sin(yaw) * dx + Math.cos(yaw) * dz;
         if (forwardDistance <= 0 || Math.hypot(dx, dz) <= .02D) return;
-        // Scan the scaled header depth in multiple strips, sweeping the
-        // actual movement. Shared, already-removed wheat cannot be collected twice.
-        for (int i = 0; i <= 4; i++) {
-            double depth = HEADER_NEAR_Z + (HEADER_FAR_Z - HEADER_NEAR_Z) * i / 4.0D;
-            CombineHarvest.harvestSweep(headerCenter(previous, depth), headerCenter(current, depth), HEADER_HALF_WIDTH, driver, hopper);
-        }
+        // One shared set across all strips prevents duplicate block lookups
+        // and repeated protection events during the same tick.
+        CombineHarvest.harvestBand(previous, current, HEADER_NEAR_Z, HEADER_FAR_Z, HEADER_HALF_WIDTH, driver, hopper);
     }
 
     /** Detect the trailer near the fully-open outlet, not around the rear or
@@ -124,16 +137,22 @@ final class CombineController {
             boolean modern = trailer.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN;
             double surface = at.getY() + (modern ? 1.165D : .58D)
                     + Math.max(.025D, (modern ? .94D : .64D) * Math.min(1D, grain / (27D * 64D)));
-            double fall = Math.max(.1D, outlet.getY() - surface);
-            // A narrow continuous-looking column, rather than particles scattered
-            // throughout the trailer. It exists only while items transfer.
-            var powder = Material.YELLOW_CONCRETE_POWDER.createBlockData();
-            for (int step = 0; step < 5; step++) {
-                Location point = outlet.clone().subtract(0, fall * step / 5D, 0);
-                root.getWorld().spawnParticle(Particle.FALLING_DUST, point, 2, .035D, .04D, .035D, 0D, powder);
+            // Never emit below one block above the trailer's ground anchor,
+            // even when its visible load is still lower. Dust has no gravity,
+            // unlike FALLING_DUST which can keep falling under the trailer.
+            double endY = grainStreamEndY(outlet.getY(), at.getY(), surface);
+            var grainDust = new Particle.DustOptions(Color.fromRGB(224, 177, 64), .85F);
+            for (int step = 0; step <= 7; step++) {
+                double y = outlet.getY() + (endY - outlet.getY()) * step / 7D;
+                root.getWorld().spawnParticle(Particle.DUST, outlet.getX(), y, outlet.getZ(),
+                        1, .025D, 0D, .025D, 0D, grainDust);
             }
             break;
         }
+    }
+
+    static double grainStreamEndY(double outletY, double trailerY, double surfaceY) {
+        return Math.min(outletY, Math.max(trailerY + 1D, surfaceY));
     }
 
     /** World point of Object_597's bottom-face centre, transformed by the

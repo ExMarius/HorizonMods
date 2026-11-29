@@ -1635,17 +1635,7 @@ public final class LandVehicle {
     /** CL1000 controls for the actual driver; never applies to other vehicles. */
     public boolean combineCommand(Player player, String action) {
         if (combine == null || player == null || driver().filter(player::equals).isEmpty()) return false;
-        switch (action.toLowerCase(java.util.Locale.ROOT)) {
-            case "lucru" -> {
-                boolean creative = player.getGameMode() == GameMode.CREATIVE;
-                if (!mechanicallyDrivable() || engineBroken() || (!creative && fuel <= 0.0F)) {
-                    combine.stopWork();
-                    player.sendMessage("Lucrul necesită motor funcțional și combustibil.");
-                } else player.sendMessage(combine.toggleWork()
-                        ? "Lucru pornit; hederul coboară." : "Lucru oprit; hederul se ridică.");
-            }
-            default -> player.sendMessage("/vehicle combina lucru (tubul este automat)");
-        }
+        player.sendMessage("Hederul și tubul funcționează automat când detectează grâu matur sau o remorcă.");
         return true;
     }
 

@@ -143,9 +143,8 @@ public final class LandVehicleRig {
         boolean horizonKart = "horizon_go_kart".equals(spec.id());
         boolean combine = "cl1000".equals(spec.id());
         ItemDisplay body = display(world, location, (horizon || horizonKart || combine) ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
-        // Driver anchor and combine displays share one tick of interpolation,
-        // avoiding different phases while smoothing each movement update.
-        if (combine) { body.setTeleportDuration(1); body.setInterpolationDuration(1); }
+        // Driver anchor and combine displays share a two-tick position lerp.
+        if (combine) { body.setTeleportDuration(2); body.setInterpolationDuration(2); }
         mark(body, vehicleId);
         all.add(body);
 

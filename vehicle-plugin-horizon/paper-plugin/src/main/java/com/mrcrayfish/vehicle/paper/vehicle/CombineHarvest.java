@@ -31,14 +31,61 @@ final class CombineHarvest {
 
     private CombineHarvest() {}
 
+    /** Lightweight bounded look-ahead for automation. It never loads chunks,
+     * modifies blocks, fires events or credits items. The normal harvest path
+     * still applies protection checks and capacity accounting. */
+    static boolean hasMatureAhead(Location root, double near, double far, double halfWidth) {
+        World world = root.getWorld();
+        if (world == null || !Float.isFinite(root.getYaw())) return false;
+        int y = floor(root.getY() + .25D);
+        if (y < world.getMinHeight() || y >= world.getMaxHeight()) return false;
+        double yaw = Math.toRadians(root.getYaw());
+        double fx = -Math.sin(yaw), fz = Math.cos(yaw), rx = Math.cos(yaw), rz = Math.sin(yaw);
+        int rows = Math.max(1, (int) Math.ceil((far - near) / .65D));
+        int cols = Math.max(1, (int) Math.ceil(2D * halfWidth / .65D));
+        Set<BlockPos> visited = new HashSet<>();
+        for (int row = 0; row <= rows; row++) {
+            double depth = near + (far - near) * row / rows;
+            for (int col = 0; col <= cols; col++) {
+                double across = -halfWidth + 2D * halfWidth * col / cols;
+                int x = floor(root.getX() + fx * depth + rx * across);
+                int z = floor(root.getZ() + fz * depth + rz * across);
+                if (!visited.add(new BlockPos(x, y, z))) continue;
+                if (visited.size() > MAX_BLOCKS_PER_TICK) return false;
+                if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+                Block block = world.getBlockAt(x, y, z);
+                if (block.getType() == Material.WHEAT && block.getBlockData() instanceof Ageable crop
+                        && crop.getAge() == crop.getMaximumAge()) return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Only call after confirming forward motion, active threshing, lowered
      * header and a live driver. No unloaded chunk is loaded by this method.
      * Refuse large steps (teleports) rather than harvesting a skipped path.
      * Header width and position still require calibration in Minecraft.
      */
-    static int harvestSweep(Location previous, Location current, double halfWidth,
-                            Player driver, CombineHopper hopper) {
+    static int harvestBand(Location previous, Location current, double near, double far, double halfWidth,
+                           Player driver, CombineHopper hopper) {
+        Set<BlockPos> visited = new HashSet<>();
+        int harvested = 0;
+        for (int i = 0; i <= 4 && visited.size() < MAX_BLOCKS_PER_TICK; i++) {
+            double depth = near + (far - near) * i / 4D;
+            harvested += harvestSweep(headerPoint(previous, depth), headerPoint(current, depth), halfWidth,
+                    driver, hopper, visited);
+        }
+        return harvested;
+    }
+
+    private static Location headerPoint(Location root, double depth) {
+        double yaw = Math.toRadians(root.getYaw());
+        return root.clone().add(-Math.sin(yaw) * depth, .25D, Math.cos(yaw) * depth);
+    }
+
+    private static int harvestSweep(Location previous, Location current, double halfWidth,
+                            Player driver, CombineHopper hopper, Set<BlockPos> visited) {
         if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("Harvest must run on the server thread");
         Objects.requireNonNull(previous, "previous");
         Objects.requireNonNull(current, "current");
@@ -58,7 +105,6 @@ final class CombineHarvest {
         double rightX = Math.cos(radians), rightZ = Math.sin(radians);
         int alongSteps = Math.max(1, (int) Math.ceil(distance / .35D));
         int acrossSteps = Math.max(1, (int) Math.ceil(2 * halfWidth / .35D));
-        Set<BlockPos> visited = new HashSet<>();
         int harvested = 0;
         for (int a = 0; a <= alongSteps; a++) {
             double t = (double) a / alongSteps;

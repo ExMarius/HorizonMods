@@ -9,7 +9,7 @@ class CombineMechanismsTest {
         CombineController c = new CombineController();
         assertEquals(1200, c.capacity());
         assertEquals(-16F, c.header());
-        c.toggleWork();
+        c.observeCrops(true, true);
         for (int i = 0; i < 4; i++) assertFalse(c.advanceMechanisms(true, true));
         assertEquals(-6F, c.header(), .0001F);
         assertEquals(0F, c.reel(), .0001F);
@@ -20,7 +20,9 @@ class CombineMechanismsTest {
         assertTrue(c.advanceMechanisms(true, true));
         assertTrue(c.advanceMechanisms(true, true));
         assertEquals(0F, c.header(), .0001F);
-        c.toggleWork();
+        c.observeCrops(true, false);
+        c.observeCrops(true, false);
+        c.observeCrops(true, false);
         float reel = c.reel(), auger = c.auger();
         assertFalse(c.advanceMechanisms(true, true));
         assertEquals(-2.5F, c.header(), .0001F);
@@ -77,9 +79,30 @@ class CombineMechanismsTest {
         assertFalse(CombineController.pipeProximity(true, Double.NaN));
     }
 
+    @Test void streamStopsAtLeastOneBlockAboveTrailerGround() {
+        assertEquals(65, CombineController.grainStreamEndY(68, 64, 64.7), 1e-9);
+        assertEquals(65.6, CombineController.grainStreamEndY(68, 64, 65.6), 1e-9);
+        assertEquals(68, CombineController.grainStreamEndY(68, 64, 69), 1e-9);
+    }
+
+    @Test void automaticWorkStaysStableBetweenRowsAndStopsWhenIneligible() {
+        CombineController c = new CombineController();
+        c.observeCrops(true, true);
+        for (int i = 0; i < 7; i++) c.advanceMechanisms(true, true);
+        c.observeCrops(true, false);
+        assertTrue(c.advanceMechanisms(true, true));
+        c.observeCrops(true, false);
+        assertTrue(c.advanceMechanisms(true, true));
+        c.observeCrops(true, false);
+        assertFalse(c.advanceMechanisms(true, true));
+        c.observeCrops(true, true);
+        c.observeCrops(false, true);
+        assertFalse(c.advanceMechanisms(true, true));
+    }
+
     @Test void departureDoesNotRestartThreshing() {
         CombineController c = new CombineController();
-        c.toggleWork();
+        c.observeCrops(true, true);
         for (int i=0; i<7; i++) c.advanceMechanisms(true, true);
         assertFalse(c.advanceMechanisms(false, true));
         float reel = c.reel();

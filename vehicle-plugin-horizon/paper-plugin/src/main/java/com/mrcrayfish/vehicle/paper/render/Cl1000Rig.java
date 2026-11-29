@@ -63,8 +63,8 @@ final class Cl1000Rig {
                     entity.setItemStack(item);
                     entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                     entity.setInterpolationDelay(0);
-                    entity.setInterpolationDuration(1);
-                    entity.setTeleportDuration(1);
+                    entity.setInterpolationDuration(2);
+                    entity.setTeleportDuration(2);
                     entity.setInvulnerable(true);
                     entity.setPersistent(false);
                     entity.setShadowRadius(0);
@@ -153,6 +153,10 @@ final class Cl1000Rig {
             // Rotation metadata updates when yaw or articulation changes;
             // unchanged pieces send nothing while driving straight or parked.
             if (!translation.equals(piece.lastTranslation) || !left.equals(piece.lastRotation)) {
+                // Force a fresh zero-delay interpolation start in the same
+                // metadata batch, even when the previous delay was also zero.
+                display.setInterpolationDelay(-1);
+                display.setInterpolationDelay(0);
                 display.setTransformation(new Transformation(translation, left,
                         new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE * (wheel ? WHEEL_WIDTH : 1F),
                                 Cl1000Parts.DISPLAY_SCALE * SCALE, Cl1000Parts.DISPLAY_SCALE * SCALE), new Quaternionf(ITEM_YAW)));
