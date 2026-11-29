@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -32,6 +33,18 @@ final class Cl1000Rig {
     private static final float SCALE = LandVehicleSpec.CL1000_SCALE;
     private static final float WHEEL_WIDTH = .82F;
     private static final float PIXEL = SCALE / 16.0F;
+    // Tiny body details and the two rows of individual header teeth only.
+    // Keep all structural pieces, reel bars, auger, pipe and wheels at their
+    // normal view range. Vanilla applies the client's entity-distance scale.
+    static final Set<String> DISTANT_HIDDEN_DETAILS = Set.of(
+            "combina_cereale_0009", "combina_cereale_0010", "combina_cereale_0011",
+            "combina_cereale_0012", "combina_cereale_0013", "combina_cereale_0014",
+            "combina_cereale_0015", "combina_cereale_0016", "combina_cereale_0017",
+            "combina_cereale_0018", "combina_cereale_0019", "combina_cereale_0025",
+            "combina_cereale_0026", "combina_cereale_0027", "combina_cereale_0028",
+            "combina_cereale_0029", "combina_cereale_0030", "combina_cereale_0053",
+            "combina_cereale_0054", "combina_cereale_0057", "combina_cereale_0058");
+    static final float DETAIL_VIEW_RANGE = 28.0F / 64.0F;
     private static final Quaternionf ITEM_YAW = new Quaternionf().rotateY((float) Math.PI);
     private final List<Piece> pieces = new ArrayList<>();
     private final Map<String, Cl1000Parts.Bone> bones = new HashMap<>();
@@ -83,6 +96,9 @@ final class Cl1000Rig {
                     entity.setPersistent(false);
                     entity.setShadowRadius(0);
                     entity.setShadowStrength(0);
+                    if (DISTANT_HIDDEN_DETAILS.contains(part.item())) {
+                        entity.setViewRange(DETAIL_VIEW_RANGE);
+                    }
                 });
                 pieces.add(new Piece(display, part, bone));
                 display.addScoreboardTag(LandVehicleRig.ENTITY_TAG);
