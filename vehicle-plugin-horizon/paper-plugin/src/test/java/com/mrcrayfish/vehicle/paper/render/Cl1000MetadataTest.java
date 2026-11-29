@@ -16,4 +16,28 @@ class Cl1000MetadataTest {
         Set<String> parts = Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::bone).collect(Collectors.toSet());
         assertTrue(parts.containsAll(Set.of("body", "header_assembly", "intake_auger", "reel", "unloading_auger", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "seat_driver")));
     }
+    @Test void worldRotationMatchesExistingRigCoordinatesAtAnyYaw() {
+        var chassis = new org.joml.Quaternionf().rotateX(.2F);
+        var pivot = new org.joml.Vector3f(1.2F, 2.3F, -3.4F);
+        var model = new org.joml.Quaternionf(chassis).rotateY((float) Math.PI);
+        var local = model.transform(new org.joml.Vector3f(pivot));
+        for (float yaw : new float[] {0F, .1F, 30F, 90F, 179.9F, -179.9F, -90F}) {
+            double a = Math.toRadians(yaw);
+            var actual = Cl1000Rig.worldFacing(yaw, chassis).transform(new org.joml.Vector3f(pivot));
+            assertEquals(local.x * Math.cos(a) - local.z * Math.sin(a), actual.x, .00001);
+            assertEquals(local.y, actual.y, .00001);
+            assertEquals(local.x * Math.sin(a) + local.z * Math.cos(a), actual.z, .00001);
+        }
+    }
+
+    @Test void quaternionsStayContinuousAcrossYawAndSpinWrapping() {
+        var before = Cl1000Rig.worldFacing(179.9F, new org.joml.Quaternionf());
+        var after = Cl1000Rig.continuous(Cl1000Rig.worldFacing(-179.9F, new org.joml.Quaternionf()), before);
+        float dot = before.x * after.x + before.y * after.y + before.z * after.z + before.w * after.w;
+        assertTrue(dot > .999F);
+        var preciseA = Cl1000Rig.worldFacing(.1F, new org.joml.Quaternionf());
+        var preciseB = Cl1000Rig.worldFacing(.2F, new org.joml.Quaternionf());
+        assertNotEquals(preciseA.y, preciseB.y);
+    }
+
 }

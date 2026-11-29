@@ -91,20 +91,22 @@ final class Cl1000Rig {
     }
 
     /**
-     * Render relative to the normal driver-seat anchor used by LandVehicleRig.
+     * Render around the physical root, with world yaw composed into the
+     * display transformation instead of the entity's byte-quantized yaw.
      * Angles are degrees: header -16..0, pipe 0..90, wheel/reel unbounded.
-     * No attempt is made here to decide whether these mechanisms may operate.
      */
-    void update(Location anchor, Vector3f driverSeat, Quaternionf chassis,
+    void update(Location root, Quaternionf chassis,
                 float headerDegrees, float pipeDegrees, float reelDegrees, float augerDegrees,
                 float frontSpinDegrees, float rearSpinDegrees, float steeringDegrees) {
         if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, augerDegrees, frontSpinDegrees, rearSpinDegrees, steeringDegrees)) return;
         float header = radians(-Math.max(-16.0F, Math.min(0.0F, headerDegrees)));
         float pipe = radians(-Math.max(0.0F, Math.min(90.0F, pipeDegrees)));
         Quaternionf headerRotation = new Quaternionf().rotateX(header);
+        Location anchor = root.clone();
+        anchor.setYaw(0F);
+        anchor.setPitch(0F);
         boolean moved = lastAnchor == null || !lastAnchor.equals(anchor);
-        Quaternionf modelFacing = new Quaternionf().rotateY((float) Math.PI);
-        Quaternionf chassisFacing = new Quaternionf(chassis).mul(modelFacing);
+        Quaternionf chassisFacing = worldFacing(root.getYaw(), chassis);
         Vector3f headerPivot = point(bones.get("header_assembly"));
         for (Piece piece : pieces) {
             Cl1000Parts.Part part = piece.part();
@@ -140,16 +142,16 @@ final class Cl1000Rig {
             // The authored front is -Z; land-vehicle forward is +Z in the
             // Paper rig's local space. Rotate the complete model, not the
             // individual parts, around the vehicle root before chassis pitch.
-            Vector3f translation = new Quaternionf(chassisFacing).transform(pivot).sub(driverSeat);
-            Quaternionf left = new Quaternionf(chassisFacing).mul(animation).mul(partRotation);
+            Vector3f translation = new Quaternionf(chassisFacing).transform(pivot);
+            Quaternionf left = continuous(new Quaternionf(chassisFacing).mul(animation).mul(partRotation),
+                    piece.lastRotation);
             ItemDisplay display = piece.display();
             if (moved) {
                 display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-                display.setRotation(anchor.getYaw(), 0);
+                display.setRotation(0F, 0F);
             }
-            // Body geometry is unchanged while driving straight: avoid sending
-            // 81 redundant metadata transforms every tick. Animated bones still
-            // update independently whenever their actual transform changes.
+            // Rotation metadata updates when yaw or articulation changes;
+            // unchanged pieces send nothing while driving straight or parked.
             if (!translation.equals(piece.lastTranslation) || !left.equals(piece.lastRotation)) {
                 display.setTransformation(new Transformation(translation, left,
                         new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE * (wheel ? WHEEL_WIDTH : 1F),
@@ -159,6 +161,22 @@ final class Cl1000Rig {
             }
         }
         lastAnchor = anchor.clone();
+    }
+
+    /** Bukkit's yaw maps local (x,z) to (x cos-yaw - z sin-yaw,
+     * x sin-yaw + z cos-yaw); JOML's Y rotation therefore uses -yaw. */
+    static Quaternionf worldFacing(float yaw, Quaternionf chassis) {
+        return new Quaternionf().rotateY(radians(-yaw)).mul(chassis).rotateY((float) Math.PI);
+    }
+
+    /** q and -q are identical rotations: retain a continuous hemisphere so
+     * interpolation across yaw wrap and wheel-angle wrap is unambiguous. */
+    static Quaternionf continuous(Quaternionf rotation, Quaternionf previous) {
+        if (previous != null && rotation.x * previous.x + rotation.y * previous.y
+                + rotation.z * previous.z + rotation.w * previous.w < 0F) {
+            rotation.set(-rotation.x, -rotation.y, -rotation.z, -rotation.w);
+        }
+        return rotation;
     }
 
     boolean valid() { return pieces.stream().allMatch(piece -> piece.display().isValid()); }

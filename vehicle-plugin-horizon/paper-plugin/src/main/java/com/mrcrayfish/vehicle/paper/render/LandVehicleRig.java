@@ -390,7 +390,7 @@ public final class LandVehicleRig {
                 frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()),
                 engineRunning, tickCount);
 
-        if (combineRig != null) combineRig.update(renderAnchor, driverSeat, chassisRotation,
+        if (combineRig != null) combineRig.update(root, chassisRotation,
                 combineHeader, combinePipe, combineReel, combineAuger, frontWheelRotation, rearWheelRotation, renderSteeringAngle);
 
         if (engine != null) {
