@@ -32,3 +32,11 @@ Pack-ul rezultat este experimental, nu adaugă singur vehiculul în plugin și n
 ```sh
 python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/generate_paper_parts.py downloads/combina-cl1000-bb-piese-manifest.json vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Cl1000Parts.java
 ```
+
+## Prezentare statică rapidă în joc
+
+`build_showcase.py` construiește un ZIP cu resource pack-ul experimental al pieselor și un datapack care creează/șterge 96 `ItemDisplay` statice. Exemplul folosește pivoții și rotațiile exportate, fără rig, jucător pe scaun sau gameplay; nu a fost verificat în Minecraft. Afișajele persistă până la comanda de ștergere și au cost de entități. Verificați `CITESTE-MA.txt` în ZIP înainte de utilizare. Niciun pack sau datapack nu este instalat automat.
+
+```sh
+python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/build_showcase.py downloads/combina-cl1000-bb-piese.zip downloads/combina-cl1000-bb-piese-manifest.json downloads/CL1000-prezentare-minecraft-1.21.4.zip
+```
