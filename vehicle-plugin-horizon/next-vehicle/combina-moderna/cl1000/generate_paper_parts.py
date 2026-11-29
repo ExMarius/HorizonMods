@@ -54,7 +54,7 @@ def generate(data):
         if not math.isfinite(scale) or abs(scale - 8.0) > 1e-7:
             raise ValueError('Unexpected item scale')
         lines.append(f'        new Part("{item.split(":",1)[1]}", "{name}", {numbers(part["rotation_degrees_xyz"])}),')
-    if len(parts) != 81 or sum(p['element_count'] for p in parts) != 453 or sum(p['element_count'] for p in parts if p['bone'] == 'reel') != 49 or any(sum(p['bone'] == name for p in parts) != 1 for name in ('wheel_fl','wheel_fr','wheel_rl','wheel_rr')):
+    if len(parts) != 14 or sum(p['element_count'] for p in parts) != 453 or sum(p['element_count'] for p in parts if p['bone'] == 'reel') != 49 or any(sum(p['bone'] == name for p in parts) != 1 for name in ('wheel_fl','wheel_fr','wheel_rl','wheel_rr')):
         raise ValueError('Expected full original reel and original cuboids')
     part_lines = '\n'.join(lines)
     return '''package com.mrcrayfish.vehicle.paper.render;

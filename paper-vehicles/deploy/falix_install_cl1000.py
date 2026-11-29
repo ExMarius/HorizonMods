@@ -19,9 +19,9 @@ spec = importlib.util.spec_from_file_location('horizon', Path(__file__).with_nam
 i = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(i)
 f = i.f
-EXPECTED_JAR = '126e94dc210ebea563a3ef46904b8af2f6ea9427e08afc67cc3bf68fe3e488f0'
+EXPECTED_JAR = '7fa9868e72a591463536ac97254dbf6138968edb5b23aedecaa0405b65161990'
 EXPECTED_BASE_SHA256 = 'f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918'
-EXPECTED_URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-46288456828/HorizonOffRoader-1.21.4.zip'
+EXPECTED_URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-46288990964/HorizonOffRoader-1.21.4.zip'
 EXPECTED_PACK_SHA1 = '6f0b443d070b3060b73bb8232daaa86b5520fa1e'
 CONFIG_DIR = '/plugins/MrCrayfishVehiclePlugin'
 CONFIG = CONFIG_DIR + '/config.yml'

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 class CompactWheelAssets(unittest.TestCase):
     def test_wheels_have_one_display_and_unchanged_cube_counts(self):
         manifest = json.loads((ROOT / 'assets/cl1000-cereale-manifest.json').read_text())
-        self.assertEqual(81, len(manifest['parts']))
+        self.assertEqual(14, len(manifest['parts']))
         self.assertEqual(453, sum(p['element_count'] for p in manifest['parts']))
         with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as z:
             self.assertIsNone(z.testzip())
@@ -33,6 +33,36 @@ class CompactWheelAssets(unittest.TestCase):
                         self.assertFalse(rotation['rescale'])
                         angles.append(rotation['angle'])
                 self.assertEqual({-45, -22.5, 22.5, 45}, set(angles))
+
+    def test_candidate_retains_cubes_and_valid_native_angles(self):
+        manifest = json.loads((ROOT / 'assets/cl1000-cereale-manifest.json').read_text())
+        backup = json.loads((ROOT / 'assets/backup-81/cl1000-cereale-manifest.json').read_text())
+        self.assertEqual(81, len(backup['parts']))
+        self.assertEqual(453, sum(p['element_count'] for p in backup['parts']))
+        counts = {bone: sum(p['element_count'] for p in manifest['parts'] if p['bone']==bone)
+                  for bone in {p['bone'] for p in backup['parts']}}
+        self.assertEqual(counts, {bone: sum(p['element_count'] for p in backup['parts'] if p['bone']==bone)
+                                  for bone in counts})
+        with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as candidate, \
+             zipfile.ZipFile(ROOT / 'assets/backup-81/cl1000-cereale-parts.zip') as original:
+            for part in manifest['parts']:
+                name = part['item_model'].split(':')[1]
+                path = 'assets/vehicle/models/item/' + name + '.json'
+                model = json.loads(candidate.read(path))
+                self.assertEqual(part['element_count'], len(model['elements']))
+                for e in model['elements']:
+                    self.assertTrue(all(-16 <= value <= 32 for value in e['from'] + e['to']))
+                    self.assertTrue(all(a < b for a,b in zip(e['from'],e['to'])))
+                    r = e.get('rotation')
+                    if r:
+                        self.assertIn(r['axis'], ('x','y','z'))
+                        self.assertIn(r['angle'], (-45,-22.5,22.5,45))
+                        self.assertEqual([8,8,8], r['origin'])
+                        self.assertFalse(r['rescale'])
+                if part['bone'].startswith('wheel_') or name in {
+                    'combina_cereale_0000','combina_cereale_0001',
+                    'combina_cereale_0003','combina_cereale_0004','combina_cereale_0064'}:
+                    self.assertEqual(original.read(path), candidate.read(path), name)
 
     def test_item_yaw_conjugates_native_x_rotation(self):
         # Rx(angle) Y180 v == Y180 Rx(-angle) v; all animation and
