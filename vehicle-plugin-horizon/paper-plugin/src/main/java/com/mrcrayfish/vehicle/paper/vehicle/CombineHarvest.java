@@ -27,7 +27,7 @@ import java.util.Set;
 final class CombineHarvest {
     private static final double MAX_SWEEP_DISTANCE = 4.0D;
     private static final int MAX_BLOCKS_PER_TICK = 128;
-    private static final double MAX_HEADER_WIDTH = 6.0D;
+    private static final double MAX_HEADER_WIDTH = 7.0D;
 
     private CombineHarvest() {}
 

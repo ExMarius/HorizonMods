@@ -1,0 +1,9 @@
+# CL1000 — revizie după testul în Minecraft
+
+Modelul complet este scalat uniform de 1,45 ori. Lățimea totală devine 6,96 blocuri, nu exact 6,8; aceasta păstrează proporțiile originalului, inclusiv hederul, în loc să-l lățească independent. Înălțimea totală estimată devine 5,39 blocuri; nu este o măsurătoare certificată a cabinei. Scaunul pornește de la centrul pernei scalat, cu o coborâre suplimentară de 0,12 blocuri. Carrier-ul Paper și intersecția jucătorului cu interiorul trebuie verificate în client.
+
+Rabatorul păstrează axul și șase bare din original (7 cuburi în loc de 49); exportul actual are 411 cuburi și 96 ItemDisplay. Transformările compun pivotul hederului, rotirea pe X a rabatorului/melcului, transformarea șasiului și yaw-ul entității. Semnul de rotație a roților a fost inversat, cu direcție numai pe roțile din spate. Identificarea melcului rămâne provizorie.
+
+`/vehicle combina lucru` comută simultan hederul și lucrul, cu oprire imediată la OFF. `/vehicle combina tub` comută tubul; transferul către o remorcă agricolă cu loc disponibil se încearcă automat la fiecare două tickuri cu tubul deschis peste 85°. Se transferă maxim 25 iteme la fiecare verificare. Fluxul de particule apare numai când au fost acceptate iteme. Scanarea grâului are 6,96 blocuri lățime, la 4,93–6,09 blocuri în față; recoltarea continuă să necesite grâu matur, mișcare înainte și loc în buncăr.
+
+Centrul calculat al gurii la 90° este (6,8416, 3,7280, -1,4906) blocuri în axele locale Paper, nu 7,05 fix: 7,05 derivă dintr-o limită exterioară aproximativă, nu din centrul gurii. Raza de detecție orizontală este 2,2 blocuri față de centrul remorcii, iar gura trebuie să fie deasupra marginii benei. Alinierea reală, semnul virajului, scaunul, recoltarea, transferul și restartul trebuie testate în Minecraft; testele automate nu le validează vizual sau pe server real. Persistența combinei și remorcii nu este o tranzacție atomică la crash.

@@ -23,12 +23,13 @@ import java.util.UUID;
 
 /**
  * CL1000 multipart display renderer. Draft vehicle is not publicly registered yet.
- * The 97 models and pivots are produced by the experimental Blockbench
+ * The 96 models and pivots are produced by the experimental Blockbench
  * conversion; UVs, axes, pivot positions and passenger position require an
  * actual client check. This class does not implement harvesting or controls.
  */
 final class Cl1000Rig {
-    private static final float PIXEL = 1.0F / 16.0F;
+    private static final float SCALE = 1.45F;
+    private static final float PIXEL = SCALE / 16.0F;
     private static final Quaternionf ITEM_YAW = new Quaternionf().rotateY((float) Math.PI);
     private final List<Piece> pieces = new ArrayList<>();
     private final Map<String, Cl1000Parts.Bone> bones = new HashMap<>();
@@ -48,7 +49,7 @@ final class Cl1000Rig {
                     entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                     entity.setInterpolationDelay(0);
                     entity.setInterpolationDuration(1);
-                    entity.setTeleportDuration(3);
+                    entity.setTeleportDuration(1);
                     entity.setInvulnerable(true);
                     entity.setPersistent(false);
                     entity.setShadowRadius(0);
@@ -81,8 +82,8 @@ final class Cl1000Rig {
      */
     void update(Location anchor, Vector3f driverSeat, Quaternionf chassis,
                 float headerDegrees, float pipeDegrees, float reelDegrees, float augerDegrees,
-                float frontSpinDegrees, float rearSpinDegrees) {
-        if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, augerDegrees, frontSpinDegrees, rearSpinDegrees)) return;
+                float frontSpinDegrees, float rearSpinDegrees, float steeringDegrees) {
+        if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, augerDegrees, frontSpinDegrees, rearSpinDegrees, steeringDegrees)) return;
         float header = radians(-Math.max(-16.0F, Math.min(0.0F, headerDegrees)));
         float pipe = radians(-Math.max(0.0F, Math.min(90.0F, pipeDegrees)));
         Quaternionf headerRotation = new Quaternionf().rotateX(header);
@@ -101,8 +102,9 @@ final class Cl1000Rig {
                             part.bone().equals("reel") ? reelDegrees : augerDegrees));
                 }
                 case "unloading_auger" -> animation.rotateY(pipe);
-                case "wheel_fl", "wheel_fr" -> animation.rotateX(radians(-frontSpinDegrees));
-                case "wheel_rl", "wheel_rr" -> animation.rotateX(radians(-rearSpinDegrees));
+                case "wheel_fl", "wheel_fr" -> animation.rotateX(radians(frontSpinDegrees));
+                case "wheel_rl", "wheel_rr" -> animation.rotateY(radians(Math.max(-30F, Math.min(30F, -steeringDegrees))))
+                        .rotateX(radians(rearSpinDegrees));
                 default -> { }
             }
             Quaternionf partRotation = new Quaternionf()
@@ -119,7 +121,7 @@ final class Cl1000Rig {
             display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
             display.setRotation(anchor.getYaw(), 0);
             display.setTransformation(new Transformation(translation, left,
-                    new Vector3f(Cl1000Parts.DISPLAY_SCALE), new Quaternionf(ITEM_YAW)));
+                    new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE), new Quaternionf(ITEM_YAW)));
         }
     }
 

@@ -1609,22 +1609,17 @@ public final class LandVehicle {
     public boolean combineCommand(Player player, String action) {
         if (combine == null || player == null || driver().filter(player::equals).isEmpty()) return false;
         switch (action.toLowerCase(java.util.Locale.ROOT)) {
-            case "heder" -> player.sendMessage(combine.toggleHeader()
-                    ? "Hederul coboară." : "Hederul se ridică.");
-            case "treierat" -> {
+            case "lucru" -> {
                 boolean creative = player.getGameMode() == GameMode.CREATIVE;
                 if (!mechanicallyDrivable() || engineBroken() || (!creative && fuel <= 0.0F)) {
                     combine.stopWork();
-                    player.sendMessage("Treieratul necesită motor funcțional și combustibil.");
-                } else player.sendMessage(combine.toggleThresh()
-                        ? "Treierat pornit când hederul este coborât." : "Treierat oprit.");
+                    player.sendMessage("Lucrul necesită motor funcțional și combustibil.");
+                } else player.sendMessage(combine.toggleWork()
+                        ? "Lucru pornit; hederul coboară." : "Lucru oprit; hederul se ridică.");
             }
             case "tub" -> player.sendMessage(combine.togglePipe()
-                    ? "Tubul se deschide." : "Tubul se închide.");
-            case "descarca" -> player.sendMessage(combine.toggleUnload(location, trailers.trailers()));
-            case "buncar" -> player.sendMessage("Buncăr: grâu " + combine.wheat()
-                    + ", semințe " + combine.seeds() + " / " + combine.capacity() + " iteme.");
-            default -> player.sendMessage("/vehicle combina heder|treierat|tub|descarca|buncar");
+                    ? "Tubul se deschide; descărcarea este automată." : "Tubul se închide.");
+            default -> player.sendMessage("/vehicle combina lucru|tub");
         }
         return true;
     }

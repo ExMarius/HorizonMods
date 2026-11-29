@@ -54,8 +54,8 @@ def generate(data):
         if not math.isfinite(scale) or abs(scale - 8.0) > 1e-7:
             raise ValueError('Unexpected item scale')
         lines.append(f'        new Part("{item.split(":",1)[1]}", "{name}", {numbers(part["rotation_degrees_xyz"])}),')
-    if len(parts) != 97 or sum(p['element_count'] for p in parts) != 453:
-        raise ValueError('Unexpected CL1000 part or element count')
+    if sum(p['element_count'] for p in parts if p['bone'] == 'reel') != 7:
+        raise ValueError('Expected reel shaft and six bars')
     part_lines = '\n'.join(lines)
     return '''package com.mrcrayfish.vehicle.paper.render;
 
@@ -90,7 +90,7 @@ def main():
     result = generate(json.loads(args.manifest.read_text()))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(result)
-    print('Generated metadata for 97 display parts:', args.output)
+    print('Generated display part metadata:', args.output)
 
 
 if __name__ == '__main__':

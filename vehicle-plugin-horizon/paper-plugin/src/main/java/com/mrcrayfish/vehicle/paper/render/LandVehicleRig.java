@@ -388,7 +388,7 @@ public final class LandVehicleRig {
                 engineRunning, tickCount);
 
         if (combineRig != null) combineRig.update(renderAnchor, driverSeat, chassisRotation,
-                combineHeader, combinePipe, combineReel, combineAuger, frontWheelRotation, rearWheelRotation);
+                combineHeader, combinePipe, combineReel, combineAuger, frontWheelRotation, rearWheelRotation, renderSteeringAngle);
 
         if (engine != null) {
             LandVehicleSpec.Part part = spec.engine();
