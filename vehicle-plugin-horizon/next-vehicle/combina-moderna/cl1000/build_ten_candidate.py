@@ -71,7 +71,12 @@ def build(exact_only=False):
         for part in members:
             name=part['item_model'].split(':')[1];path=f'assets/vehicle/models/item/{name}.json';model=json.loads(files[path])
             if model.get('render_type') != merged.get('render_type') or model['textures']!=merged['textures']:raise ValueError('Incompatible render type')
-            q=YAW@Rotation.from_euler('xyz',part['rotation_degrees_xyz'],degrees=True).as_matrix()@YAW
+            # Minecraft item displays add a Y-180 before rendering the item.
+            # The rig already has a Y-180 right rotation, so these cancel.
+            # The old trial omitted the client rotation; preserve its 10-part
+            # output for reproducibility but correct the exact hybrid.
+            r=Rotation.from_euler('xyz',part['rotation_degrees_xyz'],degrees=True).as_matrix()
+            q=r if exact_only else YAW@r@YAW
             # Prefer the identity axis permutation for geometrically equivalent
             # choices, preventing unnecessary face/UV changes on zero cubes.
             ranked=[(np.linalg.norm(q-o[4]), o) for o in OPTIONS]

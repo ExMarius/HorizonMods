@@ -91,3 +91,7 @@ Exportul conține toate cele 453 de cuburi, dar orientările sunt aproximative (
 ## Testul hibrid cu 35 ItemDisplay-uri
 
 La cererea utilizatorului, se instalează candidatul `experimental-exact-hybrid`: rotirile incompatibile nu sunt aproximate, ci păstrate în afișaje separate. Rezultă 35 de afișaje ale modelului, plus ancora goală de scaun și un Interaction: 37 entități tehnice fără șofer, 38 cu porcul de scaun. Matematica rotațiilor testată nu validează Minecraft, texturile sau animațiile. Versiunea cu 10 și backupul cu 81 sunt păstrate; instalarea necesită restart manual.
+
+## Corecție experimentală a rotației ItemDisplay
+
+După raportul de piese plutitoare în testul de 35, candidatul este regenerat ținând cont de rotația de 180° a item display-ului din client, suplimentar rotației de compensare a rigului; acestea se anulează în calculul folosit pentru grupare. Roțile și grupurile incompatibile rămân neatinse față de backup; nu se rotunjesc unghiuri. Testul verifică toate colțurile celor 232 cuburi reunite conform modelului de transformări presupus și verifică identitatea modelelor rămase separate. Testul nu verifică UV, clientul Minecraft sau performanța; este o ipoteză de corecție, care necesită test vizual. Numărul rămâne 35 de afișaje vizibile.
