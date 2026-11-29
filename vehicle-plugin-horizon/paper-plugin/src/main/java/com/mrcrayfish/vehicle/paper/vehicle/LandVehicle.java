@@ -376,7 +376,7 @@ public final class LandVehicle {
         float wheelieAngle = -30.0F * boostStrength * wheelieProgress();
         float bodyRoll = spec.bodyRoll(steeringAngle, horizontalSpeed());
         if (combine != null) {
-            combine.tick(combinePrevious, location, driver, enginePowered, onGround);
+            combine.tick(combinePrevious, location, driver, enginePowered, onGround, trailers.trailers(), age);
             rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel());
         }
         rig.update(location, renderWheelAngle, frontWheelRotation, rearWheelRotation,
@@ -1610,9 +1610,11 @@ public final class LandVehicle {
                     ? "Treierat pornit când hederul este coborât." : "Treierat oprit.");
             case "tub" -> player.sendMessage(combine.togglePipe()
                     ? "Tubul se deschide." : "Tubul se închide.");
+            case "descarca" -> player.sendMessage(combine.toggleUnload()
+                    ? "Descărcare pornită; tubul trebuie deschis și remorca aliniată." : "Descărcare oprită.");
             case "buncar" -> player.sendMessage("Buncăr: grâu " + combine.wheat()
                     + ", semințe " + combine.seeds() + " / " + combine.capacity() + " iteme.");
-            default -> player.sendMessage("/vehicle combina heder|treierat|tub|buncar");
+            default -> player.sendMessage("/vehicle combina heder|treierat|tub|descarca|buncar");
         }
         return true;
     }
