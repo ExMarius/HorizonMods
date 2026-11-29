@@ -45,6 +45,8 @@ final class CombineController {
         unloading = true;
         return "Descărcare pornită; se oprește dacă remorca se depărtează sau se umple.";
     }
+    /** Stop immediately when the driver leaves or the vehicle cannot work. */
+    void stopWork() { thresh = false; unloading = false; reelSpeed = 0F; }
     int wheat() { return hopper.wheat(); }
     int seeds() { return hopper.seeds(); }
     int capacity() { return hopper.capacity(); }
@@ -61,7 +63,7 @@ final class CombineController {
         boolean working = thresh && driver != null && enginePowered && header > -6F;
         reelSpeed = approach(reelSpeed, working ? 4F : 0F, .12F);
         reelAngle = (reelAngle - reelSpeed) % 360F;
-        if (unloading) unload(current, trailers, tickCount);
+        if (unloading) unload(current, trailers, tickCount, driver);
         if (!working || reelSpeed < 1.0F || !onGround || previous.getWorld() == null
                 || !previous.getWorld().equals(current.getWorld())) return;
         double dx = current.getX() - previous.getX(), dz = current.getZ() - previous.getZ();
@@ -73,17 +75,26 @@ final class CombineController {
 
     /** Only a fully opened pipe can unload; both trailer positions and pipe
      * outlet are recalculated from current transforms every tick. */
-    private void unload(Location root, Collection<PaperTrailer> trailers, int tickCount) {
+    private void unload(Location root, Collection<PaperTrailer> trailers, int tickCount, Player driver) {
         if (pipe < 89.99F || hopper.wheat() + hopper.seeds() == 0 || root.getWorld() == null) {
             unloading = false;
+            if (driver != null) driver.sendMessage("Descărcare oprită: tub închis sau buncăr gol.");
             return;
         }
         Location outlet = pipeOutlet(root, pipe);
         PaperTrailer selected = alignedTrailer(root, trailers);
-        if (selected == null) { unloading = false; return; }
+        if (selected == null) {
+            unloading = false;
+            if (driver != null) driver.sendMessage("Descărcare oprită: remorca nu mai este sub tub.");
+            return;
+        }
         Material visual = hopper.wheat() > 0 ? Material.WHEAT : Material.WHEAT_SEEDS;
         int moved = hopper.unload(selected, 4);
-        if (moved == 0) { unloading = false; return; }
+        if (moved == 0) {
+            unloading = false;
+            if (driver != null) driver.sendMessage("Descărcare oprită: nu mai încape recoltă în remorcă.");
+            return;
+        }
         if (tickCount % 3 == 0) {
             double top = selected.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN ? 2.15D : 1.25D;
             double fall = Math.max(0.1D, outlet.getY() - (selected.location().getY() + top));

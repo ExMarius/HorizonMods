@@ -196,6 +196,11 @@ public final class LandVehicle {
 
     public void tick(com.mrcrayfish.vehicle.paper.vehicle.DriveTuning tuning) {
         age++;
+        // This runs before any resting, transported or jack early-return, so
+        // working state cannot unexpectedly resume when a driver gets back in.
+        if (combine != null && (driver().isEmpty() || transported || jackState != JackState.NONE || jackId != null)) {
+            combine.stopWork();
+        }
         policeSiren.tick(location, age, driver().isPresent());
         // Showcase podium car: a pure static display. Run the first ticks so parts settle,
         // then skip ALL physics/render work - a showroom on a weak host costs ~nothing.
@@ -1606,8 +1611,14 @@ public final class LandVehicle {
         switch (action.toLowerCase(java.util.Locale.ROOT)) {
             case "heder" -> player.sendMessage(combine.toggleHeader()
                     ? "Hederul coboară." : "Hederul se ridică.");
-            case "treierat" -> player.sendMessage(combine.toggleThresh()
-                    ? "Treierat pornit când hederul este coborât." : "Treierat oprit.");
+            case "treierat" -> {
+                boolean creative = player.getGameMode() == GameMode.CREATIVE;
+                if (!mechanicallyDrivable() || engineBroken() || (!creative && fuel <= 0.0F)) {
+                    combine.stopWork();
+                    player.sendMessage("Treieratul necesită motor funcțional și combustibil.");
+                } else player.sendMessage(combine.toggleThresh()
+                        ? "Treierat pornit când hederul este coborât." : "Treierat oprit.");
+            }
             case "tub" -> player.sendMessage(combine.togglePipe()
                     ? "Tubul se deschide." : "Tubul se închide.");
             case "descarca" -> player.sendMessage(combine.toggleUnload(location, trailers.trailers()));
