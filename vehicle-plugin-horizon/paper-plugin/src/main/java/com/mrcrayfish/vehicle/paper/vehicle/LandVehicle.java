@@ -290,7 +290,7 @@ public final class LandVehicle {
                 && (creativeDriver || fuel > 0.0F) && !engineBroken();
         updateInput(driver);
         updateCharging(enginePowered);
-        float targetRenderAngle = !charging && isSliding(drivingForward())
+        float targetRenderAngle = combine == null && !charging && isSliding(drivingForward())
                 ? -clamp(steeringAngle * 2.0F, (float) (-spec.maxSteeringAngle() * steeringMultiplier),
                         (float) (spec.maxSteeringAngle() * steeringMultiplier))
                 : steeringAngle;
@@ -1009,7 +1009,10 @@ public final class LandVehicle {
 
         float turnValue = clamp(input.steeringDirection(), -1.0F, 1.0F);
         float strengthModifier = turnValue != 0.0F ? 0.05F : 0.2F;
-        steeringAngle += (spec.maxSteeringAngle() * turnValue - steeringAngle) * strengthModifier;
+        float maxAngle = combine == null ? spec.maxSteeringAngle()
+                : CombineMotion.steeringLimit(horizontalSpeed(), CombineMotion.speedLimit(
+                        plugin.getConfig().getDouble("hud.speed-display-factor", 1.75D)));
+        steeringAngle += (maxAngle * turnValue - steeringAngle) * strengthModifier;
     }
 
     /** Preserve support while any part of the long recovery truck still spans a ledge.
@@ -1105,7 +1108,8 @@ public final class LandVehicle {
         acceleration.add(dragForce).add(frictionForce).add(handbrakeForce);
         velocity.add(acceleration);
         double speedLimit = Math.max(0.0D, globalSpeedLimit);
-        if (combine != null) speedLimit = Math.min(speedLimit, 4.0D); // ~14.4 km/h in block scale
+        if (combine != null) speedLimit = Math.min(speedLimit, CombineMotion.speedLimit(
+                plugin.getConfig().getDouble("hud.speed-display-factor", 1.75D)));
         if ("horizon_recovery_prototype".equals(spec.id())) {
             // Match the existing HUD's cosmetic multiplier: 70 displayed km/h
             // corresponds to 70 / (3.6 * factor) actual blocks per second.
@@ -1115,7 +1119,7 @@ public final class LandVehicle {
         }
         clampLength(velocity, speedLimit);
 
-        if (isSliding(forward) && throttle > 0.0F) {
+        if (combine == null && isSliding(forward) && throttle > 0.0F) {
             traction = wheelType.slideTraction();
         } else if (handbraking) {
             traction = 0.05F;
@@ -1145,6 +1149,16 @@ public final class LandVehicle {
             if (heading.lengthSquared() < 1.0E-12D) heading = forward.clone();
             Vector nextPosition = worldRearWheel.clone().add(heading.clone().multiply(-spec.rearAxleOffset()));
             motion.add(nextPosition.subtract(position));
+        }
+        // Rotation about the axle can move the root slightly faster than the
+        // velocity vector. Bound the actual horizontal step as well.
+        if (combine != null) {
+            double horizontal = Math.hypot(motion.getX(), motion.getZ());
+            double maxStep = speedLimit * .05D;
+            if (horizontal > maxStep && horizontal > 0D) {
+                motion.setX(motion.getX() * maxStep / horizontal);
+                motion.setZ(motion.getZ() * maxStep / horizontal);
+            }
         }
 
         float surfaceTraction = surfaceTractionFactor * traction;

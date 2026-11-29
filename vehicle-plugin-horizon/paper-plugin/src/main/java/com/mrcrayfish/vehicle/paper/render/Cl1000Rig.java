@@ -63,8 +63,8 @@ final class Cl1000Rig {
                     entity.setItemStack(item);
                     entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
                     entity.setInterpolationDelay(0);
-                    entity.setInterpolationDuration(1);
-                    entity.setTeleportDuration(1);
+                    entity.setInterpolationDuration(0);
+                    entity.setTeleportDuration(0);
                     entity.setInvulnerable(true);
                     entity.setPersistent(false);
                     entity.setShadowRadius(0);

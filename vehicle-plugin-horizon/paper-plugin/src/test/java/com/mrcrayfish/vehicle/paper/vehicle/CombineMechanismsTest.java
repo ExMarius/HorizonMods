@@ -40,6 +40,15 @@ class CombineMechanismsTest {
         assertEquals(35.190165, outlet.getZ(), .0001);
     }
 
+    @Test void combineSpeedAndSteeringBoundsTrackHudFactor() {
+        double limit = CombineMotion.speedLimit(1.75);
+        assertEquals(50D, limit * 3.6D * 1.75D, 1e-9);
+        assertEquals(limit, CombineMotion.speedLimit(Double.NaN), 1e-9);
+        assertEquals(30F, CombineMotion.steeringLimit(0, limit), 1e-6);
+        assertEquals(12F, CombineMotion.steeringLimit(limit, limit), 1e-6);
+        assertEquals(12F, CombineMotion.steeringLimit(2 * limit, limit), 1e-6);
+    }
+
     @Test void rearSteeringKeepsNonSteeringFrontAxleOnItsTravelPath() {
         var position = new org.bukkit.util.Vector(10, 0, 20);
         var forward = new org.bukkit.util.Vector(0, 0, 1);
