@@ -11,3 +11,5 @@ Preview-ul actual simulează separat grâul și semințele (o unitate din fiecar
 Texturile pentru grâu, semințe și stadiile 3/7 ale culturii sunt copii locale din asset-urile Minecraft 1.21.4, folosite numai de preview, în `downloads/minecraft-preview-textures/`. Nu sunt incluse în Git; dacă lipsesc, se pot descărca din nou prin GitHub API din `InventivetalentDev/minecraft-assets` ref `1.21.4`, sub `assets/minecraft/textures/item/` și `assets/minecraft/textures/block/`. Simularea folosește randare 2D a itemelor, nu iteme/entity Minecraft reale.
 
 În preview, alegerea altei remorci oprește transferul și păstrează separat conținutul fiecăreia. Capacitatea de 300 este doar demonstrativă, nu capacitatea inventarului de pe server.
+
+Bara de jos a hederului (`Object_644`, grupul sursă `ABITACOLO_327`) este legată de pivotul hederului în preview, fără modificarea fișierului original. În exportul experimental Paper, aceeași piesă este deja atribuită grupului `header_assembly`; ambele trebuie confirmate vizual în Minecraft.
