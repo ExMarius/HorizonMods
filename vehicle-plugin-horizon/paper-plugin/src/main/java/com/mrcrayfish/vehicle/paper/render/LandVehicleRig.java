@@ -50,6 +50,17 @@ public final class LandVehicleRig {
     private HorizonGoKartRig kartRig;
     // CL1000 is experimental and requires the matching candidate resource pack.
     private Cl1000Rig combineRig;
+    // Only for CL1000: avoid resending the unchanged hitbox/seat-anchor pose.
+    private Location lastCombineHitbox;
+    private CombineAnchorPose lastCombineAnchorPose;
+    record CombineAnchorPose(Location anchor, float yaw, Vector3f translation,
+                             Quaternionf rotation, Vector3f scale, Quaternionf rightRotation) {
+        static CombineAnchorPose snapshot(Location anchor, float yaw, Vector3f translation,
+                                          Quaternionf rotation, Vector3f scale, Quaternionf rightRotation) {
+            return new CombineAnchorPose(anchor.clone(), yaw, new Vector3f(translation),
+                    new Quaternionf(rotation), new Vector3f(scale), new Quaternionf(rightRotation));
+        }
+    }
     private float combineHeader = -16F, combinePipe, combineReel, combineAuger;
     private DaciaHorizonWheels daciaWheels;
     private final ItemDisplay engine;
@@ -345,11 +356,6 @@ public final class LandVehicleRig {
         entity.addScoreboardTag("mcv_" + vehicleId);
     }
 
-    /** Update CL1000 distance detail for each viewer, including while parked. */
-    public void tickCombineLod(Location root, org.bukkit.plugin.Plugin plugin) {
-        if (combineRig != null) combineRig.tickLod(root, plugin);
-    }
-
     /** Isolated recovery test: pitch the complete rig around its root, not the wheelie axle.
      * This only changes rendering and does not validate tilted-body clearance. */
     public void updateRecoveryPose(Location root, float frontSpin, float rearSpin, float pitchDegrees, int tickCount) {
@@ -375,8 +381,11 @@ public final class LandVehicleRig {
         Vector3f driverSeat = pigAnchor(chassis(driverSeatOffset(), wheelieAngle, bodyRoll));
         Location renderAnchor = local(root, driverSeat);
 
-        interaction.teleport(root);
-        interaction.setRotation(yaw, 0.0F);
+        if (combineRig == null || !root.equals(lastCombineHitbox)) {
+            interaction.teleport(root);
+            interaction.setRotation(yaw, 0.0F);
+            if (combineRig != null) lastCombineHitbox = root.clone();
+        }
         if (tickCount % 5 == 0) {
             updateBrightness(root);
         }
@@ -714,16 +723,26 @@ public final class LandVehicleRig {
         AttributeInstance scale = seat.getAttribute(Attribute.SCALE);
         if (scale != null && Math.abs(scale.getBaseValue() - seatCarrierScale()) > 1.0E-6D)
             scale.setBaseValue(seatCarrierScale());
-        seat.setRotation(seatYaw, 0.0F);
-        seat.setBodyYaw(seatYaw);
+        // Do not send redundant stationary CL1000 carrier yaw updates. The
+        // live value is checked so a change by another plugin is corrected.
+        if (combineRig == null || seat.getLocation().getYaw() != seatYaw || seat.getLocation().getPitch() != 0.0F)
+            seat.setRotation(seatYaw, 0.0F);
+        if (combineRig == null || seat.getBodyYaw() != seatYaw)
+            seat.setBodyYaw(seatYaw);
     }
 
     private void place(ItemDisplay display, Location renderAnchor, Vector3f translation, float yaw,
                        Quaternionf leftRotation, Vector3f scale, Quaternionf sourceRightRotation) {
+        CombineAnchorPose pose = null;
+        if (combineRig != null && display == body) {
+            pose = CombineAnchorPose.snapshot(renderAnchor, yaw, translation, leftRotation, scale, sourceRightRotation);
+            if (pose.equals(lastCombineAnchorPose)) return;
+        }
         display.teleport(renderAnchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
         display.setRotation(yaw, 0.0F);
         Quaternionf itemDisplayCompensation = new Quaternionf(sourceRightRotation).mul(ITEM_DISPLAY_YAW_CORRECTION);
         display.setTransformation(new Transformation(translation, leftRotation, scale, itemDisplayCompensation));
+        if (pose != null) lastCombineAnchorPose = pose;
     }
 
     public void refreshBrightness(Location root) {

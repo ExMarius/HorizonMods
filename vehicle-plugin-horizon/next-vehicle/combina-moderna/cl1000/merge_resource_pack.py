@@ -62,10 +62,6 @@ def main():
         raise ValueError('Invalid parts manifest')
     parts = manifest.get('parts', [])
     names = [p['item_model'] for p in parts]
-    lod = manifest.get('far_lod_item')
-    if lod is not None:
-        if lod != 'vehicle:combina_cereale_9999':raise ValueError('Unexpected far LOD model')
-        names.append(lod)
     if not names or len(names) != len(set(names)) or any(not re.fullmatch(r'vehicle:combina_cereale_[0-9]{4}', n) for n in names):
         raise ValueError('Invalid or duplicated item models in manifest')
     expected = set()

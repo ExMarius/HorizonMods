@@ -34,24 +34,10 @@ class CompactWheelAssets(unittest.TestCase):
                         angles.append(rotation['angle'])
                 self.assertEqual({-45, -22.5, 22.5, 45}, set(angles))
 
-    def test_lod_adds_only_proxy_and_preserves_every_near_asset(self):
-        manifest = json.loads((ROOT / 'assets/cl1000-cereale-manifest.json').read_text())
-        self.assertEqual('vehicle:combina_cereale_9999', manifest['far_lod_item'])
-        with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as current, \
-             zipfile.ZipFile(ROOT / 'assets/backup-81/cl1000-cereale-parts.zip') as backup:
-            for name in backup.namelist():
-                self.assertEqual(backup.read(name), current.read(name), name)
-            extra = set(current.namelist()) - set(backup.namelist())
-            self.assertEqual({'assets/vehicle/models/item/combina_cereale_9999.json',
-                'assets/vehicle/items/combina_cereale_9999.json',
-                'assets/vehicle/textures/item/combina/cereale/t2.png'}, extra)
-            model=json.loads(current.read('assets/vehicle/models/item/combina_cereale_9999.json'))
-            self.assertGreater(len(model['elements']), 10)
-            self.assertLessEqual(len(model['elements']), 500)
-            for e in model['elements']:
-                self.assertNotIn('rotation',e)
-                self.assertTrue(all(-16 <= v <= 32 for v in e['from']+e['to']))
-                self.assertTrue(all(a < b for a,b in zip(e['from'],e['to'])))
+    def test_full_original_models_restored_without_proxy(self):
+        current = (ROOT / 'assets/cl1000-cereale-parts.zip').read_bytes()
+        backup = (ROOT / 'assets/backup-81/cl1000-cereale-parts.zip').read_bytes()
+        self.assertEqual(backup, current)
 
     def test_item_yaw_conjugates_native_x_rotation(self):
         # Rx(angle) Y180 v == Y180 Rx(-angle) v; all animation and

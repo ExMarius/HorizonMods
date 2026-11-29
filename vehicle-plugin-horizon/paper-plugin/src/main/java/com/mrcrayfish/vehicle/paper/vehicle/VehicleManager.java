@@ -1777,7 +1777,6 @@ public final class VehicleManager {
                     continue;
                 }
                 vehicle.tick(driveTuning);
-                if (activationTick % 5 == 0) vehicle.rig().tickCombineLod(vehicle.location(), plugin);
                 if (vehicle.resting()) {
                     releaseChunkTicket(vehicle);
                     if (!trailers.referencesVehicle(vehicle.id())

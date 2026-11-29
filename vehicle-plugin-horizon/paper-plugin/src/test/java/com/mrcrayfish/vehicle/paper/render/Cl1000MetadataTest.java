@@ -16,11 +16,34 @@ class Cl1000MetadataTest {
         Set<String> parts = Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::bone).collect(Collectors.toSet());
         assertTrue(parts.containsAll(Set.of("body", "header_assembly", "intake_auger", "reel", "unloading_auger", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "seat_driver")));
     }
-    @Test void lodSwitchesAtTwentyTwoBlocks() {
-        assertFalse(Cl1000Rig.isFar(0));
-        assertFalse(Cl1000Rig.isFar(22D * 22D));
-        assertTrue(Cl1000Rig.isFar(22.001D * 22.001D));
-        assertFalse(Cl1000Rig.isFar(Double.NaN));
+    @Test void stationaryAnchorSnapshotOnlyChangesWithActualPose() {
+        var at = new org.bukkit.Location(null, 1, 2, 3, 40, 0);
+        var translation = new org.joml.Vector3f(1, 2, 3);
+        var rotation = new org.joml.Quaternionf();
+        var scale = new org.joml.Vector3f(1);
+        var right = new org.joml.Quaternionf();
+        var snapshot = LandVehicleRig.CombineAnchorPose.snapshot(at, 40, translation, rotation, scale, right);
+        assertEquals(snapshot, LandVehicleRig.CombineAnchorPose.snapshot(at, 40, translation, rotation, scale, right));
+        at.add(1, 0, 0);
+        assertNotEquals(snapshot, LandVehicleRig.CombineAnchorPose.snapshot(at, 40, translation, rotation, scale, right));
+        at.subtract(1, 0, 0);
+        translation.x += 1;
+        assertNotEquals(snapshot, LandVehicleRig.CombineAnchorPose.snapshot(at, 40, translation, rotation, scale, right));
+        translation.x -= 1;
+        rotation.rotateY(.1F);
+        assertNotEquals(snapshot, LandVehicleRig.CombineAnchorPose.snapshot(at, 40, translation, rotation, scale, right));
+    }
+    @Test void combineHasOneInteractionAndNoExtraBodyPartsInSpec() {
+        var spec = LandVehicleSpec.byId("cl1000");
+        assertEquals(81, Cl1000Parts.PARTS.size());
+        assertNull(spec.engine());
+        assertNull(spec.steering());
+        assertFalse(spec.canTowTrailers());
+        assertNull(spec.mopedParts());
+        assertTrue(spec.bodyParts().isEmpty());
+        assertEquals(1, spec.seats().size());
+        // The rig creates 81 visible displays, one empty seat anchor and
+        // one Interaction; the Pig carrier exists only for a mounted rider.
     }
     @Test void parkedPoseCacheInvalidatesForMovementAndArticulation() {
         var world = java.util.UUID.randomUUID();

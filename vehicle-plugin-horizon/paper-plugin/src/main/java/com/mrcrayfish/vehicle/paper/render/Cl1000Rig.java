@@ -2,7 +2,6 @@ package com.mrcrayfish.vehicle.paper.render;
 
 import io.papermc.paper.entity.TeleportFlag;
 import com.mrcrayfish.vehicle.paper.vehicle.LandVehicleSpec;
-import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -10,8 +9,6 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
-import org.bukkit.entity.Player;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
 import org.bukkit.util.Transformation;
@@ -35,8 +32,6 @@ final class Cl1000Rig {
     private static final float SCALE = LandVehicleSpec.CL1000_SCALE;
     private static final float WHEEL_WIDTH = .82F;
     private static final float PIXEL = SCALE / 16.0F;
-    static final double LOD_DISTANCE = 22.0D;
-    private static final String LOD_MODEL = "combina_cereale_9999";
     private static final Quaternionf ITEM_YAW = new Quaternionf().rotateY((float) Math.PI);
     private final List<Piece> pieces = new ArrayList<>();
     private final Map<String, Cl1000Parts.Bone> bones = new HashMap<>();
@@ -54,9 +49,6 @@ final class Cl1000Rig {
         Cl1000Parts.Part part() { return part; }
         Cl1000Parts.Bone bone() { return bone; }
     }
-    private ItemDisplay lod;
-    private Quaternionf lastLodRotation;
-    private final Map<UUID, Boolean> farViewers = new HashMap<>();
     private Location lastAnchor;
     private Pose lastPose;
 
@@ -96,27 +88,11 @@ final class Cl1000Rig {
                 display.addScoreboardTag(LandVehicleRig.ENTITY_TAG);
                 display.addScoreboardTag("mcv_" + vehicleId);
             }
-            lod = world.spawn(location, ItemDisplay.class, entity -> {
-                entity.setItemStack(item(LOD_MODEL));
-                entity.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-                entity.setVisibleByDefault(false);
-                entity.setInterpolationDelay(0);
-                entity.setInterpolationDuration(2);
-                entity.setTeleportDuration(2);
-                entity.setInvulnerable(true);
-                entity.setPersistent(false);
-                entity.setShadowRadius(0);
-                entity.setShadowStrength(0);
-            });
-            lod.addScoreboardTag(LandVehicleRig.ENTITY_TAG);
-            lod.addScoreboardTag("mcv_" + vehicleId);
         } catch (RuntimeException exception) {
-            if (lod != null) lod.remove();
             for (Piece piece : pieces) piece.display().remove();
             throw exception;
         }
         for (Piece piece : pieces) ownerEntities.add(piece.display());
-        ownerEntities.add(lod);
     }
 
     private static ItemStack item(String name) {
@@ -149,18 +125,6 @@ final class Cl1000Rig {
         anchor.setPitch(0F);
         boolean moved = lastAnchor == null || !lastAnchor.equals(anchor);
         Quaternionf chassisFacing = worldFacing(root.getYaw(), chassis);
-        Quaternionf lodRotation = continuous(new Quaternionf(chassisFacing), lastLodRotation);
-        if (moved) {
-            lod.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-            lod.setRotation(0F, 0F);
-        }
-        if (!lodRotation.equals(lastLodRotation)) {
-            lod.setInterpolationDelay(-1);
-            lod.setInterpolationDelay(0);
-            lod.setTransformation(new Transformation(new Vector3f(), lodRotation,
-                    new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE), new Quaternionf(ITEM_YAW)));
-            lastLodRotation = new Quaternionf(lodRotation);
-        }
         Vector3f headerPivot = point(bones.get("header_assembly"));
         for (Piece piece : pieces) {
             Cl1000Parts.Part part = piece.part();
@@ -238,33 +202,7 @@ final class Cl1000Rig {
         return rotation;
     }
 
-    static boolean isFar(double distanceSquared) {
-        return Double.isFinite(distanceSquared) && distanceSquared > LOD_DISTANCE * LOD_DISTANCE;
-    }
-
-    /** Visibility is per-player, including for a parked combine; called on the
-     * main thread from the manager independently of pose updates. */
-    void tickLod(Location root, Plugin plugin) {
-        if (!valid() || root.getWorld() == null) return;
-        for (Player viewer : Bukkit.getOnlinePlayers()) {
-            UUID id = viewer.getUniqueId();
-            boolean far = root.getWorld().equals(viewer.getWorld()) && isFar(viewer.getLocation().distanceSquared(root));
-            boolean previous = farViewers.containsKey(id);
-            if (previous == far) continue;
-            if (far) {
-                for (Piece piece : pieces) viewer.hideEntity(plugin, piece.display());
-                viewer.showEntity(plugin, lod);
-                farViewers.put(id, true);
-            } else {
-                viewer.hideEntity(plugin, lod);
-                for (Piece piece : pieces) viewer.showEntity(plugin, piece.display());
-                farViewers.remove(id);
-            }
-        }
-        farViewers.keySet().removeIf(id -> Bukkit.getPlayer(id) == null);
-    }
-
-    boolean valid() { return lod != null && lod.isValid() && pieces.stream().allMatch(piece -> piece.display().isValid()); }
+    boolean valid() { return pieces.stream().allMatch(piece -> piece.display().isValid()); }
     private static Vector3f point(Cl1000Parts.Bone bone) {
         return new Vector3f(bone.x() * PIXEL, bone.y() * PIXEL, bone.z() * PIXEL);
     }
