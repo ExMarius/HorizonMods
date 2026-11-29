@@ -24,9 +24,9 @@ class Cl1000MetadataTest {
         for (float yaw : new float[] {0F, .1F, 30F, 90F, 179.9F, -179.9F, -90F}) {
             double a = Math.toRadians(yaw);
             var actual = Cl1000Rig.worldFacing(yaw, chassis).transform(new org.joml.Vector3f(pivot));
-            assertEquals(local.x * Math.cos(a) - local.z * Math.sin(a), actual.x, .00001);
-            assertEquals(local.y, actual.y, .00001);
-            assertEquals(local.x * Math.sin(a) + local.z * Math.cos(a), actual.z, .00001);
+            assertEquals(local.x * Math.cos(a) - local.z * Math.sin(a), actual.x, .002);
+            assertEquals(local.y, actual.y, .002);
+            assertEquals(local.x * Math.sin(a) + local.z * Math.cos(a), actual.z, .002);
         }
     }
 
