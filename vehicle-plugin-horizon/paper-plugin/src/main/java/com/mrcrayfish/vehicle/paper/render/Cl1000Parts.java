@@ -15,7 +15,7 @@ final class Cl1000Parts {
         new Bone("body", null, 0.00000000F, 0.00000000F, 0.00000000F),
         new Bone("header_assembly", "body", -0.58702000F, 11.85503000F, -16.49396000F),
         new Bone("reel", "header_assembly", -0.01432000F, 13.55393000F, -41.42103000F),
-        new Bone("intake_auger", "header_assembly", 0.00000000F, 9.75671000F, -35.55525000F),
+        new Bone("intake_auger", "header_assembly", 0.00000000F, 9.75671000F, -29.82818000F),
         new Bone("unloading_auger", "body", -13.14076000F, 43.92662000F, 16.49396000F),
         new Bone("wheel_fl", "body", -19.77271000F, 12.88591000F, 4.58166000F),
         new Bone("wheel_fr", "body", 19.17136000F, 12.88591000F, 4.58166000F),

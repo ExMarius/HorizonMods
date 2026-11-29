@@ -42,3 +42,5 @@ python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/build_showcas
 ```
 
 `Cl1000Rig.java` pregătește randarea celor 96 de piese cu grupuri separate pentru roți, heder, rabator și tub. Este conectat la `LandVehicleRig` pentru definiția fizică experimentală `CL1000_DRAFT`, însă aceasta este intenționat neînregistrată în catalog: nu există încă vehicul CL1000 accesibil, comenzi sau gameplay funcțional pe server. Transformările sunt provizorii și trebuie compilate și verificate în client.
+
+Pentru a evita desfacerea tijelor la ridicare, convertorul grupează explicit și `BODY_176` / `BODY_177` cu hederul; restul tijelor au fost deja clasificate în acest grup. Toate se mișcă rigid împreună, nu telescopic. Regenerați întotdeauna laolaltă pack-ul și `Cl1000Parts.java` după modificarea grupărilor; nu combinați vechiul pack cu metadatele noi. Corecția necesită verificare vizuală în Minecraft.

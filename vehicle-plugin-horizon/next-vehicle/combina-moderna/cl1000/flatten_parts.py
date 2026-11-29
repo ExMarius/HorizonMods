@@ -16,7 +16,7 @@ def main():
  ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('source',type=Path);ap.add_argument('output',type=Path);ap.add_argument('--width',type=float,default=4.8);a=ap.parse_args()
  if a.source.resolve()==a.output.resolve():ap.error('input and output must differ')
  p=json.loads(a.source.read_text());groups={g['uuid']:g for g in p.get('groups',[])};elements={e['uuid']:e for e in p.get('elements',[])};data=[];seen=set()
- names={'wheel1_20':'wheel_fr','wheel2_38':'wheel_fl','wheel3_75':'wheel_rr','wheel4_93':'wheel_rl','pipe_301':'unloading_auger','SEAT_331':'seat_driver','rullo_481':'reel','SPIKES_423':'header_assembly','SPIKES2_378':'header_assembly'}
+ names={'wheel1_20':'wheel_fr','wheel2_38':'wheel_fl','wheel3_75':'wheel_rr','wheel4_93':'wheel_rl','pipe_301':'unloading_auger','SEAT_331':'seat_driver','rullo_481':'reel','SPIKES_423':'header_assembly','SPIKES2_378':'header_assembly','BODY_176':'header_assembly','BODY_177':'header_assembly'}
  def walk(node,R,t,parent_origin,classification=None):
   if isinstance(node,str):
    e=elements[node];seen.add(node)

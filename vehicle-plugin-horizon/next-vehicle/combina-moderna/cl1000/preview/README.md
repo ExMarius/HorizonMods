@@ -13,3 +13,5 @@ Texturile pentru grâu, semințe și stadiile 3/7 ale culturii sunt copii locale
 În preview, alegerea altei remorci oprește transferul și păstrează separat conținutul fiecăreia. Capacitatea de 300 este doar demonstrativă, nu capacitatea inventarului de pe server.
 
 Bara de jos a hederului (`Object_644`, grupul sursă `ABITACOLO_327`) este legată de pivotul hederului în preview, fără modificarea fișierului original. În exportul experimental Paper, aceeași piesă este deja atribuită grupului `header_assembly`; ambele trebuie confirmate vizual în Minecraft.
+
+Cele două bucăți inferioare ale tijelor (`BODY_176` și `BODY_177`, obiectele `Object_349` / `Object_351`) sunt acum prinse de heder împreună cu bucățile deja mobile `BODY_178` / `BODY_179`. Astfel cele două jumătăți nu se despart între ele. Nu este o simulare de piston telescopic, iar punctul de prindere pe corp rămâne de verificat vizual. Geometria sursei originale nu a fost schimbată.
