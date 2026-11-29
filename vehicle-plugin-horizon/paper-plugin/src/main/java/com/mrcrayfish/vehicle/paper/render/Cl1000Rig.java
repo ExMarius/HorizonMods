@@ -80,9 +80,9 @@ final class Cl1000Rig {
      * No attempt is made here to decide whether these mechanisms may operate.
      */
     void update(Location anchor, Vector3f driverSeat, Quaternionf chassis,
-                float headerDegrees, float pipeDegrees, float reelDegrees,
+                float headerDegrees, float pipeDegrees, float reelDegrees, float augerDegrees,
                 float frontSpinDegrees, float rearSpinDegrees) {
-        if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, frontSpinDegrees, rearSpinDegrees)) return;
+        if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, augerDegrees, frontSpinDegrees, rearSpinDegrees)) return;
         float header = radians(-Math.max(-16.0F, Math.min(0.0F, headerDegrees)));
         float pipe = radians(-Math.max(0.0F, Math.min(90.0F, pipeDegrees)));
         Quaternionf headerRotation = new Quaternionf().rotateX(header);
@@ -93,11 +93,12 @@ final class Cl1000Rig {
             Quaternionf animation = new Quaternionf();
             switch (part.bone()) {
                 case "header_assembly" -> animation.set(headerRotation);
-                case "reel" -> {
+                case "reel", "intake_auger" -> {
                     pivot.sub(headerPivot);
                     headerRotation.transform(pivot);
                     pivot.add(headerPivot);
-                    animation.set(headerRotation).rotateX(radians(reelDegrees));
+                    animation.set(headerRotation).rotateX(radians(
+                            part.bone().equals("reel") ? reelDegrees : augerDegrees));
                 }
                 case "unloading_auger" -> animation.rotateY(pipe);
                 case "wheel_fl", "wheel_fr" -> animation.rotateX(radians(-frontSpinDegrees));

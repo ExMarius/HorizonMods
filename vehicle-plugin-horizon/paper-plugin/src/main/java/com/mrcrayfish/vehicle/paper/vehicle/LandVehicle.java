@@ -382,7 +382,7 @@ public final class LandVehicle {
         float bodyRoll = spec.bodyRoll(steeringAngle, horizontalSpeed());
         if (combine != null) {
             combine.tick(combinePrevious, location, driver, enginePowered, onGround, trailers.trailers(), age);
-            rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel());
+            rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel(), combine.auger());
         }
         rig.update(location, renderWheelAngle, frontWheelRotation, rearWheelRotation,
                 wheelieAngle, bodyRoll, driver != null && enginePowered, age);

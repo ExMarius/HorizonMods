@@ -17,10 +17,11 @@ import java.util.List;
  */
 final class CombineController {
     static final String STORAGE_KEY = "cl1000_hopper";
-    // Provisional shared capacity, in individual items, not 27 inventory slots.
-    private static final int CAPACITY = 27 * 64;
-    private static final double HEADER_CENTER_Z = 41.42103D / 16.0D;
-    private static final double HEADER_HALF_WIDTH = 2.25D;
+    // User-selected shared capacity, in individual items.
+    private static final int CAPACITY = 1200;
+    private static final double HEADER_NEAR_Z = 3.4D;
+    private static final double HEADER_FAR_Z = 4.2D;
+    private static final double HEADER_HALF_WIDTH = 2.4D;
     private CombineHopper hopper = new CombineHopper(CAPACITY, 0, 0);
     private boolean lowered;
     private boolean thresh;
@@ -29,7 +30,7 @@ final class CombineController {
     private float header = -16F;
     private float pipe;
     private float reelAngle;
-    private float reelSpeed;
+    private float augerAngle;
 
     List<ItemStack> storageSnapshot() { return hopper.storageSnapshot(); }
     void restore(List<ItemStack> contents) { hopper = CombineHopper.fromStorage(CAPACITY, contents); }
@@ -46,31 +47,44 @@ final class CombineController {
         return "Descărcare pornită; se oprește dacă remorca se depărtează sau se umple.";
     }
     /** Stop immediately when the driver leaves or the vehicle cannot work. */
-    void stopWork() { thresh = false; unloading = false; reelSpeed = 0F; }
+    void stopWork() { thresh = false; unloading = false; }
     int wheat() { return hopper.wheat(); }
     int seeds() { return hopper.seeds(); }
     int capacity() { return hopper.capacity(); }
     float header() { return header; }
     float pipe() { return pipe; }
     float reel() { return reelAngle; }
+    float auger() { return augerAngle; }
 
     void tick(Location previous, Location current, Player driver, boolean enginePowered, boolean onGround,
               Collection<PaperTrailer> trailers, int tickCount) {
-        // Machinery is disabled if the driver leaves; it cannot restart on its own.
-        if (driver == null || !enginePowered) { thresh = false; unloading = false; }
-        header = approach(header, lowered ? 0F : -16F, .8F);
-        pipe = approach(pipe, pipeOpen ? 90F : 0F, 3F);
-        boolean working = thresh && driver != null && enginePowered && header > -6F;
-        reelSpeed = approach(reelSpeed, working ? 4F : 0F, .12F);
-        reelAngle = (reelAngle - reelSpeed) % 360F;
+        boolean working = advanceMechanisms(driver != null, enginePowered);
         if (unloading) unload(current, trailers, tickCount, driver);
-        if (!working || reelSpeed < 1.0F || !onGround || previous.getWorld() == null
+        if (!working || !onGround || previous.getWorld() == null
                 || !previous.getWorld().equals(current.getWorld())) return;
         double dx = current.getX() - previous.getX(), dz = current.getZ() - previous.getZ();
         double yaw = Math.toRadians(current.getYaw());
         double forwardDistance = -Math.sin(yaw) * dx + Math.cos(yaw) * dz;
-        if (forwardDistance <= 1.0E-4D) return;
-        CombineHarvest.harvestSweep(headerCenter(previous), headerCenter(current), HEADER_HALF_WIDTH, driver, hopper);
+        if (forwardDistance <= 0 || Math.hypot(dx, dz) <= .02D) return;
+        // Scan the entire .8-block depth in <= .2-block strips, sweeping the
+        // actual movement. Shared, already-removed wheat cannot be collected twice.
+        for (int i = 0; i <= 4; i++) {
+            double depth = HEADER_NEAR_Z + (HEADER_FAR_Z - HEADER_NEAR_Z) * i / 4.0D;
+            CombineHarvest.harvestSweep(headerCenter(previous, depth), headerCenter(current, depth), HEADER_HALF_WIDTH, driver, hopper);
+        }
+    }
+
+    /** Single-tick mechanism update, independent from world scanning. */
+    boolean advanceMechanisms(boolean driverPresent, boolean enginePowered) {
+        if (!driverPresent || !enginePowered) { thresh = false; unloading = false; }
+        header = approach(header, lowered ? 0F : -16F, 2.5F);
+        pipe = approach(pipe, pipeOpen ? 90F : 0F, 3F);
+        boolean working = thresh && driverPresent && enginePowered && header > -6F;
+        if (working) {
+            reelAngle = (reelAngle - (float) Math.toDegrees(.22D)) % 360F;
+            augerAngle = (augerAngle - (float) Math.toDegrees(.35D)) % 360F;
+        }
+        return working;
     }
 
     /** Only a fully opened pipe can unload; both trailer positions and pipe
@@ -88,8 +102,7 @@ final class CombineController {
             if (driver != null) driver.sendMessage("Descărcare oprită: remorca nu mai este sub tub.");
             return;
         }
-        Material visual = hopper.wheat() > 0 ? Material.WHEAT : Material.WHEAT_SEEDS;
-        int moved = hopper.unload(selected, 4);
+        int moved = hopper.unload(selected, 25);
         if (moved == 0) {
             unloading = false;
             if (driver != null) driver.sendMessage("Descărcare oprită: nu mai încape recoltă în remorcă.");
@@ -99,8 +112,8 @@ final class CombineController {
             double top = selected.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN ? 2.15D : 1.25D;
             double fall = Math.max(0.1D, outlet.getY() - (selected.location().getY() + top));
             Location particle = outlet.clone().subtract(0, fall * .5D, 0);
-            root.getWorld().spawnParticle(Particle.ITEM, particle, 3, .08D, fall * .35D, .08D, 0D,
-                    new ItemStack(visual));
+            root.getWorld().spawnParticle(Particle.FALLING_DUST, particle, 3, .08D, fall * .35D, .08D, 0D,
+                    Material.YELLOW_CONCRETE_POWDER.createBlockData());
         }
     }
 
@@ -115,7 +128,7 @@ final class CombineController {
             if (!root.getWorld().equals(at.getWorld())) continue;
             double dx = outlet.getX() - at.getX(), dz = outlet.getZ() - at.getZ();
             double distance = dx * dx + dz * dz;
-            if (distance > 25D || distance >= closest) continue;
+            if (distance > 1.8D * 1.8D || distance >= closest) continue;
             double yaw = Math.toRadians(at.getYaw());
             double x = dx * Math.cos(yaw) + dz * Math.sin(yaw);
             double z = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
@@ -134,24 +147,18 @@ final class CombineController {
     }
 
     private static Location pipeOutlet(Location root, float pipeDegrees) {
-        // Source BB bounds and the same 4.8-block scale/pivot as Cl1000Parts.
-        // First rotate about the unloading-auger hinge, then reverse the
-        // source's -Z front to Paper's +Z-forward local frame.
-        double pivotX = -.82129754D, pivotZ = 1.03087248D;
-        double dx = -.82416107D - pivotX, dz = 5.07108367D - pivotZ;
-        double angle = Math.toRadians(-pipeDegrees), cos = Math.cos(angle), sin = Math.sin(angle);
-        double x = -(pivotX + dx * cos + dz * sin);
-        double z = -(pivotZ - dx * sin + dz * cos);
+        // User-specified target in authored frame (-Z forward), converted to
+        // Paper local frame (+Z forward). The model's real opening may differ;
+        // this target is provisional until checked in Minecraft.
+        double x = 2.75D, z = 0D;
         double yaw = Math.toRadians(root.getYaw());
-        return root.clone().add(x * Math.cos(yaw) - z * Math.sin(yaw), 2.57101031D,
+        return root.clone().add(x * Math.cos(yaw) - z * Math.sin(yaw), 2.75D,
                 x * Math.sin(yaw) + z * Math.cos(yaw));
     }
 
-    private static Location headerCenter(Location root) {
+    private static Location headerCenter(Location root, double depth) {
         double yaw = Math.toRadians(root.getYaw());
-        // Paper land-vehicle +Z is forward; .25 samples crops at ground height.
-        return root.clone().add(-Math.sin(yaw) * HEADER_CENTER_Z, .25D,
-                Math.cos(yaw) * HEADER_CENTER_Z);
+        return root.clone().add(-Math.sin(yaw) * depth, .25D, Math.cos(yaw) * depth);
     }
 
     private static float approach(float current, float target, float step) {

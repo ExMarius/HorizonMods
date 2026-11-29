@@ -16,7 +16,7 @@ def main():
  ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('source',type=Path);ap.add_argument('output',type=Path);ap.add_argument('--width',type=float,default=4.8);a=ap.parse_args()
  if a.source.resolve()==a.output.resolve():ap.error('input and output must differ')
  p=json.loads(a.source.read_text());groups={g['uuid']:g for g in p.get('groups',[])};elements={e['uuid']:e for e in p.get('elements',[])};data=[];seen=set()
- names={'wheel1_20':'wheel_fr','wheel2_38':'wheel_fl','wheel3_75':'wheel_rr','wheel4_93':'wheel_rl','pipe_301':'unloading_auger','SEAT_331':'seat_driver','rullo_481':'reel','SPIKES_423':'header_assembly','SPIKES2_378':'header_assembly','BODY_176':'body','BODY_177':'body','BODY_178':'body','BODY_179':'body','BODY_180':'body','BODY_181':'body'}
+ names={'wheel1_20':'wheel_fr','wheel2_38':'wheel_fl','wheel3_75':'wheel_rr','wheel4_93':'wheel_rl','pipe_301':'unloading_auger','SEAT_331':'seat_driver','rullo_481':'reel','BODY_212':'intake_auger','SPIKES_423':'header_assembly','SPIKES2_378':'header_assembly','BODY_176':'body','BODY_177':'body','BODY_178':'body','BODY_179':'body','BODY_180':'body','BODY_181':'body'}
  def walk(node,R,t,parent_origin,classification=None,rod_pivot=None):
   if isinstance(node,str):
    e=elements[node];seen.add(node)
@@ -48,7 +48,7 @@ def main():
   if not pts:return fallback
   v=np.vstack(pts);return ((v.min(axis=0)+v.max(axis=0))/2).tolist()
  # Estimated hinge and outlet from original geometry; verified only by client.
- definitions=[('body',[0,0,0],None),('header_assembly',((np.array([0,20.8,-28.8])+offset)*f).tolist(),'body'),('reel',center('reel',[0,8,-50]),'header_assembly'),('intake_auger',center('header_assembly',[0,8,-40]),'header_assembly'),('unloading_auger',((np.array([-21.92,76.8,28.8])+offset)*f).tolist(),'body')]
+ definitions=[('body',[0,0,0],None),('header_assembly',((np.array([0,20.8,-28.8])+offset)*f).tolist(),'body'),('reel',center('reel',[0,8,-50]),'header_assembly'),('intake_auger',center('intake_auger',[0,8,-40]),'header_assembly'),('unloading_auger',((np.array([-21.92,76.8,28.8])+offset)*f).tolist(),'body')]
  for n in ('wheel_fl','wheel_fr','wheel_rl','wheel_rr','seat_driver'):definitions.append((n,center(n,[0,0,0]),'body'))
  groups=[];roots=[];nodes={};out=[]
  for n,origin,parent in definitions:

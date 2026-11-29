@@ -14,6 +14,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -86,7 +87,9 @@ final class CombineHarvest {
         BlockBreakEvent event = new BlockBreakEvent(block, driver);
         Bukkit.getPluginManager().callEvent(event);
         if (event.isCancelled() || !event.isDropItems() || !data.equals(block.getBlockData())) return false;
-        Collection<ItemStack> drops = block.getDrops();
+        // User-selected yield, rather than vanilla loot randomness.
+        Collection<ItemStack> drops = List.of(new ItemStack(Material.WHEAT, 2),
+                new ItemStack(Material.WHEAT_SEEDS, 1));
         if (!hopper.canAcceptHarvest(drops)) return false;
         // No duplicate item entities are spawned: loot is placed in the hopper.
         // There is no cross-file crash transaction; persistent saving is future work.
