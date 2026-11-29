@@ -212,12 +212,15 @@ jobs:
           gh release create "$tag" /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'CL1000 experimental test pack' --notes 'Unverified CL1000 visual and gameplay candidate for Minecraft 1.21.4.'
           echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
       - name: Install matching plugin and pack settings (no restart)
-        run: >-
-          python3 paper-vehicles/deploy/falix_install_cl1000.py
-          vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
-          /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip
-          /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip
-          "$PACK_URL"
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_install_cl1000.py \
+            vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar \
+            /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip \
+            /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/cl1000-install.log || {
+            python3 -c "from pathlib import Path; lines=Path('/tmp/cl1000-install.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-15:])[:4000])"
+            exit 1
+          }
 
   recovery-install:
     if: github.event_name == 'workflow_dispatch' && inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab
