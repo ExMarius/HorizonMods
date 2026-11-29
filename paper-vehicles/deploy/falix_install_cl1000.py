@@ -46,7 +46,7 @@ def main():
             raise ValueError('Invalid candidate pack')
         if json.loads(z.read('pack.mcmeta'))['pack']['pack_format'] != 46:
             raise ValueError('Wrong pack format')
-        if 'assets/vehicle/items/combina_cereale_0096.json' not in z.namelist():
+        if 'assets/vehicle/items/combina_cereale_0006.json' not in z.namelist():
             raise ValueError('Missing combine part')
     api = f.Falix(f.login()); state = api.status()
     if state not in ('running', 'offline', 'sleeping'):
