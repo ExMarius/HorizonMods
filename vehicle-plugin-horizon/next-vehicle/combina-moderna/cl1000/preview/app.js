@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {loadBlockbench} from '/bbmodel.js';
 import {createServerVehiclePreview} from './vehicle-assets.js';
 const $=s=>document.querySelector(s),host=$('#scene'),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
@@ -8,44 +9,59 @@ scene.add(new THREE.HemisphereLight(0xf8fff0,0x83957b,2.2));const sun=new THREE.
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:'#cbd9bd',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;scene.add(ground);
 const field=new THREE.Mesh(new THREE.PlaneGeometry(6,60),new THREE.MeshStandardMaterial({color:'#856e4e',roughness:1}));field.rotation.x=-Math.PI/2;field.position.set(0,-.015,-18);scene.add(field);const grid=new THREE.GridHelper(100,100,0xadc2a3,0xc2d2ba);grid.position.y=-.02;scene.add(grid);
 const machine=new THREE.Group();machine.position.set(0,0,10);scene.add(machine);let headerPivot=null,reel=null,pipePivot=null,spoutLocal=null,wheels=[],loaded=false,headerCount=0,rodPivots=[];
-const h=$('#header'),speedInput=$('#speed'),pipeInput=$('#pipe');let thresh=true,drive=0,reelSpeed=0,hopper=0,trailerAmount=0,wheat=0,seeds=0,trailerWheat=0,trailerSeeds=0,unloading=false,trailer=null,convoy=false;const capacity=300;
+const h=$('#header'),speedInput=$('#speed'),pipeInput=$('#pipe');let thresh=false,drive=0,reelSpeed=0,hopper=0,trailerAmount=0,wheat=0,seeds=0,trailerWheat=0,trailerSeeds=0,unloading=false,trailer=null,convoy=false;const capacity=300;
 function notice(text){$('#notice').textContent=text}
 const rodKeys=['x','y','z','rx','ry','rz'],rodStorage='cl1000-piston-pair-v1';
 function rodValues(){return Object.fromEntries(rodKeys.map(k=>[k,Number($('#rod-'+k).value)]))}
 function applyRods(save=true){const v=rodValues();for(const k of rodKeys)$('#rod-'+k+'-value').textContent=v[k]+(k.startsWith('r')?'°':'');for(const rod of rodPivots){const side=rod.side;rod.group.position.set(rod.base.x+side*v.x,rod.base.y+v.y,rod.base.z+v.z);rod.group.rotation.set(THREE.MathUtils.degToRad(v.rx),THREE.MathUtils.degToRad(-side*v.ry),THREE.MathUtils.degToRad(-side*v.rz),'ZYX')}const result=JSON.stringify({version:1,unit:'model Blockbench',pistoane:v});$('#rod-result').value=result;if(save)try{localStorage.setItem(rodStorage,JSON.stringify(v))}catch{}}
 try{const saved=JSON.parse(localStorage.getItem(rodStorage)||'{}');for(const k of rodKeys){const input=$('#rod-'+k),v=Number(saved[k]);if(Number.isFinite(v)&&v>=Number(input.min)&&v<=Number(input.max))input.value=v}}catch{}
 for(const k of rodKeys)$('#rod-'+k).oninput=()=>applyRods();$('#rod-reset').onclick=()=>{for(const k of rodKeys)$('#rod-'+k).value=k==='rx'?13:0;applyRods()};$('#rod-copy').onclick=async()=>{const result=$('#rod-result');result.select();try{await navigator.clipboard.writeText(result.value);notice('Reglajul a fost copiat. Trimite-mi valorile ca să le aplic.')}catch{notice('Selectează și copiază textul din caseta de reglaj.') }};applyRods(false);
-// Selection plan only: the Blockbench UUIDs are preserved as the user-facing
-// source of truth. The plan does not edit either the source or the game pack.
-let selectionMode=false,selectableModel=null,clickStart=null;
-const selected=new Map(), markers=new Map(), raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2();
-const selectionKey='cl1000-piece-plan-v1';
-let groups=[];
+// Editor changes are local to this preview. UUIDs identify the original
+// Blockbench element; no changes are applied to the game or source asset.
+let selectionMode=true,selectableModel=null,clickStart=null,activeId=null,wasDragging=false;
+const selected=new Map(),markers=new Map(),pieces=new Map(),baseline=new Map();
+const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),moveHandle=new THREE.Object3D(),lastHandlePosition=new THREE.Vector3();scene.add(moveHandle);
+const gizmo=new TransformControls(camera,renderer.domElement);gizmo.setMode('translate');gizmo.setSpace('world');gizmo.setSize(.8);scene.add(gizmo.getHelper());
+controls.mouseButtons.LEFT=null;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;
+gizmo.addEventListener('dragging-changed',e=>{controls.enabled=!e.value;if(e.value)wasDragging=true});
+const selectionKey='cl1000-piece-plan-v1', movesKey='cl1000-preview-moves-v1';
+let groups=[],savedMoves={};
 try {const saved=JSON.parse(localStorage.getItem(selectionKey)||'[]');if(Array.isArray(saved))groups=saved.filter(x=>x&&typeof x.name==='string'&&Array.isArray(x.pieces));} catch {}
-function plan(){return {version:1,source:'downloads/glb-imports/cb7869cfffcd6e70/model.bbmodel',groups};}
+try {const saved=JSON.parse(localStorage.getItem(movesKey)||'{}');if(saved&&typeof saved==='object')savedMoves=saved} catch {}
+function moveData(){return [...pieces].flatMap(([uuid,info])=>{const delta=info.pivot.position.clone().sub(baseline.get(uuid));return delta.lengthSq()>1e-12?[{uuid,name:info.name,delta_parent_model_units:delta.toArray().map(x=>Number(x.toFixed(5)))}]:[]})}
+function plan(){return {version:2,source:'downloads/glb-imports/cb7869cfffcd6e70/model.bbmodel',note:'Doar preview; mutări relative la părintele din preview, nu instrucțiuni automate pentru server.',groups,selection:[...selected.values()],movedPieces:moveData()}}
 function refreshSelection(){
  $('#selection-count').textContent=selected.size+' piese selectate';
- $('#selection-result').value=JSON.stringify(plan());
- const container=$('#saved-groups');container.replaceChildren();
- groups.forEach((group,index)=>{const row=document.createElement('div');row.className='saved-group';
- const label=document.createElement('span');label.textContent=group.name+' · '+group.pieces.length+' piese';
- const remove=document.createElement('button');remove.textContent='Șterge';remove.onclick=()=>{groups.splice(index,1);savePlan()};row.append(label,remove);container.append(row)});
+ $('#active-piece').textContent=activeId&&pieces.has(activeId)?'Piesă activă: '+pieces.get(activeId).name:'Nicio piesă activă';
+ $('#selection-result').value=JSON.stringify(plan());const container=$('#saved-groups');container.replaceChildren();
+ groups.forEach((group,index)=>{const row=document.createElement('div');row.className='saved-group';const label=document.createElement('span');label.textContent=group.name+' · '+group.pieces.length+' piese';const remove=document.createElement('button');remove.textContent='Șterge';remove.onclick=()=>{groups.splice(index,1);savePlan()};row.append(label,remove);container.append(row)});
 }
 function savePlan(){try{localStorage.setItem(selectionKey,JSON.stringify(groups))}catch{}refreshSelection()}
-function unselectAll(){for(const marker of markers.values()){marker.parent?.remove(marker);marker.geometry.dispose();marker.material.dispose()}markers.clear();selected.clear();refreshSelection()}
-function togglePiece(mesh){const id=mesh.userData.blockbenchElementId;if(!id)return;
- if(selected.has(id)){const marker=markers.get(id);marker?.parent?.remove(marker);marker?.geometry.dispose();marker?.material.dispose();markers.delete(id);selected.delete(id)}
- else{selected.set(id,{uuid:id,name:mesh.userData.blockbenchElementName||''});
-  const marker=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:0xffdc28,depthTest:false}));marker.renderOrder=1000;mesh.add(marker);markers.set(id,marker)}refreshSelection()}
-$('#select-mode').onclick=()=>{selectionMode=!selectionMode;$('#select-mode').textContent='Selecție: '+(selectionMode?'pornită':'oprită');$('#select-mode').classList.toggle('on',selectionMode);if(selectionMode){drive=0;thresh=false;updateUI();notice('Apasă pe piesele combinei. Trage pentru rotire; selecția nu schimbă modelul.')} };
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0)clickStart={x:e.clientX,y:e.clientY}});
-renderer.domElement.addEventListener('pointerup',e=>{if(!selectionMode||!clickStart||!selectableModel)return;const start=clickStart;clickStart=null;if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)return;
+function saveMoves(){try{localStorage.setItem(movesKey,JSON.stringify(Object.fromEntries(moveData().map(x=>[x.uuid,x.delta_parent_model_units]))))}catch{}refreshSelection()}
+function focusPiece(id){activeId=id;const info=pieces.get(id);if(!info){gizmo.detach();refreshSelection();return}info.pivot.updateWorldMatrix(true,true);const box=new THREE.Box3().setFromObject(info.pivot);if(box.isEmpty()){gizmo.detach();return}box.getCenter(moveHandle.position);lastHandlePosition.copy(moveHandle.position);moveHandle.updateMatrixWorld();gizmo.attach(moveHandle);$('#piece-list').value=id;refreshSelection()}
+function clearMarkers(id){for(const marker of markers.get(id)||[]){marker.parent?.remove(marker);marker.geometry.dispose();marker.material.dispose()}markers.delete(id)}
+function unselectAll(){for(const id of markers.keys())clearMarkers(id);selected.clear();activeId=null;gizmo.detach();$('#piece-list').value='';refreshSelection()}
+function selectPiece(id,toggle=true){const info=pieces.get(id);if(!info)return;
+ if(selected.has(id)&&toggle){clearMarkers(id);selected.delete(id);activeId=null;gizmo.detach()}
+ else {if(!selected.has(id)){selected.set(id,{uuid:id,name:info.name});const edges=[];info.pivot.traverse(obj=>{if(!obj.isMesh)return;const edge=new THREE.LineSegments(new THREE.EdgesGeometry(obj.geometry),new THREE.LineBasicMaterial({color:0xffdc28,depthTest:false}));edge.renderOrder=1000;obj.add(edge);edges.push(edge)});markers.set(id,edges)}focusPiece(id)}refreshSelection()}
+// Move the original element pivot as a whole (a mesh may have several
+// texture submeshes). The gizmo is at its visible center, not a distant pivot.
+gizmo.addEventListener('objectChange',()=>{if(!activeId||!gizmo.dragging)return;const delta=moveHandle.position.clone().sub(lastHandlePosition);lastHandlePosition.copy(moveHandle.position);const ids=$('#move-together').checked?[...selected.keys()]:[activeId];
+ for(const id of ids){const info=pieces.get(id);if(!info)continue;const origin=info.pivot.getWorldPosition(new THREE.Vector3());info.pivot.position.copy(info.pivot.parent.worldToLocal(origin.add(delta)));info.pivot.updateWorldMatrix(true,true)}saveMoves()});
+$('#select-mode').onclick=()=>{selectionMode=!selectionMode;$('#select-mode').textContent='Selecție: '+(selectionMode?'pornită':'oprită');$('#select-mode').classList.toggle('on',selectionMode);controls.mouseButtons.LEFT=selectionMode?null:THREE.MOUSE.ROTATE;if(!selectionMode)gizmo.detach();else if(activeId)focusPiece(activeId);if(selectionMode){drive=0;thresh=false;updateUI();notice('Apasă pe piese; trage de săgeți pentru a le muta.')}};
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===0){clickStart={x:e.clientX,y:e.clientY};wasDragging=gizmo.dragging}});
+renderer.domElement.addEventListener('pointerup',e=>{if(!selectionMode||!clickStart||!selectableModel)return;const start=clickStart;clickStart=null;if(wasDragging||gizmo.axis||Math.hypot(e.clientX-start.x,e.clientY-start.y)>5)return;
  const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);
- const hit=raycaster.intersectObject(selectableModel,true).find(x=>x.object.isMesh&&x.object.userData.blockbenchElementId);if(hit)togglePiece(hit.object);});
+ const hit=raycaster.intersectObject(selectableModel,true).find(x=>x.object.isMesh&&x.object.userData.blockbenchElementId);if(hit)selectPiece(hit.object.userData.blockbenchElementId);else notice('Nu am găsit o piesă aici. Încearcă lista după nume sau rotește camera.');});
+$('#piece-list').onchange=e=>{if(e.target.value){selectPiece(e.target.value,false);if(!selectionMode)$('#select-mode').click()}};
+$('#piece-reset').onclick=()=>{if(!activeId)return;pieces.get(activeId).pivot.position.copy(baseline.get(activeId));focusPiece(activeId);saveMoves()};
+$('#reset-moves').onclick=()=>{for(const [id,info] of pieces)info.pivot.position.copy(baseline.get(id));if(activeId)focusPiece(activeId);saveMoves();notice('Toate piesele au revenit la pozițiile inițiale din preview.')};
 $('#selection-clear').onclick=unselectAll;
-$('#selection-save').onclick=()=>{const name=$('#group-name').value.trim();if(!name||!selected.size){notice('Scrie numele grupului și selectează cel puțin o piesă.');return}groups.push({name,pieces:[...selected.values()]});$('#group-name').value='';savePlan();unselectAll();notice('Grupul a fost salvat în browser. Copiază sau descarcă planul.');};
+$('#selection-save').onclick=()=>{const name=$('#group-name').value.trim();if(!name||!selected.size){notice('Scrie numele grupului și selectează cel puțin o piesă.');return}groups.push({name,pieces:[...selected.values()]});$('#group-name').value='';savePlan();unselectAll();notice('Grup salvat în browser. Mutările rămân vizibile.')};
 $('#selection-copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(plan(),null,2));notice('Plan copiat. Trimite-mi textul aici.')}catch{$('#selection-result').focus();$('#selection-result').select();notice('Copiază textul selectat din casetă.')}};
 $('#selection-download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify(plan(),null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='cl1000-selectie.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+function indexPieces(model){model.traverse(obj=>{if(!obj.isMesh||!obj.userData.blockbenchElementId)return;const id=obj.userData.blockbenchElementId;if(!pieces.has(id))pieces.set(id,{pivot:obj.parent,name:obj.userData.blockbenchElementName||id})});
+ const list=$('#piece-list');for(const [id,info] of [...pieces].sort((a,b)=>a[1].name.localeCompare(b[1].name,undefined,{numeric:true}))){baseline.set(id,info.pivot.position.clone());const delta=savedMoves[id];if(Array.isArray(delta)&&delta.length===3&&delta.every(Number.isFinite))info.pivot.position.add(new THREE.Vector3(...delta));const option=document.createElement('option');option.value=id;option.textContent=info.name;list.append(option)}refreshSelection()}
 refreshSelection();
 function box(parent,size,pos,color){const obj=new THREE.Mesh(new THREE.BoxGeometry(...size),new THREE.MeshStandardMaterial({color,roughness:.86}));obj.position.set(...pos);parent.add(obj);return obj}
 // Load the actual UTB 650 and the existing single-axle agricultural trailer
@@ -89,7 +105,7 @@ async function load(){try{const response=await fetch('/model.bbmodel');if(!respo
  for(const [side,x,names] of [[-1,-8.5,['BODY_176','BODY_178','BODY_180']],[1,9.5,['BODY_177','BODY_179','BODY_181']]]){const group=new THREE.Group();group.name=side<0?'piston_stanga':'piston_dreapta';group.position.set(x,8.25,-8.36);model.add(group);model.updateMatrixWorld(true);let count=0;for(const name of names){const obj=model.getObjectByName(name);if(obj){group.attach(obj);count++}}if(count!==3)throw Error('Nu au fost găsite toate piesele pistonului '+group.name);rodPivots.push({group,side,base:group.position.clone()})}applyRods(false);
  const pipe=model.getObjectByName('pipe_301');if(pipe){const pBounds=new THREE.Box3().setFromObject(pipe);pipePivot=new THREE.Group();pipePivot.position.set(-21.92,76.8,28.8);model.add(pipePivot);model.updateMatrixWorld(true);pipePivot.attach(pipe);spoutLocal=pipePivot.worldToLocal(new THREE.Vector3((pBounds.min.x+pBounds.max.x)/2,pBounds.min.y,pBounds.max.z))}
  wheels=['wheel1_20','wheel2_38','wheel3_75','wheel4_93'].map(n=>model.getObjectByName(n)).filter(Boolean);
- const scale=4.8/(initial.max.x-initial.min.x);model.scale.setScalar(scale);model.position.set(-(initial.min.x+initial.max.x)*.5*scale,-initial.min.y*scale,0);machine.add(model);selectableModel=model;machine.updateMatrixWorld(true);loaded=true;$('#loading').hidden=true;view('iso');notice(imported.missing.length?'Unele texturi nu sunt încorporate și apar în culoare de înlocuire.':'Modelul tău este încărcat. Hederul și tubul au pivoți demonstrați aproximativ.');if(!reel||!pipePivot||wheels.length!==4)notice('Unele grupuri nu au fost identificate; animația este parțială.');updateUI();
+ const scale=4.8/(initial.max.x-initial.min.x);model.scale.setScalar(scale);model.position.set(-(initial.min.x+initial.max.x)*.5*scale,-initial.min.y*scale,0);machine.add(model);selectableModel=model;indexPieces(model);machine.updateMatrixWorld(true);loaded=true;$('#loading').hidden=true;view('iso');notice(imported.missing.length?'Unele texturi nu sunt încorporate și apar în culoare de înlocuire.':'Modelul tău este încărcat. Hederul și tubul au pivoți demonstrați aproximativ.');if(!reel||!pipePivot||wheels.length!==4)notice('Unele grupuri nu au fost identificate; animația este parțială.');updateUI();
  }catch(err){console.error(err);$('#loading').textContent='Modelul nu a putut fi încărcat: '+err.message;notice('Nu s-a schimbat fișierul original.')}}
 load();let last=performance.now(),tickUI=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;if(loaded){const canThresh=thresh&&Number(h.value)>-6;const target=canThresh?1.25:0;reelSpeed+=Math.max(-dt*1.8,Math.min(dt*1.8,target-reelSpeed));if(reel)reel.rotation.x-=reelSpeed*dt;
  const delta=drive*Number(speedInput.value)/3.6*dt,oldZ=machine.position.z;if(delta){machine.position.z-=delta;controls.target.z-=delta;camera.position.z-=delta;if(trailer&&convoy){trailer.position.z-=delta;for(const wheel of trailer.userData.wheels)wheel.rotation.x-=delta/.43}for(let i=0;i<wheels.length;i++)wheels[i].rotation.x-=delta/(i<2?.78:.53)}

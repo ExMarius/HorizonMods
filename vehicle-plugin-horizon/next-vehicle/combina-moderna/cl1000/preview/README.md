@@ -19,3 +19,7 @@ Cele două pistoane sunt acum grupate în perechi de câte trei piese: `BODY_176
 ## Selecție vizuală pentru un plan de grupare
 
 Activează „Selecție”, apoi apasă pe cuburi în modelul original; conturul galben indică selecția curentă. Tragerea cu mouse-ul rotește camera. Introdu un nume și salvează mai multe grupuri; fiecare grup salvează UUID-urile cuburilor originale în browser. Poți copia planul sau descărca JSON și trimite-l agentului. Acesta este un plan de lucru, **nu unește piese, nu modifică modelul, nu simulează transformările Minecraft și nu schimbă serverul**. Pivoții și mecanismele din preview rămân aproximative; gruparea reală și fidelitatea se verifică ulterior în joc.
+
+### Mutare temporară pentru identificare
+
+Selecția pornește activă: click stânga pe o piesă, apoi trage de săgețile colorate. Click dreapta și trage rotește camera; scroll face zoom. Se pot selecta mai multe piese și muta împreună cu opțiunea bifată, sau numai piesa activă fără bifă. Lista conține toate cele 453 elemente ale sursei și este o alternativă la click. Mutările sunt păstrate local în browser și pot fi resetate pe bucată sau toate. Planul JSON include UUID-uri și deplasări relative la părinții din preview; acestea sunt informații pentru discuție, nu coordonate gata de aplicat în joc. Test automat de browser cu modelul real: click 3D, listă, mutare a două piese simultan, restaurare după reload și reset; nu garantează comportamentul tuturor dispozitivelor.
