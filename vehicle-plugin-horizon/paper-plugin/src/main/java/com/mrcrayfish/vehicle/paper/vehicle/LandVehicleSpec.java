@@ -1025,24 +1025,26 @@ public record LandVehicleSpec(
      * source (VehicleUtil.createModDependentEntityType("cfm", "bath", ...)), and this
      * port only reproduces the Vehicle Mod's own source code/assets, not other mods'. */
 
+    public static final float CL1000_SCALE = 1.10F;
+
     /** CL1000 experimental physical definition. Dimensions, seat and
      * animations require calibration with the original model in Minecraft. */
     public static final LandVehicleSpec CL1000_DRAFT = new LandVehicleSpec(
             "cl1000", "Combina CL1000", "combina_cl1000_anchor",
-            4.8F * 1.45F, 3.72F * 1.45F, 1.0F,
+            4.8F * CL1000_SCALE, 3.72F * CL1000_SCALE, 1.0F,
             1.0F, 0.0F, 0.0F,
-            8.0F, 30.0F, 4.58166F * 1.45F * MODEL_UNIT, -48.68009F * 1.45F * MODEL_UNIT, 4.0F,
+            8.0F, 30.0F, 4.58166F * CL1000_SCALE * MODEL_UNIT, -48.68009F * CL1000_SCALE * MODEL_UNIT, 4.0F,
             15_000.0F, 0.25F, 0.8F, 1.6F, "vehicle:entity.tractor.engine",
             false, new Point(0F, 0F, 0F), null, null, null, null, List.of(),
             List.of(
-                    new Wheel(-1, true, -19.17136F * 1.45F * MODEL_UNIT, 12.88591F * 1.45F * MODEL_UNIT, -4.58166F * 1.45F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
-                    new Wheel(1, true, 19.77271F * 1.45F * MODEL_UNIT, 12.88591F * 1.45F * MODEL_UNIT, -4.58166F * 1.45F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
-                    new Wheel(-1, false, -14.017F * 1.45F * MODEL_UNIT, 8.61924F * 1.45F * MODEL_UNIT, -48.68009F * 1.45F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
-                    new Wheel(1, false, 13.47293F * 1.45F * MODEL_UNIT, 8.61924F * 1.45F * MODEL_UNIT, -48.68009F * 1.45F * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F)),
+                    new Wheel(-1, true, -19.17136F * CL1000_SCALE * MODEL_UNIT, 12.88591F * CL1000_SCALE * MODEL_UNIT, -4.58166F * CL1000_SCALE * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
+                    new Wheel(1, true, 19.77271F * CL1000_SCALE * MODEL_UNIT, 12.88591F * CL1000_SCALE * MODEL_UNIT, -4.58166F * CL1000_SCALE * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
+                    new Wheel(-1, false, -14.017F * CL1000_SCALE * MODEL_UNIT, 8.61924F * CL1000_SCALE * MODEL_UNIT, -48.68009F * CL1000_SCALE * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F),
+                    new Wheel(1, false, 13.47293F * CL1000_SCALE * MODEL_UNIT, 8.61924F * CL1000_SCALE * MODEL_UNIT, -48.68009F * CL1000_SCALE * MODEL_UNIT, 0F, 0F, 1F, 1F, 1F)),
             // Cushion Object_649: top Y=2.058, centre x=-.038, z=-.0805
             // in authored block coordinates. Model-facing 180° reverses X/Z.
-            List.of(new Seat(true, new Point(.038F * 1.45F,
-                    2.058F * 1.45F - .12F - RIDER_HEIGHT_CORRECTION, .0805F * 1.45F), 0F)),
+            List.of(new Seat(true, new Point(.038F * CL1000_SCALE,
+                    2.058F * CL1000_SCALE - .12F - RIDER_HEIGHT_CORRECTION, .0805F * CL1000_SCALE), 0F)),
             false, "tow_bar", new Point(0F, 0F, 0F), new Point(0F, 0F, 0F),
             null, null, List.of(), false
     );

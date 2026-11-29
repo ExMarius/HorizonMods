@@ -50,12 +50,6 @@ def main():
  # Estimated hinge and outlet from original geometry; verified only by client.
  definitions=[('body',[0,0,0],None),('header_assembly',((np.array([0,20.8,-28.8])+offset)*f).tolist(),'body'),('reel',center('reel',[0,8,-50]),'header_assembly'),('intake_auger',center('intake_auger',[0,8,-40]),'header_assembly'),('unloading_auger',((np.array([-21.92,76.8,28.8])+offset)*f).tolist(),'body')]
  for n in ('wheel_fl','wheel_fr','wheel_rl','wheel_rr','seat_driver'):definitions.append((n,center(n,[0,0,0]),'body'))
- # Preserve the original reel pivot, but retain only its shaft and six
- # longitudinal bars. This is an intentional visual simplification.
- reel_keep={'Object_832','Object_868','Object_872','Object_874','Object_876','Object_878','Object_882'}
- found={d['element']['name'] for d in data if d['bone']=='reel' and d['element']['name'] in reel_keep}
- if found != reel_keep:raise ValueError('Expected reel elements are missing')
- data=[d for d in data if d['bone']!='reel' or d['element']['name'] in reel_keep]
  groups=[];roots=[];nodes={};out=[]
  for n,origin,parent in definitions:
   ident=uid();groups.append({'name':n,'uuid':ident,'origin':[round(float(x),5) for x in origin],'rotation':[0,0,0],'export':True,'visibility':True});nodes[n]={'uuid':ident,'children':[]};(roots if parent is None else nodes[parent]['children']).append(nodes[n])

@@ -31,13 +31,13 @@ class CombineMechanismsTest {
     @Test void openedOutletMatchesSourceNozzleAndTracksVehicleYaw() {
         var root = new org.bukkit.Location(null, 10, 20, 30, 0, 0);
         var outlet = CombineController.pipeOutlet(root, 90F);
-        assertEquals(16.841581, outlet.getX(), .0001);
-        assertEquals(23.727965, outlet.getY(), .0001);
-        assertEquals(28.509387, outlet.getZ(), .0001);
+        assertEquals(15.190165, outlet.getX(), .0001);
+        assertEquals(22.828111, outlet.getY(), .0001);
+        assertEquals(28.869190, outlet.getZ(), .0001);
         root.setYaw(90);
         outlet = CombineController.pipeOutlet(root, 90F);
-        assertEquals(11.490613, outlet.getX(), .0001);
-        assertEquals(36.841581, outlet.getZ(), .0001);
+        assertEquals(11.130810, outlet.getX(), .0001);
+        assertEquals(35.190165, outlet.getZ(), .0001);
     }
 
     @Test void departureDoesNotRestartThreshing() {

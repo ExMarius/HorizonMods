@@ -1,6 +1,7 @@
 package com.mrcrayfish.vehicle.paper.render;
 
 import io.papermc.paper.entity.TeleportFlag;
+import com.mrcrayfish.vehicle.paper.vehicle.LandVehicleSpec;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -23,12 +24,13 @@ import java.util.UUID;
 
 /**
  * CL1000 multipart display renderer. Draft vehicle is not publicly registered yet.
- * The 96 models and pivots are produced by the experimental Blockbench
+ * The 97 models and pivots are produced by the experimental Blockbench
  * conversion; UVs, axes, pivot positions and passenger position require an
  * actual client check. This class does not implement harvesting or controls.
  */
 final class Cl1000Rig {
-    private static final float SCALE = 1.45F;
+    private static final float SCALE = LandVehicleSpec.CL1000_SCALE;
+    private static final float WHEEL_WIDTH = .82F;
     private static final float PIXEL = SCALE / 16.0F;
     private static final Quaternionf ITEM_YAW = new Quaternionf().rotateY((float) Math.PI);
     private final List<Piece> pieces = new ArrayList<>();
@@ -92,6 +94,14 @@ final class Cl1000Rig {
             Cl1000Parts.Part part = piece.part();
             Vector3f pivot = point(piece.bone());
             Quaternionf animation = new Quaternionf();
+            boolean wheel = part.bone().startsWith("wheel_");
+            // Move the narrower tire toward the chassis by half the removed
+            // width, keeping its inner face at the original attachment point.
+            if (wheel) {
+                float halfWidth = part.bone().equals("wheel_fl") || part.bone().equals("wheel_fr")
+                        ? 6.01342F * PIXEL : 4.29530F * PIXEL;
+                pivot.x -= Math.signum(pivot.x) * halfWidth * (1F - WHEEL_WIDTH);
+            }
             switch (part.bone()) {
                 case "header_assembly" -> animation.set(headerRotation);
                 case "reel", "intake_auger" -> {
@@ -121,7 +131,8 @@ final class Cl1000Rig {
             display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
             display.setRotation(anchor.getYaw(), 0);
             display.setTransformation(new Transformation(translation, left,
-                    new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE), new Quaternionf(ITEM_YAW)));
+                    new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE * (wheel ? WHEEL_WIDTH : 1F),
+                            Cl1000Parts.DISPLAY_SCALE * SCALE, Cl1000Parts.DISPLAY_SCALE * SCALE), new Quaternionf(ITEM_YAW)));
         }
     }
 

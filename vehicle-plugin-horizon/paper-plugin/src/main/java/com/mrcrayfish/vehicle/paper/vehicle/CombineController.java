@@ -19,9 +19,9 @@ final class CombineController {
     static final String STORAGE_KEY = "cl1000_hopper";
     // User-selected shared capacity, in individual items.
     private static final int CAPACITY = 1200;
-    private static final double HEADER_NEAR_Z = 3.4D * 1.45D;
-    private static final double HEADER_FAR_Z = 4.2D * 1.45D;
-    private static final double HEADER_HALF_WIDTH = 2.4D * 1.45D;
+    private static final double HEADER_NEAR_Z = 3.4D * (double) LandVehicleSpec.CL1000_SCALE;
+    private static final double HEADER_FAR_Z = 4.2D * (double) LandVehicleSpec.CL1000_SCALE;
+    private static final double HEADER_HALF_WIDTH = 2.4D * (double) LandVehicleSpec.CL1000_SCALE;
     private CombineHopper hopper = new CombineHopper(CAPACITY, 0, 0);
     private boolean lowered;
     private boolean pipeOpen;
@@ -57,7 +57,7 @@ final class CombineController {
         double yaw = Math.toRadians(current.getYaw());
         double forwardDistance = -Math.sin(yaw) * dx + Math.cos(yaw) * dz;
         if (forwardDistance <= 0 || Math.hypot(dx, dz) <= .02D) return;
-        // Scan the entire .8-block depth in <= .2-block strips, sweeping the
+        // Scan the scaled header depth in multiple strips, sweeping the
         // actual movement. Shared, already-removed wheat cannot be collected twice.
         for (int i = 0; i <= 4; i++) {
             double depth = HEADER_NEAR_Z + (HEADER_FAR_Z - HEADER_NEAR_Z) * i / 4.0D;
@@ -111,8 +111,8 @@ final class CombineController {
         double x = -(pivotX + dx * cos + dz * sin);
         double z = -(pivotZ - dx * sin + dz * cos);
         double yaw = Math.toRadians(root.getYaw());
-        return root.clone().add(1.45D * (x * Math.cos(yaw) - z * Math.sin(yaw)), 1.45D * 2.57101031D,
-                1.45D * (x * Math.sin(yaw) + z * Math.cos(yaw)));
+        return root.clone().add((double) LandVehicleSpec.CL1000_SCALE * (x * Math.cos(yaw) - z * Math.sin(yaw)), (double) LandVehicleSpec.CL1000_SCALE * 2.57101031D,
+                (double) LandVehicleSpec.CL1000_SCALE * (x * Math.sin(yaw) + z * Math.cos(yaw)));
     }
 
     private static Location headerCenter(Location root, double depth) {
