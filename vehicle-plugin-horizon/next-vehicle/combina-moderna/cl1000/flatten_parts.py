@@ -16,19 +16,26 @@ def main():
  ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('source',type=Path);ap.add_argument('output',type=Path);ap.add_argument('--width',type=float,default=4.8);a=ap.parse_args()
  if a.source.resolve()==a.output.resolve():ap.error('input and output must differ')
  p=json.loads(a.source.read_text());groups={g['uuid']:g for g in p.get('groups',[])};elements={e['uuid']:e for e in p.get('elements',[])};data=[];seen=set()
- names={'wheel1_20':'wheel_fr','wheel2_38':'wheel_fl','wheel3_75':'wheel_rr','wheel4_93':'wheel_rl','pipe_301':'unloading_auger','SEAT_331':'seat_driver','rullo_481':'reel','SPIKES_423':'header_assembly','SPIKES2_378':'header_assembly','BODY_176':'header_assembly','BODY_177':'header_assembly'}
- def walk(node,R,t,parent_origin,classification=None):
+ names={'wheel1_20':'wheel_fr','wheel2_38':'wheel_fl','wheel3_75':'wheel_rr','wheel4_93':'wheel_rl','pipe_301':'unloading_auger','SEAT_331':'seat_driver','rullo_481':'reel','SPIKES_423':'header_assembly','SPIKES2_378':'header_assembly','BODY_176':'body','BODY_177':'body','BODY_178':'body','BODY_179':'body','BODY_180':'body','BODY_181':'body'}
+ def walk(node,R,t,parent_origin,classification=None,rod_pivot=None):
   if isinstance(node,str):
    e=elements[node];seen.add(node)
    if e.get('type')!='cube':raise ValueError('Only cubes are supported')
    if not e.get('export',True) or not e.get('visibility',True):return
    origin=np.asarray(e.get('origin',[0,0,0]),dtype=float);lo=np.asarray(e['from'],dtype=float);hi=np.asarray(e['to'],dtype=float)
-   ew=t+R@(origin-parent_origin);re=R@rot(e.get('rotation',[0,0,0]));corners=np.array([ew+re@(np.array(c)-origin) for c in itertools.product(*zip(lo,hi))]);center=(corners.min(axis=0)+corners.max(axis=0))/2
+   ew=t+R@(origin-parent_origin);re=R@rot(e.get('rotation',[0,0,0]))
+   # User-approved pair adjustment in the preview: both complete cylinders
+   # stay attached to the chassis, rotated +13 degrees around their rear pins.
+   if rod_pivot is not None:
+    adjustment=rot([13,0,0]);ew=rod_pivot+adjustment@(ew-rod_pivot);re=adjustment@re
+   corners=np.array([ew+re@(np.array(c)-origin) for c in itertools.product(*zip(lo,hi))]);center=(corners.min(axis=0)+corners.max(axis=0))/2
    bone=classification or ('header_assembly' if center[2]<-32 and center[1]<35.2 else 'body')
    data.append({'element':e,'origin':origin,'lo':lo,'hi':hi,'ew':ew,'rotation':re,'corners':corners,'bone':bone});return
-  info=groups[node['uuid']];origin=np.asarray(info.get('origin',[0,0,0]),dtype=float);gg=R@rot(info.get('rotation',[0,0,0]));tt=t+R@(origin-parent_origin);newclass=names.get(info.get('name'),classification)
+  info=groups[node['uuid']];origin=np.asarray(info.get('origin',[0,0,0]),dtype=float);gg=R@rot(info.get('rotation',[0,0,0]));tt=t+R@(origin-parent_origin);name=info.get('name');newclass=names.get(name,classification)
+  if name in ('BODY_176','BODY_178','BODY_180'):rod_pivot=np.array([-8.5,8.25,-8.36])
+  if name in ('BODY_177','BODY_179','BODY_181'):rod_pivot=np.array([9.5,8.25,-8.36])
   if info.get('visibility',True):
-   for c in node.get('children',[]):walk(c,gg,tt,origin,newclass)
+   for c in node.get('children',[]):walk(c,gg,tt,origin,newclass,rod_pivot)
  for node in p.get('outliner',[]):walk(node,np.eye(3),np.zeros(3),np.zeros(3))
  if not data:raise ValueError('No visible cubes')
  if seen!=set(elements):raise ValueError('Some elements not reachable from visible outliner')

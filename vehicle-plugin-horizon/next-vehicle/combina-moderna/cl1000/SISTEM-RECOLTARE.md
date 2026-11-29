@@ -24,7 +24,7 @@ Acesta este un plan, nu o funcție instalată. Preview-ul folosește texturi Min
 
 ## Ordinea de integrare
 
-1. Model și rig: integrare în pack-ul existent fără suprascrierea celorlalte modele, afișare și poziția șoferului, apoi roți, heder, rabator și tub. Conversia actuală are 96 părți ItemDisplay, pivoți și UV nevalidate în client; se verifică în Minecraft înainte de a pretinde fidelitate sau performanță.
+1. Model și rig: integrare în pack-ul existent fără suprascrierea celorlalte modele, afișare și poziția șoferului, apoi roți, heder, rabator și tub. Conversia actuală are 97 părți ItemDisplay, pivoți și UV nevalidate în client; se verifică în Minecraft înainte de a pretinde fidelitate sau performanță.
 2. Comportament: înaintare, ridicare heder și oprire graduală, recoltare matură și buncăr persistent; fără recoltarea porumbului.
 3. Descărcare: calculul poziției relative a gurii tubului pentru ambele remorci, transfer în inventarul lor existent inclusiv în mers, și efecte vizuale fără iteme reale duplicabile.
 4. Verificare cu utilizatorul în Minecraft: modele, locul șoferului, animații, culturi, inventar, garare și restart. Acestea nu au fost încă implementate sau validate pentru combină.

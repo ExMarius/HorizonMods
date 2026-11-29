@@ -46,8 +46,8 @@ def main():
         parser.error('Output must differ from input')
     data = json.loads(args.manifest.read_text())
     parts = data.get('parts', [])
-    if data.get('format') != 1 or data.get('variant') != 'cereale' or len(parts) != 96:
-        raise ValueError('Expected CL1000 cereale manifest with 96 pieces')
+    if data.get('format') != 1 or data.get('variant') != 'cereale' or len(parts) != 97:
+        raise ValueError('Expected CL1000 cereale manifest with 97 pieces')
     pack = args.parts_zip.read_bytes()
     with zipfile.ZipFile(io.BytesIO(pack)) as z:
         if z.testzip() is not None or len(z.namelist()) != len(set(z.namelist())):
@@ -55,7 +55,7 @@ def main():
         if json.loads(z.read('pack.mcmeta'))['pack']['pack_format'] != 46:
             raise ValueError('Resource pack is not for 1.21.4')
         available = set(z.namelist())
-    commands = ['# CL1000 static showcase, 96 ItemDisplays. Run clear before removing the datapack.']
+    commands = ['# CL1000 static showcase, 97 ItemDisplays. Run clear before removing the datapack.']
     used = set()
     for p in parts:
         item = p['item_model']
@@ -82,7 +82,7 @@ def main():
         'data/horizon_cl1000/function/show.mcfunction': function.encode(),
         'data/horizon_cl1000/function/clear.mcfunction': b'kill @e[type=minecraft:item_display,tag=horizon_cl1000_showcase,distance=..32]\n',
     })
-    instructions = '''CL1000 — PREZENTARE STATICA EXPERIMENTALA — MINECRAFT 1.21.4\n\nAcesta NU este vehiculul functional: nu se conduce, nu recolteaza si nu are scaun.\nModelul si texurile sunt convertite experimental; orientarea/UV nu sunt inca verificate in joc.\n\n1. Pune CL1000-resource-pack.zip in resourcepacks pentru fiecare jucator care priveste;\n   activeaza-l ca resource pack suplimentar. Nu inlocuieste pack-ul serverului.\n2. Pune CL1000-datapack.zip in <lume>/datapacks pe server (sau in lumea singleplayer).\n   Cu drepturi OP: /reload, apoi /datapack list ca sa verifici ca a fost incarcat.\n3. Intr-un spatiu liber pe sol, cu drepturi OP, executa: /function horizon_cl1000:show\n   Se creeaza 96 de ItemDisplay persistente, fara coliziune, la pozitia ta.\n   Nu repeta comanda daca nu vrei alte copii. Indeparteaza-te ca sa privesti modelul.\n4. Pentru eliminarea copiilor din raza de 32 blocuri: /function horizon_cl1000:clear\n   Ruleaza comanda din apropiere INAINTE de a scoate datapack-ul. Nu lasa afisajele pe server.\n\nPartile nu respecta protectiile de teren: arata modelul doar unde ai permisiune.\nResource pack-ul trebuie activat de fiecare privitor, altfel piesele pot fi invizibile sau gresite.\nDaca serverul impune propriul pack, compatibilitatea cu pack-ul local depinde de configuratia clientului.\nNu este pachet complet de server, nu modifica fisierele existente si nu este instalat automat.\n'''
+    instructions = '''CL1000 — PREZENTARE STATICA EXPERIMENTALA — MINECRAFT 1.21.4\n\nAcesta NU este vehiculul functional: nu se conduce, nu recolteaza si nu are scaun.\nModelul si texurile sunt convertite experimental; orientarea/UV nu sunt inca verificate in joc.\n\n1. Pune CL1000-resource-pack.zip in resourcepacks pentru fiecare jucator care priveste;\n   activeaza-l ca resource pack suplimentar. Nu inlocuieste pack-ul serverului.\n2. Pune CL1000-datapack.zip in <lume>/datapacks pe server (sau in lumea singleplayer).\n   Cu drepturi OP: /reload, apoi /datapack list ca sa verifici ca a fost incarcat.\n3. Intr-un spatiu liber pe sol, cu drepturi OP, executa: /function horizon_cl1000:show\n   Se creeaza 97 de ItemDisplay persistente, fara coliziune, la pozitia ta.\n   Nu repeta comanda daca nu vrei alte copii. Indeparteaza-te ca sa privesti modelul.\n4. Pentru eliminarea copiilor din raza de 32 blocuri: /function horizon_cl1000:clear\n   Ruleaza comanda din apropiere INAINTE de a scoate datapack-ul. Nu lasa afisajele pe server.\n\nPartile nu respecta protectiile de teren: arata modelul doar unde ai permisiune.\nResource pack-ul trebuie activat de fiecare privitor, altfel piesele pot fi invizibile sau gresite.\nDaca serverul impune propriul pack, compatibilitatea cu pack-ul local depinde de configuratia clientului.\nNu este pachet complet de server, nu modifica fisierele existente si nu este instalat automat.\n'''
     bundle = zip_bytes({'CL1000-resource-pack.zip':pack, 'CL1000-datapack.zip':datapack, 'CITESTE-MA.txt':instructions.encode()})
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_bytes(bundle)
