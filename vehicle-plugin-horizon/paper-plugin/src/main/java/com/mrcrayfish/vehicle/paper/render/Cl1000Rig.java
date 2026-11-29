@@ -36,7 +36,20 @@ final class Cl1000Rig {
     private final List<Piece> pieces = new ArrayList<>();
     private final Map<String, Cl1000Parts.Bone> bones = new HashMap<>();
 
-    private record Piece(ItemDisplay display, Cl1000Parts.Part part, Cl1000Parts.Bone bone) {}
+    private static final class Piece {
+        private final ItemDisplay display;
+        private final Cl1000Parts.Part part;
+        private final Cl1000Parts.Bone bone;
+        private Vector3f lastTranslation;
+        private Quaternionf lastRotation;
+        Piece(ItemDisplay display, Cl1000Parts.Part part, Cl1000Parts.Bone bone) {
+            this.display = display; this.part = part; this.bone = bone;
+        }
+        ItemDisplay display() { return display; }
+        Cl1000Parts.Part part() { return part; }
+        Cl1000Parts.Bone bone() { return bone; }
+    }
+    private Location lastAnchor;
 
     Cl1000Rig(Location location, UUID vehicleId, List<Entity> ownerEntities) {
         World world = Objects.requireNonNull(location.getWorld(), "vehicle world");
@@ -89,6 +102,9 @@ final class Cl1000Rig {
         float header = radians(-Math.max(-16.0F, Math.min(0.0F, headerDegrees)));
         float pipe = radians(-Math.max(0.0F, Math.min(90.0F, pipeDegrees)));
         Quaternionf headerRotation = new Quaternionf().rotateX(header);
+        boolean moved = lastAnchor == null || !lastAnchor.equals(anchor);
+        Quaternionf modelFacing = new Quaternionf().rotateY((float) Math.PI);
+        Quaternionf chassisFacing = new Quaternionf(chassis).mul(modelFacing);
         Vector3f headerPivot = point(bones.get("header_assembly"));
         for (Piece piece : pieces) {
             Cl1000Parts.Part part = piece.part();
@@ -124,16 +140,25 @@ final class Cl1000Rig {
             // The authored front is -Z; land-vehicle forward is +Z in the
             // Paper rig's local space. Rotate the complete model, not the
             // individual parts, around the vehicle root before chassis pitch.
-            Quaternionf modelFacing = new Quaternionf().rotateY((float) Math.PI);
-            Vector3f translation = new Quaternionf(chassis).mul(modelFacing).transform(pivot).sub(driverSeat);
-            Quaternionf left = new Quaternionf(chassis).mul(modelFacing).mul(animation).mul(partRotation);
+            Vector3f translation = new Quaternionf(chassisFacing).transform(pivot).sub(driverSeat);
+            Quaternionf left = new Quaternionf(chassisFacing).mul(animation).mul(partRotation);
             ItemDisplay display = piece.display();
-            display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
-            display.setRotation(anchor.getYaw(), 0);
-            display.setTransformation(new Transformation(translation, left,
-                    new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE * (wheel ? WHEEL_WIDTH : 1F),
-                            Cl1000Parts.DISPLAY_SCALE * SCALE, Cl1000Parts.DISPLAY_SCALE * SCALE), new Quaternionf(ITEM_YAW)));
+            if (moved) {
+                display.teleport(anchor, TeleportFlag.EntityState.RETAIN_PASSENGERS);
+                display.setRotation(anchor.getYaw(), 0);
+            }
+            // Body geometry is unchanged while driving straight: avoid sending
+            // 97 redundant metadata transforms every tick. Animated bones still
+            // update independently whenever their actual transform changes.
+            if (!translation.equals(piece.lastTranslation) || !left.equals(piece.lastRotation)) {
+                display.setTransformation(new Transformation(translation, left,
+                        new Vector3f(Cl1000Parts.DISPLAY_SCALE * SCALE * (wheel ? WHEEL_WIDTH : 1F),
+                                Cl1000Parts.DISPLAY_SCALE * SCALE, Cl1000Parts.DISPLAY_SCALE * SCALE), new Quaternionf(ITEM_YAW)));
+                piece.lastTranslation = new Vector3f(translation);
+                piece.lastRotation = new Quaternionf(left);
+            }
         }
+        lastAnchor = anchor.clone();
     }
 
     boolean valid() { return pieces.stream().allMatch(piece -> piece.display().isValid()); }

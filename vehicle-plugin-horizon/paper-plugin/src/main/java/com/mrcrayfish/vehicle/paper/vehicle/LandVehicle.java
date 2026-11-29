@@ -1105,6 +1105,7 @@ public final class LandVehicle {
         acceleration.add(dragForce).add(frictionForce).add(handbrakeForce);
         velocity.add(acceleration);
         double speedLimit = Math.max(0.0D, globalSpeedLimit);
+        if (combine != null) speedLimit = Math.min(speedLimit, 4.0D); // ~14.4 km/h in block scale
         if ("horizon_recovery_prototype".equals(spec.id())) {
             // Match the existing HUD's cosmetic multiplier: 70 displayed km/h
             // corresponds to 70 / (3.6 * factor) actual blocks per second.
@@ -1129,17 +1130,22 @@ public final class LandVehicle {
         }
 
         Vector position = location.toVector();
-        Vector worldFrontWheel = position.clone().add(forward.clone().multiply(spec.frontAxleOffset()));
-        Vector worldRearWheel = position.clone().add(forward.clone().multiply(spec.rearAxleOffset()));
-        worldFrontWheel.add(rotateYLikeMinecraft(velocity, Math.toRadians(steeringAngle)).multiply(0.05D));
-        worldRearWheel.add(velocity.clone().multiply(0.05D));
-
-        Vector heading = normalized(worldFrontWheel.clone().subtract(worldRearWheel));
-        if (heading.lengthSquared() < 1.0E-12D) {
-            heading = forward.clone();
+        Vector heading;
+        if (combine != null) {
+            CombineMotion.Step step = CombineMotion.rearSteered(position, forward, velocity,
+                    spec.frontAxleOffset(), spec.rearAxleOffset(), steeringAngle);
+            heading = step.heading();
+            motion.add(step.displacement());
+        } else {
+            Vector worldFrontWheel = position.clone().add(forward.clone().multiply(spec.frontAxleOffset()));
+            Vector worldRearWheel = position.clone().add(forward.clone().multiply(spec.rearAxleOffset()));
+            worldFrontWheel.add(rotateYLikeMinecraft(velocity, Math.toRadians(steeringAngle)).multiply(0.05D));
+            worldRearWheel.add(velocity.clone().multiply(0.05D));
+            heading = normalized(worldFrontWheel.clone().subtract(worldRearWheel));
+            if (heading.lengthSquared() < 1.0E-12D) heading = forward.clone();
+            Vector nextPosition = worldRearWheel.clone().add(heading.clone().multiply(-spec.rearAxleOffset()));
+            motion.add(nextPosition.subtract(position));
         }
-        Vector nextPosition = worldRearWheel.clone().add(heading.clone().multiply(-spec.rearAxleOffset()));
-        motion.add(nextPosition.subtract(position));
 
         float surfaceTraction = surfaceTractionFactor * traction;
         if (heading.dot(normalized(velocity)) > 0.0D) {

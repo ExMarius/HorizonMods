@@ -7,3 +7,9 @@ Roțile sunt îngustate cu 18% în direcția axului, fără a le micșora diamet
 A fost anulată simplificarea rabatorului: s-au restaurat toate cele 49 cuburi ale grupului original. Exportul are acum 453 cuburi și 97 ItemDisplay. Ierarhia de animație heder → rabator/melc și rotația X au rămas active. Acesta este un prim remediu pentru „cel din față”; nu dovedește în sine că defectul observat în Minecraft a dispărut. Componenta considerată melc rămâne provizorie. Păstrăm comenzile `/vehicle combina lucru` și `/vehicle combina tub`, inclusiv descărcarea automată.
 
 Verificările automate țintite nu pot demonstra aspectul sau comportamentul în client, atingerea roților de corp, poziția jucătorului, funcționarea completă a hederului și transferul ori siguranța persistentei la crash.
+
+## Reglaj de deplasare și resurse
+
+Scara și modelul ultimului candidat rămân neschimbate. Scaunul este coborât suplimentar 0,18 blocuri; durata interpolării ancorei porcului a fost aliniată cu cea a pieselor combinei (1 tick în loc de 3). Prin aceasta se urmărește reducerea decalajului vizual al șoferului în mers, fără a schimba scaunele celorlalte vehicule. Este necesară confirmarea în joc; interpolarea clientului și poziția picioarelor nu se pot certifica doar din calcule.
+
+Fizica folosește virajul punții spate în loc să vireze fizic puntea față și viteza este plafonată la 4 blocuri/secundă. Optimizarea evită re-trimiterea transformărilor neschimbate și teleportările pieselor când ancora nu se mișcă. Numărul de afișaje rămâne 97 pentru a nu degrada modelul; nu există încă o măsurare de TPS, FPS sau trafic care să cuantifice economia. Comenzile și mecanismele de recoltare și transfer rămân aceleași.

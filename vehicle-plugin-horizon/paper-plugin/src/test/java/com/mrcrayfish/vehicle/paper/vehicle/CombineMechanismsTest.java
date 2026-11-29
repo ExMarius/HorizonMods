@@ -40,6 +40,26 @@ class CombineMechanismsTest {
         assertEquals(35.190165, outlet.getZ(), .0001);
     }
 
+    @Test void rearSteeringKeepsNonSteeringFrontAxleOnItsTravelPath() {
+        var position = new org.bukkit.util.Vector(10, 0, 20);
+        var forward = new org.bukkit.util.Vector(0, 0, 1);
+        var velocity = new org.bukkit.util.Vector(0, 0, 4);
+        double front = .3, rear = -3.3;
+        var straight = CombineMotion.rearSteered(position, forward, velocity, front, rear, 0);
+        assertEquals(0, straight.displacement().getX(), 1e-8);
+        assertEquals(.2, straight.displacement().getZ(), 1e-8);
+        var left = CombineMotion.rearSteered(position, forward, velocity, front, rear, 30);
+        var right = CombineMotion.rearSteered(position, forward, velocity, front, rear, -30);
+        assertEquals(-left.heading().getX(), right.heading().getX(), 1e-8);
+        assertEquals(left.heading().getZ(), right.heading().getZ(), 1e-8);
+        assertNotEquals(0, left.heading().getX(), 1e-8);
+        var frontAfter = position.clone().add(left.displacement()).add(left.heading().clone().multiply(front));
+        assertEquals(10, frontAfter.getX(), 1e-8);
+        assertEquals(20 + front + .2, frontAfter.getZ(), 1e-8);
+        var stopped = CombineMotion.rearSteered(position, forward, new org.bukkit.util.Vector(), front, rear, 30);
+        assertEquals(0, stopped.displacement().length(), 1e-8);
+    }
+
     @Test void departureDoesNotRestartThreshing() {
         CombineController c = new CombineController();
         c.toggleWork();

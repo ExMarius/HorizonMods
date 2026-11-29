@@ -1044,7 +1044,7 @@ public record LandVehicleSpec(
             // Cushion Object_649: top Y=2.058, centre x=-.038, z=-.0805
             // in authored block coordinates. Model-facing 180° reverses X/Z.
             List.of(new Seat(true, new Point(.038F * CL1000_SCALE,
-                    2.058F * CL1000_SCALE - .12F - RIDER_HEIGHT_CORRECTION, .0805F * CL1000_SCALE), 0F)),
+                    2.058F * CL1000_SCALE - .30F - RIDER_HEIGHT_CORRECTION, .0805F * CL1000_SCALE), 0F)),
             false, "tow_bar", new Point(0F, 0F, 0F), new Point(0F, 0F, 0F),
             null, null, List.of(), false
     );

@@ -143,6 +143,9 @@ public final class LandVehicleRig {
         boolean horizonKart = "horizon_go_kart".equals(spec.id());
         boolean combine = "cl1000".equals(spec.id());
         ItemDisplay body = display(world, location, (horizon || horizonKart || combine) ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
+        // The driver's pig rides this invisible anchor. Matching the combine
+        // displays' teleport duration avoids the carrier lagging behind them.
+        if (combine) body.setTeleportDuration(1);
         mark(body, vehicleId);
         all.add(body);
 
