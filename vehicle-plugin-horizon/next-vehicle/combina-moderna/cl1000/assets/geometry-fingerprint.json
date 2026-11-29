@@ -1,0 +1,16 @@
+{
+  "body": "86eefa2733e30130d24c84f0417ccbb5d0b2c1d83e7edef954214f799ea761c5",
+  "header_assembly": "e9aa884d7adffd40c510f2612c9416f1f652a002b45eca6b5a4ac3af798b4853",
+  "intake_auger": "4603938b7cf2ecb705f83d5353a384b5ee287de5d39f52a0dc57cbc72dea019a",
+  "reel": "55fd5a91d6d07c6ce43561912e2207360a81ba555d3b0866b97d4587e0c46d51",
+  "seat_driver": "65f2d20b896fa65764bc91d2d802dde2d7b385edef468bb9ad7a2b1c7f04ae2d",
+  "textures": {
+    "assets/vehicle/textures/item/combina/cereale/t0.png": "435f615ce1f6696258ad1defaa7c6f425a4d81832dda305b68128fab3a02597a",
+    "assets/vehicle/textures/item/combina/cereale/t1.png": "e6279fd3762694245e444ed8bd919694fc962f441fbfdab57edf3fffeab525ac"
+  },
+  "unloading_auger": "9f7552574838382f3ca4b06f52fed04ba1c4f339a7b882a97ddc2e0f276c449b",
+  "wheel_fl": "f6050d7dc545a566f4c9b73c11c98581530a8628ef65ec8f8afb6ce7729157ed",
+  "wheel_fr": "44b5631dae9ea9932eb25b72a0a3ee60dc724d7aabf89847ca504ba4ab5141fb",
+  "wheel_rl": "72074bc3b09ac419971a85528c29f9cc429822b8121453bb3ed0bda3ebe2c567",
+  "wheel_rr": "34b17795a858960c98435baab4c381f09bda50bf04c805578f4a09acd0a879bc"
+}

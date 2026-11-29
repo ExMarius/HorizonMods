@@ -3,6 +3,7 @@
 import json
 import math
 import unittest
+from geometry_fingerprint import fingerprints
 import zipfile
 from pathlib import Path
 
@@ -11,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 class CompactWheelAssets(unittest.TestCase):
     def test_wheels_have_one_display_and_unchanged_cube_counts(self):
         manifest = json.loads((ROOT / 'assets/cl1000-cereale-manifest.json').read_text())
-        self.assertEqual(81, len(manifest['parts']))
+        self.assertEqual(70, len(manifest['parts']))
         self.assertEqual(453, sum(p['element_count'] for p in manifest['parts']))
         with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as z:
             self.assertIsNone(z.testzip())
@@ -33,6 +34,11 @@ class CompactWheelAssets(unittest.TestCase):
                         self.assertFalse(rotation['rescale'])
                         angles.append(rotation['angle'])
                 self.assertEqual({-45, -22.5, 22.5, 45}, set(angles))
+
+    def test_all_cuboids_pivots_faces_and_render_types_match_previous_export(self):
+        expected = json.loads((ROOT / 'assets/geometry-fingerprint.json').read_text())
+        actual = fingerprints(ROOT / 'assets/cl1000-cereale-parts.zip', ROOT / 'assets/cl1000-cereale-manifest.json')
+        self.assertEqual(expected, actual)
 
     def test_item_yaw_conjugates_native_x_rotation(self):
         # Rx(angle) Y180 v == Y180 Rx(-angle) v; all animation and
