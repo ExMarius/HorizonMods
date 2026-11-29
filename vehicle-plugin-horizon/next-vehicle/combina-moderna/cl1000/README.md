@@ -1,4 +1,4 @@
-> **Revizie curentă:** roțile și piese compatibile sunt grupate, rezultând 70 ItemDisplay; celelalte cifre de mai jos descriu exporturi anterioare. Vezi `REVIZIE-TEST.md`.
+> **Revizie curentă:** roțile sunt grupate în câte un afișaj, rezultând 81 ItemDisplay; celelalte cifre de mai jos descriu exporturi anterioare. Vezi `REVIZIE-TEST.md`.
 
 # CL1000 primit în format Blockbench
 
@@ -10,7 +10,7 @@ Sursa este fișierul `.bbmodel` trimis de utilizator, păstrat local în `downlo
 python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/convert_bbmodel.py downloads/glb-imports/cb7869cfffcd6e70/model.bbmodel downloads/combina-cl1000-bb-cuburi.bbmodel
 # Requires numpy and scipy in a Python virtual environment.
 .venv/bin/python vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/flatten_parts.py downloads/combina-cl1000-bb-cuburi.bbmodel downloads/combina-cl1000-piese.bbmodel
-python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/minecraft/build_parts.py downloads/combina-cl1000-piese.bbmodel --variant cereale --compact-wheels --compact-bones --output downloads/combina-cl1000-bb-piese.zip --manifest downloads/combina-cl1000-bb-piese-manifest.json
+python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/minecraft/build_parts.py downloads/combina-cl1000-piese.bbmodel --variant cereale --compact-wheels --output downloads/combina-cl1000-bb-piese.zip --manifest downloads/combina-cl1000-bb-piese-manifest.json
 ```
 
 Primul pas reconstruiește cele 453 mesh-uri drept cuburi din aceleași vârfuri și texturi, păstrând grupurile și rotațiile din fișierul utilizatorului. Al doilea aplică transformările ierarhiei în fiecare cub, scalează lățimea totală la 4,8 blocuri (estimare) și le repartizează în grupuri de vehicul. Roțile, tubul, scaunul și rabatorul sunt identificate din numele grupurilor sursă; o parte a hederului este identificată spațial. Pivoții și împărțirea hederului sunt estimative, `intake_auger` conține piesa `BODY_212` selectată provizoriu, care trebuie confirmată vizual. Rezultă lungime totală aproximativă 8,50 blocuri și înălțime 3,72 blocuri; cerința de 4,8 blocuri se aplică lățimii totale, nu unei măsurători certificate a hederului.

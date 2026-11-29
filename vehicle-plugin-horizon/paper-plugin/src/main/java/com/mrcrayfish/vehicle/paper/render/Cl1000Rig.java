@@ -24,7 +24,7 @@ import java.util.UUID;
 
 /**
  * CL1000 multipart display renderer. Draft vehicle is not publicly registered yet.
- * The 70 models and pivots are produced by the experimental Blockbench
+ * The 81 models and pivots are produced by the experimental Blockbench
  * conversion; UVs, axes, pivot positions and passenger position require an
  * actual client check. This class does not implement harvesting or controls.
  */

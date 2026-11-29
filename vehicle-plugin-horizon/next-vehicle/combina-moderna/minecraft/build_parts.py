@@ -21,7 +21,7 @@ def inverse_rotate(v, angles):
     x,z=x*math.cos(b)+z*math.sin(b),-x*math.sin(b)+z*math.cos(b)
     y,z=y*math.cos(a)-z*math.sin(a),y*math.sin(a)+z*math.cos(a)
     return (x,y,z)
-def export(source,variant,compact_wheels=False,compact_bones=False):
+def export(source,variant,compact_wheels=False):
     data=json.loads(source.read_text()); groups={x['uuid']:x for x in data['groups']};elements={x['uuid']:x for x in data['elements']}
     if len(groups)!=len(data['groups']) or len(elements)!=len(data['elements']):raise ValueError('Duplicate UUIDs')
     files={};textures={}
@@ -109,44 +109,14 @@ def export(source,variant,compact_wheels=False,compact_bones=False):
                     del files[path];del files[f'assets/vehicle/items/{name}.json'];records.remove(part)
             base['element_count']=len(merged['elements'])
             files[model_path]=compact(merged)
-    if compact_bones:
-        # Merge into the unrotated batch only where vanilla can express the
-        # exact rotation per element. Keep transparency/render types separate.
-        # Each bone remains independent, so animated pivots are unchanged.
-        for bone in ('body','header_assembly','reel','seat_driver','unloading_auger'):
-            members=[p for p in records if p['bone']==bone]
-            base=next((p for p in members if tuple(p['rotation_degrees_xyz'])==(0,0,0)),None)
-            if base is None:continue
-            name=base['item_model'].split(':',1)[1]
-            path=f'assets/vehicle/models/item/{name}.json'
-            merged=json.loads(files[path])
-            for part in list(members):
-                if part is base:continue
-                angles=part['rotation_degrees_xyz']
-                nonzero=[(i,a) for i,a in enumerate(angles) if a]
-                if len(nonzero)!=1 or abs(nonzero[0][1]) not in (22.5,45):continue
-                axis, angle=nonzero[0]; axis='xyz'[axis]
-                source_item=part['item_model'].split(':',1)[1]
-                source_path=f'assets/vehicle/models/item/{source_item}.json'
-                model=json.loads(files[source_path])
-                if model.get('render_type')!=merged.get('render_type') or model['textures']!=merged['textures']:continue
-                for element in model['elements']:
-                    if 'rotation' in element:raise ValueError('Nested native element rotation')
-                    # Y180 * R_y(a) == R_y(a) * Y180, but it reverses X/Z.
-                    element['rotation']={'origin':[8,8,8],'axis':axis,
-                                         'angle':angle if axis=='y' else -angle,'rescale':False}
-                    merged['elements'].append(element)
-                del files[source_path];del files[f'assets/vehicle/items/{source_item}.json'];records.remove(part)
-            base['element_count']=len(merged['elements'])
-            files[path]=compact(merged)
     files['pack.mcmeta']=compact({'pack':{'pack_format':46,'description':'Horizon combina: modele experimentale, necesita rig Paper'}})
     manifest={'format':1,'source':source.name,'source_sha256':hashlib.sha256(source.read_bytes()).hexdigest(),'variant':variant,'unit':'1/16 block','axes':'front -Z, up +Y','model_scale_divisor':SCALE,'notes':'Experimental assets only; needs ItemDisplay rig and in-game verification. Apply bone hierarchy then part pivot/rotation with Blockbench XYZ Euler order ZYX; use FIXED item display and uniform display_scale.', 'bones':bones,'parts':records}
     return files,manifest
 
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('source',type=Path);ap.add_argument('--variant',choices=('cereale','porumb'),required=True);ap.add_argument('--output',type=Path,required=True);ap.add_argument('--manifest',type=Path,required=True);ap.add_argument('--compact-wheels',action='store_true');ap.add_argument('--compact-bones',action='store_true');a=ap.parse_args()
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('source',type=Path);ap.add_argument('--variant',choices=('cereale','porumb'),required=True);ap.add_argument('--output',type=Path,required=True);ap.add_argument('--manifest',type=Path,required=True);ap.add_argument('--compact-wheels',action='store_true');a=ap.parse_args()
     if a.source.resolve() in (a.output.resolve(),a.manifest.resolve()) or a.output.resolve()==a.manifest.resolve():ap.error('Input and outputs must be different')
-    files,manifest=export(a.source,a.variant,a.compact_wheels,a.compact_bones);a.output.parent.mkdir(parents=True,exist_ok=True);a.manifest.parent.mkdir(parents=True,exist_ok=True)
+    files,manifest=export(a.source,a.variant,a.compact_wheels);a.output.parent.mkdir(parents=True,exist_ok=True);a.manifest.parent.mkdir(parents=True,exist_ok=True)
     with zipfile.ZipFile(a.output,'w',zipfile.ZIP_DEFLATED) as z:
         for name,content in sorted(files.items()):
             zi=zipfile.ZipInfo(name,(1980,1,1,0,0,0));zi.compress_type=zipfile.ZIP_DEFLATED;z.writestr(zi,content)
