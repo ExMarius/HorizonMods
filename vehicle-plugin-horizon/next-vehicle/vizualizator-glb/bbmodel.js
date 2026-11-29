@@ -22,7 +22,7 @@ export async function loadBlockbench(data){
    const geometry=new THREE.BoxGeometry(...size),uv=geometry.attributes.uv,faces=['east','west','up','down','south','north'];
    const mats=faces.map((name,faceIndex)=>{const face=e.faces?.[name];if(!face)return invisible;const rect=face.uv||[0,0,16,16],[w,h]=textureSize(face.texture);let degrees=((face.rotation||0)%360+360)%360;
     for(let n=0;n<4;n++){const i=faceIndex*4+n;let u=uv.getX(i),v=1-uv.getY(i);for(let a=0;a<degrees;a+=90)[u,v]=[1-v,u];uv.setXY(i,(rect[0]+u*(rect[2]-rect[0]))/w,1-(rect[1]+v*(rect[3]-rect[1]))/h)}return materialFor(face.texture)});uv.needsUpdate=true;
-   const mesh=new THREE.Mesh(geometry,mats);mesh.position.set(...e.from.map((v,i)=>(v+e.to[i])/2-origin[i]));pivot.add(mesh);return;
+   const mesh=new THREE.Mesh(geometry,mats);mesh.userData.blockbenchElementId=e.uuid;mesh.userData.blockbenchElementName=e.name||'';mesh.position.set(...e.from.map((v,i)=>(v+e.to[i])/2-origin[i]));pivot.add(mesh);return;
   }
   if(e.type==='mesh'&&e.vertices&&e.faces){
    const buckets=new Map();
@@ -30,7 +30,7 @@ export async function loadBlockbench(data){
     for(const id of ids){const p=e.vertices[id],uv=face.uv?.[id]||[0,0];if(!p||p.length<3)throw Error('Vârf mesh lipsă');bucket.positions.push(...p);bucket.uvs.push(uv[0]/w,1-uv[1]/h)}
     for(let j=1;j<ids.length-1;j++)bucket.indices.push(base,base+j,base+j+1);
    }
-   for(const b of buckets.values()){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(b.positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(b.uvs,2));geometry.setIndex(b.indices);geometry.computeVertexNormals();pivot.add(new THREE.Mesh(geometry,b.material))}
+   for(const b of buckets.values()){const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(b.positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(b.uvs,2));geometry.setIndex(b.indices);geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,b.material);mesh.userData.blockbenchElementId=e.uuid;mesh.userData.blockbenchElementName=e.name||'';pivot.add(mesh)}
   }
  }
  const used=new Set();

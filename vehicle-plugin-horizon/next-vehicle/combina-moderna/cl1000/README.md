@@ -1,4 +1,4 @@
-> **Candidat experimental curent:** 14 afișaje, cu rotații aproximate; backup-ul modelului de 81 este în `assets/backup-81`. Nu este validat vizual. Detalii în `REVIZIE-TEST.md`.
+> **Revizie curentă:** exportul cu 81 afișaje este restaurat după respingerea candidatului de 14. Vezi `REVIZIE-TEST.md` și selectorul din `preview/`.
 
 > **Revizie curentă:** roțile sunt grupate în câte un afișaj, rezultând 81 ItemDisplay; celelalte cifre de mai jos descriu exporturi anterioare. Vezi `REVIZIE-TEST.md`.
 
