@@ -50,6 +50,20 @@ final class Cl1000Rig {
         Cl1000Parts.Bone bone() { return bone; }
     }
     private Location lastAnchor;
+    private Pose lastPose;
+
+    // Snapshot only values consumed by update; equal poses require no display
+    // work. Never skip validity checks, and cache after the update succeeds.
+    record Pose(UUID world, double x, double y, double z, float yaw,
+                float qx, float qy, float qz, float qw, float header, float pipe,
+                float reel, float auger, float frontSpin, float rearSpin, float steering) {
+        static Pose capture(Location root, Quaternionf chassis, float header, float pipe,
+                            float reel, float auger, float frontSpin, float rearSpin, float steering) {
+            return new Pose(root.getWorld().getUID(), root.getX(), root.getY(), root.getZ(), root.getYaw(),
+                    chassis.x, chassis.y, chassis.z, chassis.w, header, pipe, reel, auger,
+                    frontSpin, rearSpin, steering);
+        }
+    }
 
     Cl1000Rig(Location location, UUID vehicleId, List<Entity> ownerEntities) {
         World world = Objects.requireNonNull(location.getWorld(), "vehicle world");
@@ -99,6 +113,10 @@ final class Cl1000Rig {
                 float headerDegrees, float pipeDegrees, float reelDegrees, float augerDegrees,
                 float frontSpinDegrees, float rearSpinDegrees, float steeringDegrees) {
         if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, augerDegrees, frontSpinDegrees, rearSpinDegrees, steeringDegrees)) return;
+        if (root.getWorld() == null) return;
+        Pose pose = Pose.capture(root, chassis, headerDegrees, pipeDegrees, reelDegrees, augerDegrees,
+                frontSpinDegrees, rearSpinDegrees, steeringDegrees);
+        if (pose.equals(lastPose)) return;
         float header = radians(-Math.max(-16.0F, Math.min(0.0F, headerDegrees)));
         float pipe = radians(-Math.max(0.0F, Math.min(90.0F, pipeDegrees)));
         Quaternionf headerRotation = new Quaternionf().rotateX(header);
@@ -165,6 +183,7 @@ final class Cl1000Rig {
             }
         }
         lastAnchor = anchor.clone();
+        lastPose = pose;
     }
 
     /** Bukkit's yaw maps local (x,z) to (x cos-yaw - z sin-yaw,

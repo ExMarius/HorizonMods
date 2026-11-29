@@ -16,6 +16,19 @@ class Cl1000MetadataTest {
         Set<String> parts = Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::bone).collect(Collectors.toSet());
         assertTrue(parts.containsAll(Set.of("body", "header_assembly", "intake_auger", "reel", "unloading_auger", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "seat_driver")));
     }
+    @Test void parkedPoseCacheInvalidatesForMovementAndArticulation() {
+        var world = java.util.UUID.randomUUID();
+        var still = new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0);
+        assertEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 2, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 11, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -15, 0, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 1, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 1, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 1, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 1));
+        assertNotEquals(still, new Cl1000Rig.Pose(java.util.UUID.randomUUID(), 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
+    }
     @Test void worldRotationMatchesExistingRigCoordinatesAtAnyYaw() {
         var chassis = new org.joml.Quaternionf().rotateX(.2F);
         var pivot = new org.joml.Vector3f(1.2F, 2.3F, -3.4F);

@@ -41,3 +41,9 @@ Jetul folosește particule DUST aurii fără gravitația efectului FALLING_DUST,
 ## Restaurare după compactarea corpului
 
 Revizia cu 70 afișaje a fost respinsă la testul în joc: unele piese apar deplasate și FPS-ul a rămas la 15 cu 13 combine. Gruparea respectivă este retrasă; se revine la exportul anterior cu 81 afișaje, inclusiv roțile compactate. Testele matematice anterioare nu au reprezentat fidel randarea reală a clientului Minecraft și nu constituie dovadă vizuală. Restaurarea necesită restart și verificare în client; nu este o optimizare FPS. Pentru un câștig semnificativ este necesară o soluție de randare sau un LOD nou, testat în joc; nu se promite un câștig din această restaurare.
+
+## Verificarea planului FPS
+
+Display-urile CL1000 aveau deja umbrele zero și nu trimiteau transformări dacă poziția/rotația calculată era identică; ele sunt totuși randate pe client când stau pe loc. Noua memorare a pozei evită și recalcularea celor 81 transformări pe server când nimic nu se schimbă. Nu se așteaptă un câștig mare de FPS de la această schimbare. Luminozitatea nu este forțată: ar modifica aspectul noaptea, iar aceasta nu elimină randarea fiecărui display.
+
+Grupele axiale standard propuse au fost deja încercate în revizia de 70 și au fost retrase după raportul de piese deplasate. Exportul curent rămâne identic celui de 81. Un LOD bazat pe eliminarea a 69 de display-uri fără un model alternativ nu păstrează silueta; `view_range` singur nu asigură distanțe fixe în toate setările clientului și nu furnizează un model alternativ. Prin urmare LOD-ul și gruparea nu au fost aplicate în acest patch; este necesară o versiune simplificată verificată separat în client și un mecanism de selecție pe jucător.
