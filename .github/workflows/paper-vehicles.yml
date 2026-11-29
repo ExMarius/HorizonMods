@@ -15,6 +15,10 @@ on:
       - '.github/workflows/paper-vehicles.yml'
   workflow_dispatch:
     inputs:
+      build_combine_candidate:
+        description: Build CL1000 candidate pack and Paper JAR without installing
+        type: boolean
+        default: false
       install_economy_plugins:
         description: Install Vault and EssentialsX core if absent
         type: boolean
@@ -76,7 +80,7 @@ jobs:
           retention-days: 14
 
   recovery-package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins
+    if: github.event_name == 'workflow_dispatch' && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.build_combine_candidate
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -101,6 +105,41 @@ jobs:
           path: |
             vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
             /tmp/recovery-pack/HorizonRecovery-candidate.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  combine-candidate:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_combine_candidate && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile Paper plugin without synthetic tests
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar
+      - name: Prepare experimental combine pack without changing server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cl1000
+          gh release download horizon-offroader-46130203080 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/cl1000
+          python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
+            /tmp/cl1000/HorizonOffRoader-1.21.4.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-parts.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-manifest.json \
+            /tmp/cl1000/HorizonCL1000-candidate.zip \
+            --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918
+          sha256sum /tmp/cl1000/HorizonCL1000-candidate.zip vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CL1000-experimental-not-installed
+          path: |
+            vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+            /tmp/cl1000/HorizonCL1000-candidate.zip
           if-no-files-found: error
           retention-days: 14
 

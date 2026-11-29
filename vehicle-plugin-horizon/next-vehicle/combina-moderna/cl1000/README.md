@@ -44,3 +44,7 @@ python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/build_showcas
 `Cl1000Rig.java` pregătește randarea celor 97 de piese cu grupuri separate pentru roți, heder, rabator și tub. Este conectat la `LandVehicleRig` pentru definiția fizică experimentală `CL1000_DRAFT`, însă aceasta este intenționat neînregistrată în catalog: nu există încă vehicul CL1000 accesibil, comenzi sau gameplay funcțional pe server. Transformările sunt provizorii și trebuie compilate și verificate în client.
 
 Exportul Paper aplică reglajul selectat de utilizator: ambele ansambluri de tije sunt legate de corp și rotite 13° pe X în jurul capetelor dinspre combină, fără alungire automată. Regenerați laolaltă pack-ul și `Cl1000Parts.java` după modificarea grupărilor. Corecția necesită verificare vizuală în Minecraft.
+
+## Build experimental fără instalare
+
+`assets/cl1000-cereale-parts.zip` și manifestul asociat sunt exportul de 97 părți din modelul furnizat, inclus pentru build reproductibil; originalul `.bbmodel` rămâne separat și nemodificat. Workflow-ul `paper-vehicles.yml` are opțiunea manuală `build_combine_candidate`, care compilează JAR-ul și combină acest export cu pack-ul lansat `horizon-offroader-46130203080`, verificat prin SHA-256, fără teste sintetice și fără deploy. Candidatul nu înregistrează încă vehiculul și nu este validat în joc; înainte de instalare trebuie verificat că pack-ul efectiv al serverului corespunde bazei folosite.
