@@ -63,3 +63,9 @@ Exporterul `build_approx_candidate.py` cere numpy/scipy; pornește exclusiv de l
 ## Restaurare după testul candidatului de 14 afișaje
 
 Candidatul a fost respins în joc din cauza aspectului și a pieselor deplasate. Exportul cu 81 de afișaje și LOD-ul limitat sunt restaurate din backup. Candidatul de 14 și raportul rămân în Git pentru investigație, dar nu reprezintă modelul curent. Este adăugat un selector 3D în preview-ul existent: el salvează un plan cu UUID-uri ale cuburilor originale, fără să aplice automat modificări în Minecraft sau să garanteze că grupurile sunt compatibile cu un singur ItemDisplay.
+
+## Modelul separat de utilizator — reasamblare fidelă
+
+Fișierul `downloads/CL1000-nou-pe-bucati.bbmodel` conține 436 mesh-uri, separate în `fata` (124), `spate` (184), roți (4×17), tub (11) și rabator (49). Regruparea include copii redenumite, dar cele opt ID-uri de vârf ale fiecărui mesh corespund în mod unic originalului; toate coordonatele vârfurilor și fețele/UV sunt identice cu originalul. Cele 17 elemente absente sunt toate din `STEERINGWHEEL_56`.
+
+`reassemble_user_groups.py` reconstituie o **copie** `downloads/CL1000-reasamblat-pe-bucati.bbmodel`, folosind apartenența la grupuri din fișierul utilizatorului, dar păstrând geometria, texturile și lanțul exact de transformări al fiecărui element din original; volanul lipsește doar din copia utilizatorului și este recuperat ca grupul separat `volan_restituit`. Asta anulează poziționările de explozie folosite pentru prezentare, fără să suprascrie fișierul utilizatorului. `assets/user-group-map.json` descrie corespondența dintre UUID-urile și numele noi și originale. Verificările rejectează orice schimbare de geometrie/UV, piesă nemapată, duplicare sau altă piesă lipsă; verifică integral lanțurile de transformări și 453 elemente. Copia nu este un export Minecraft și nu reduce implicit numărul ItemDisplay; fără conversie și teste în joc nu este instalată.
