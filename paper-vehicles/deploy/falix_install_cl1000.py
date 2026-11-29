@@ -21,7 +21,7 @@ spec.loader.exec_module(i)
 f = i.f
 EXPECTED_JAR = '7fa9868e72a591463536ac97254dbf6138968edb5b23aedecaa0405b65161990'
 EXPECTED_BASE_SHA256 = 'f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918'
-EXPECTED_URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-46290839391/HorizonOffRoader-1.21.4.zip'
+EXPECTED_URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-46295623788/HorizonOffRoader-1.21.4.zip'
 EXPECTED_PACK_SHA1 = '6f0b443d070b3060b73bb8232daaa86b5520fa1e'
 CONFIG_DIR = '/plugins/MrCrayfishVehiclePlugin'
 CONFIG = CONFIG_DIR + '/config.yml'
@@ -46,7 +46,7 @@ def main():
             raise ValueError('Invalid candidate pack')
         if json.loads(z.read('pack.mcmeta'))['pack']['pack_format'] != 46:
             raise ValueError('Wrong pack format')
-        if 'assets/vehicle/items/combina_cereale_0006.json' not in z.namelist():
+        if any(name not in z.namelist() for name in ('assets/vehicle/items/combina_cereale_0006.json', 'assets/vehicle/items/combina_cereale_9999.json')):
             raise ValueError('Missing combine part')
     api = f.Falix(f.login()); state = api.status()
     if state not in ('running', 'offline', 'sleeping'):

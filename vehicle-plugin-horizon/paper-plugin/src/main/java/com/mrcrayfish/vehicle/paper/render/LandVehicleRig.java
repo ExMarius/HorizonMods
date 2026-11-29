@@ -345,6 +345,11 @@ public final class LandVehicleRig {
         entity.addScoreboardTag("mcv_" + vehicleId);
     }
 
+    /** Update CL1000 distance detail for each viewer, including while parked. */
+    public void tickCombineLod(Location root, org.bukkit.plugin.Plugin plugin) {
+        if (combineRig != null) combineRig.tickLod(root, plugin);
+    }
+
     /** Isolated recovery test: pitch the complete rig around its root, not the wheelie axle.
      * This only changes rendering and does not validate tilted-body clearance. */
     public void updateRecoveryPose(Location root, float frontSpin, float rearSpin, float pitchDegrees, int tickCount) {

@@ -16,15 +16,11 @@ class Cl1000MetadataTest {
         Set<String> parts = Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::bone).collect(Collectors.toSet());
         assertTrue(parts.containsAll(Set.of("body", "header_assembly", "intake_auger", "reel", "unloading_auger", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "seat_driver")));
     }
-    @Test void distantDetailsExcludeStructuralAndAnimatedCore() {
-        assertEquals(21, Cl1000Rig.DISTANT_HIDDEN_DETAILS.size());
-        var details = Cl1000Parts.PARTS.stream()
-                .filter(p -> Cl1000Rig.DISTANT_HIDDEN_DETAILS.contains(p.item())).toList();
-        assertEquals(21, details.size());
-        assertTrue(details.stream().allMatch(p -> p.bone().equals("body") || p.bone().equals("header_assembly")));
-        assertTrue(details.stream().noneMatch(p -> p.rotationX() == 0F && p.rotationY() == 0F && p.rotationZ() == 0F));
-        assertEquals(28F / 64F, Cl1000Rig.DETAIL_VIEW_RANGE);
-        assertEquals(60, Cl1000Parts.PARTS.size() - details.size());
+    @Test void lodSwitchesAtTwentyTwoBlocks() {
+        assertFalse(Cl1000Rig.isFar(0));
+        assertFalse(Cl1000Rig.isFar(22D * 22D));
+        assertTrue(Cl1000Rig.isFar(22.001D * 22.001D));
+        assertFalse(Cl1000Rig.isFar(Double.NaN));
     }
     @Test void parkedPoseCacheInvalidatesForMovementAndArticulation() {
         var world = java.util.UUID.randomUUID();
