@@ -5,6 +5,11 @@ on:
       - 'vehicle-plugin-horizon/next-vehicle/utb/semanatoare/**'
       - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Seeder*.java'
       - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/Seeder*.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/PaperTrailer.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/TrailerManager.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/TrailerRig.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/vehicle/TrailerSpec.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/test/java/com/mrcrayfish/vehicle/paper/**'
       - '.github/workflows/semanatoare-check.yml'
   workflow_dispatch:
 permissions:
