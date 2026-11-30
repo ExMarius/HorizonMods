@@ -36,26 +36,22 @@ cuburilor și rotațiile cu geometria sursă; nu validează UV în joc, rig-ul,
 animația ori vopsirea. Resursele exportate sunt în cache, neinstalate și nu
 reprezintă un pack final.
 
-## În lucru în plugin (neintegrat)
-`SeederHitchKinematics` calculează poziția și unghiul barei articulate fără a
-muta entități. `SeederPlantingRules` recunoaște grâu, sfeclă, morcov și cartof.
-`SeederPlantingWork` este o operație experimentală neapelată încă: verifică
-terenul, șoferul, chunk-ul și evenimentele înainte de consum; necesită teste cu
-Paper și pluginurile de protecție. Niciuna dintre aceste clase nu modifică în
-prezent comportamentul semănătorii vechi sau al serverului.
+## Integrare candidată — neinstalată
 
-`build_candidate.py` produce într-un ZIP separat numai resursele candidate, cu
-nume `semanatoare_sup_*`, fără suprascrierea pack-ului instalat. Testele verifică
-referințele și reconstrucția numerică a cuburilor; modelul brut are încă 45 de
-afișaje și nu a fost comparat cu randarea Minecraft.
-`SeederWorkController` pregătește parcurgerea limitată a câmpului, dar este
-neînregistrat: cupla reală, condiția de lucru, inventarul, oprirea și coliziunile
-trebuie conectate și testate pe Paper înainte de a activa plantarea.
+Tipul separat `semanatoare_sup` este legat în sursa pluginului de `SeederRig`,
+inventar, cuplă și plantare; tipul vechi `seeder` rămâne separat. `SeederWorkController`
+lucrează numai la mers înainte, cu utilaj la sol, șofer cu permisiune și o cuplă
+aliniată după coliziuni. Sunt suportate semințe de grâu/sfeclă, morcovi și cartofi
+obișnuiți. API-urile de protecție sunt simulate prin evenimente Paper și trebuie
+testate cu pluginurile de protecție efectiv instalate.
 
-`SeederParts.java` este generat determinist din manifest, iar `SeederRig.java`
-este un renderer experimental separat, neinstanțiat de `TrailerRig`. Testele
-verifică sincronizarea metadatelor cu modelul și păstrează rotațiile exacte.
-`merge_candidate.py` poate produce o copie verificată a unui pack de bază pe
-baza SHA-256, refuzând conflictele și păstrând semănătoarea veche. Nu sunt
-instrucțiuni de deploy. Rendererul și operațiile de teren necesită compilare
-reală cu Paper și teste de integrare înainte de înregistrare/instalare.
+Testele de compilare și unitare au trecut în GitHub Actions (run 46481960549),
+dar NU sunt teste de integrare pe un server Minecraft. În special colliderul
+existent este un pătrat de 4,1 blocuri: lățimea transversală este folosită și
+ca lungime. La o treaptă acesta poate urca înaintea roților sau poate bloca
+apropierea, deci nu demonstrează că bara rămâne prinsă fără intersecții.
+Este necesară o soluție de coliziune adecvată și test real înainte de instalare.
+
+`build_candidate.py` produce numai resursele candidate cu nume proprii;
+`merge_candidate.py` verifică SHA-256 și refuză suprascrierea pack-ului existent.
+Modelul brut are 45 de afișaje, nu a fost optimizat sau comparat cu Minecraft.
