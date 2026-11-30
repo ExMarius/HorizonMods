@@ -3,19 +3,17 @@
 Model propriu Blockbench generat reproductibil cu `python3 build_model.py`.
 Unități: 16/bloc; față spre -Z; lățime aproximativ 4,1 blocuri la roți, 21 brăzdare vizuale,
 buncăr lung cu capace, inspirat de semănătorile românești SUP; nu este replică la scară. Șasiu, bară de remorcare, dozatoare, tuburi, roți și picior
-separat. Este un prim model sursă, nu un resource pack sau un utilaj funcțional.
-Brațele oblice au rotații arbitrare Blockbench: exportul vanilla exact trebuie
-rezolvat, nu rotunjit; poziția cuplei, spațiul față de UTB și jocul la viraje
-nu au fost încă verificate în Minecraft.
+separat. Modelul și integrarea sunt candidate experimentale, neinstalate. Brațele oblice
+au rotații arbitrare Blockbench; exportul le reconstruiește numeric, dar poziția
+cuplei, spațiul față de UTB și jocul la viraje nu au fost verificate în Minecraft.
 
-## Funcționare de proiectat
+## Funcționare și limitări
 Semănătoarea veche `PaperTrailer` are logică de plantare existentă, dar nu se
 poate reutiliza fără verificări: inventarul ei acceptă semințele din tag-ul
 vechi, dar nu acceptă morcov/cartof; plantarea nu are verificare de mișcare,
 șofer sau eveniment de protecție. Nu modifica această implementare în tăcere.
-Noul utilaj trebuie să consume un item doar după plantarea permisă și să nu
-încarce chunk-uri; testele trebuie să acopere inclusiv rotații, viteze,
-inventar, permisiuni, anulări de evenimente și persistență. Grâu, sfeclă,
+Noul utilaj urmărește să consume un item doar după plantarea permisă și să nu
+încarce chunk-uri; comportamentul și protecțiile trebuie validate pe server. Grâu, sfeclă,
 morcov și cartof cresc direct pe pământ arat; pepenele și dovleacul folosesc
 tulpini și necesită o decizie separată de spațiere. Nu s-a instalat nimic.
 
@@ -26,7 +24,7 @@ Modelul are o bară de tracțiune separată, articulată la cadrul orizontal.
 `hitch.mjs` calculează în preview unghiul barei și poziția cadrului pentru ca
 ochiul să rămână pe cârlig la diferențe verticale de ±1 bloc. Testul verifică
 matematic poziția ochiului, dar nu simulează deplasarea pe teren sau coliziuni.
-Nu este integrată în plugin; trebuie testate urcarea și coborârea reală,
+Este integrată în candidatul pluginului; trebuie testate urcarea și coborârea reală,
 virajele, blocajele, protecțiile și stările imposibile (cârlig în afara razei).
 Nu se poate garanta contact pentru orice geometrie imposibilă fizic.
 
@@ -45,12 +43,14 @@ aliniată după coliziuni. Sunt suportate semințe de grâu/sfeclă, morcovi și
 obișnuiți. API-urile de protecție sunt simulate prin evenimente Paper și trebuie
 testate cu pluginurile de protecție efectiv instalate.
 
-Testele de compilare și unitare au trecut în GitHub Actions (run 46481960549),
-dar NU sunt teste de integrare pe un server Minecraft. În special colliderul
-existent este un pătrat de 4,1 blocuri: lățimea transversală este folosită și
-ca lungime. La o treaptă acesta poate urca înaintea roților sau poate bloca
-apropierea, deci nu demonstrează că bara rămâne prinsă fără intersecții.
-Este necesară o soluție de coliziune adecvată și test real înainte de instalare.
+Compilarea și testele țintite au trecut în GitHub Actions (run 46482895589),
+dar NU sunt teste de integrare pe un server Minecraft. Colliderul pătrat a fost
+înlocuit cu sonde transversale scurte, aproximând o lățime de 4,1 și o adâncime
+de 1,05 blocuri; rotația este verificată în pași de cel mult 5 grade, iar
+plantarea este oprită când orientarea este blocată. Aceste sonde sunt o
+aproximare, nu coliziune exactă pe fiecare piesă: cuplarea, treptele și virajele
+necesită test real înainte de instalare. Suita completă a pluginului a raportat
+6 eșecuri în run 46483215495; nu trebuie confundată cu testele țintite reușite.
 
 `build_candidate.py` produce numai resursele candidate cu nume proprii;
 `merge_candidate.py` verifică SHA-256 și refuză suprascrierea pack-ului existent.
