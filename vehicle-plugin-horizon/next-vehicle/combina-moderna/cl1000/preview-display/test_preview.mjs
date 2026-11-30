@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {makePart,partPose,descriptions} from './render.js';
 const base=process.env.PREVIEW_URL||'http://127.0.0.1:4188';
 const get=async path=>{const r=await fetch(base+path);assert.equal(r.status,200,path);return r.json()};
+const rootPage=await (await fetch(base+'/')).text();assert.ok(rootPage.includes('Cele 22 de afișaje'));
 const userModel=await get('/user-model.bbmodel');assert.equal(userModel.elements.length,453);assert.equal(userModel.outliner.length,9);
 const manifest=await get('/manifest.json'),bones=Object.fromEntries(manifest.bones.map(x=>[x.name,x]));
 assert.equal(manifest.parts.length,22);assert.equal(manifest.parts.reduce((n,p)=>n+p.element_count,0),453);
