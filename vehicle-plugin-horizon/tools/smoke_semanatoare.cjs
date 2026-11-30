@@ -33,6 +33,17 @@ async function run(){
  await wait(5000);clearInterval(ascent);bot._client.write('player_input',{inputs:{}});await wait(1200)
  console.log('STEP DIAGNOSTIC',JSON.stringify({initialY,maxY,maxGap,tractor:tractor.position,seeder:seeder.position}))
  check(maxY>initialY+.7,'seeder did not climb step');check(maxGap<7.5,'seeder separated while climbing')
- bot.chat('/vehicle save');await wait(1000);done=true;clearTimeout(timer);console.log('Seeder inventory, coupling, towing, carrot planting and step exercised; rendering and protections not tested.');bot.quit()
+ let minY=seeder.position.y, descentGap=0
+ const descent=setInterval(()=>{bot._client.write('player_input',{inputs:{forward:true}});minY=Math.min(minY,seeder.position.y);descentGap=Math.max(descentGap,seeder.position.distanceTo(tractor.position))},50)
+ await wait(5000);clearInterval(descent);bot._client.write('player_input',{inputs:{}});await wait(1000)
+ console.log('DESCENT DIAGNOSTIC',JSON.stringify({minY,descentGap,tractor:tractor.position,seeder:seeder.position}))
+ check(minY<maxY-.7,'seeder did not descend step');check(descentGap<7.5,'seeder separated while descending')
+ const tractorYaw=tractor.yaw,seederYaw=seeder.yaw;let turnGap=0
+ const turn=setInterval(()=>{bot._client.write('player_input',{inputs:{forward:true,left:true}});turnGap=Math.max(turnGap,seeder.position.distanceTo(tractor.position))},50)
+ await wait(2500);clearInterval(turn);bot._client.write('player_input',{inputs:{}});await wait(1000)
+ const delta=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
+ console.log('TURN DIAGNOSTIC',JSON.stringify({tractorDelta:delta(tractor.yaw,tractorYaw),seederDelta:delta(seeder.yaw,seederYaw),turnGap}))
+ check(delta(tractor.yaw,tractorYaw)>.01 && delta(seeder.yaw,seederYaw)>.01,'tractor or seeder did not turn');check(turnGap<7.5,'seeder separated on turn')
+ bot.chat('/vehicle save');await wait(1000);done=true;clearTimeout(timer);console.log('Seeder inventory, coupling, towing, carrot planting, step and turn exercised; rendering and protections not tested.');bot.quit()
 }
 bot.once('spawn',()=>run().catch(e=>fail(e.stack||e.message)))
