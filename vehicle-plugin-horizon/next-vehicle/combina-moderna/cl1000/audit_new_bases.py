@@ -1,42 +1,98 @@
 #!/usr/bin/env python3
-"""Offline orientation-only search for new rigid-body display bases.
+"""Numerical orientation-only audit of all CL1000 display motion groups.
 
-Requires numpy. Enumerates bases induced by each existing cuboid orientation
-and each vanilla element orientation, then solves a minimum set cover. It
-ignores coordinates, item bounds, UVs, tint and client rendering, and rounds
-matrices: this is a numerical audit, not proof of render fidelity or an export.
-Nothing is installed or changed by running it.
+Requires numpy. Searches display orientations induced by each cuboid and each
+vanilla element orientation, then solves a minimum set cover. It ignores item
+bounds, pivot translations, UV, paint, transparency and client rendering; it
+rounds matrices. It is an audit, not an exporter or a proof of render fidelity.
+The groups reflect current independent animations, not possible future changes.
 """
-import sys,json,zipfile,collections
-import audit_exact_candidates as a
-import numpy as np
+import collections
+import json
+import zipfile
 from pathlib import Path
-r=Path(__file__).resolve().parent/'assets/experimental-nested-merges'; parts=json.loads((r/'cl1000-cereale-manifest.json').read_text())['parts'];z=zipfile.ZipFile(r/'cl1000-cereale-parts.zip'); groups={}
-for p in parts:
- if p['bone'] not in ('body','seat_driver'): continue
- d=json.loads(z.read('assets/vehicle/models/item/'+p['item_model'].split(':')[1]+'.json'))
- for e in d['elements']:
-  rot=e.get('rotation'); assert not rot or not rot.get('rescale',False)
-  mat=np.array(a.euler(p['rotation_degrees_xyz']))
-  if rot: mat=mat@np.array(a.rot(rot['axis'],rot['angle']))
-  key=tuple(np.round(mat,7).ravel());groups[key]=groups.get(key,0)+1
-print('unique orientations',len(groups),'cubes',sum(groups.values()))
-mats=np.array([np.array(k).reshape(3,3) for k in groups]);opts=np.unique(np.round(np.array(a.OPTIONS),7),axis=0); print('options',len(opts))
-candidates={}
-for mat in mats:
- for o in opts:
-  base=mat@o.T; candidates.setdefault(tuple(np.round(base,6).ravel()),base)
-print('basis candidates',len(candidates)); masks={}
-for b in candidates.values():
- rel=np.einsum('ij,njk->nik',b.T,mats); matches=(np.max(np.abs(rel[:,None,:,:]-opts[None,:,:,:]),axis=(2,3))<1e-6).any(axis=1);mask=sum((1<<i) for i,v in enumerate(matches) if v)
- masks.setdefault(mask,b)
-print('coverage masks',len(masks),'max',max(x.bit_count() for x in masks))
-allmask=(1<<len(mats))-1; bybit=[[m for m in masks if m>>i&1] for i in range(len(mats))];best=[99,None];vis={}
-def dfs(rem,chosen):
- if not rem:
-  if len(chosen)<best[0]:best[:]=[len(chosen),chosen];print('best',best[0],flush=True)
-  return
- if len(chosen)>=best[0]-1 or vis.get(rem,99)<=len(chosen):return
- vis[rem]=len(chosen); indexes=[i for i in range(len(mats)) if rem>>i&1];i=min(indexes,key=lambda x:len(bybit[x]));
- for m in sorted(bybit[i],key=lambda m:-(m&rem).bit_count()):dfs(rem&~m,chosen+[m])
-dfs(allmask,[]);print('minimum orientation-only bases (numerical):',best[0]); print('Candidate cover sizes can overlap; UV, bounds and rendering not checked.')
+
+import numpy as np
+import audit_exact_candidates as audit
+
+ROOT = Path(__file__).resolve().parent / 'assets'
+OPTIONS = np.unique(np.round(np.asarray(audit.OPTIONS), 7), axis=0)
+
+
+def motion_group(bone):
+    # Seat is rigid on the chassis; each wheel has a distinct pivot/animation.
+    return 'body+seat_driver' if bone in ('body', 'seat_driver') else bone
+
+
+def minimum_bases(matrices):
+    """Minimum orientation cover using vanilla element rotations/permutations."""
+    matrices = np.asarray(matrices)
+    candidates = {}
+    for matrix in matrices:
+        for option in OPTIONS:
+            base = matrix @ option.T
+            candidates.setdefault(tuple(np.round(base, 6).ravel()), base)
+    masks = set()
+    for base in candidates.values():
+        relative = np.einsum('ij,njk->nik', base.T, matrices)
+        matches = (np.max(np.abs(relative[:, None] - OPTIONS[None]), axis=(2, 3)) < 1e-6).any(axis=1)
+        masks.add(sum(1 << i for i, match in enumerate(matches) if match))
+    all_bits = (1 << len(matrices)) - 1
+    by_bit = [[mask for mask in masks if mask & (1 << i)] for i in range(len(matrices))]
+    best = len(matrices)
+    visited = {}
+
+    def search(remaining, used):
+        nonlocal best
+        if not remaining:
+            best = min(best, used)
+            return
+        if used >= best - 1 or visited.get(remaining, best) <= used:
+            return
+        visited[remaining] = used
+        indices = [i for i in range(len(matrices)) if remaining & (1 << i)]
+        bit = min(indices, key=lambda i: len(by_bit[i]))
+        for mask in sorted(by_bit[bit], key=lambda m: -(m & remaining).bit_count()):
+            search(remaining & ~mask, used + 1)
+
+    search(all_bits, 0)
+    return best
+
+
+def main():
+    manifest = json.loads((ROOT / 'cl1000-cereale-manifest.json').read_text())
+    groups = collections.defaultdict(list)
+    unique = collections.defaultdict(dict)
+    with zipfile.ZipFile(ROOT / 'cl1000-cereale-parts.zip') as archive:
+        for part in manifest['parts']:
+            name = part['item_model'].split(':')[1]
+            model = json.loads(archive.read(f'assets/vehicle/models/item/{name}.json'))
+            assert len(model['elements']) == part['element_count'], name
+            group = motion_group(part['bone'])
+            groups[group].append(part)
+            for element in model['elements']:
+                rotation = element.get('rotation')
+                if rotation and rotation.get('rescale', False):
+                    raise ValueError(f'{name}: rescaled element needs separate analysis')
+                matrix = np.asarray(audit.euler(part['rotation_degrees_xyz']))
+                if rotation:
+                    matrix = matrix @ np.asarray(audit.rot(rotation['axis'], rotation['angle']))
+                key = tuple(np.round(matrix, 7).ravel())
+                unique[group][key] = unique[group].get(key, 0) + 1
+    assert sum(len(parts) for parts in groups.values()) == 22
+    assert sum(sum(counts.values()) for counts in unique.values()) == 453
+    for group, parts in groups.items():
+        matrices = [np.array(key).reshape(3, 3) for key in unique[group]]
+        minimum = minimum_bases(matrices)
+        ids = ','.join(p['item_model'][-4:] for p in parts)
+        print(f'{group}: {len(parts)} displays [{ids}], {sum(unique[group].values())} cuboids, '
+              f'{len(matrices)} orientations, numerical minimum {minimum}')
+    candidates = audit.redistribution(ROOT)
+    for name, choices in candidates.items():
+        available = sum(bool(choice) for choice in choices)
+        print(f'{name[-4:]}: {available}/{len(choices)} cuboids have existing compatible orientation targets')
+    print('Orientation only: bounds, UV, paint, pivot translations and Minecraft rendering not checked.')
+
+
+if __name__ == '__main__':
+    main()
