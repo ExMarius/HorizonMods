@@ -3,7 +3,7 @@
 Model propriu Blockbench generat reproductibil cu `python3 build_model.py`.
 Unități: 16/bloc; față spre -Z; lățime aproximativ 4,1 blocuri la roți, 21 brăzdare vizuale,
 buncăr lung cu capace, inspirat de semănătorile românești SUP; nu este replică la scară. Șasiu, bară de remorcare, dozatoare, tuburi, roți și picior
-separat. Modelul și integrarea sunt candidate experimentale, neinstalate. Brațele oblice
+separat. Modelul și integrarea sunt experimentale, instalate pe serverul de test; necesită repornire și verificare în client. Brațele oblice
 au rotații arbitrare Blockbench; exportul le reconstruiește numeric, dar poziția
 cuplei, spațiul față de UTB și jocul la viraje nu au fost verificate în Minecraft.
 
@@ -15,7 +15,7 @@ vechi, dar nu acceptă morcov/cartof; plantarea nu are verificare de mișcare,
 Noul utilaj urmărește să consume un item doar după plantarea permisă și să nu
 încarce chunk-uri; comportamentul și protecțiile trebuie validate pe server. Grâu, sfeclă,
 morcov și cartof cresc direct pe pământ arat; pepenele și dovleacul folosesc
-tulpini și necesită o decizie separată de spațiere. Nu s-a instalat nimic.
+tulpini și necesită o decizie separată de spațiere. Semănătoarea veche este păstrată deocamdată pentru compatibilitatea datelor existente.
 
 Referință vizuală: https://utilajetractor.ro/utilaje-agricole-noi/semanatoare-universala-paioase-sup-29dk-11 . Cele 21 de brăzdare sunt detalii vizuale, nu 21 de rânduri Minecraft.
 
@@ -31,10 +31,9 @@ Nu se poate garanta contact pentru orice geometrie imposibilă fizic.
 Exportul generic experimental conține 45 afișaje pentru 291 cuburi, inclusiv
 câte 16 afișaje pe roată. `test_export.py` compară numeric toate colțurile
 cuburilor și rotațiile cu geometria sursă; nu validează UV în joc, rig-ul,
-animația ori vopsirea. Resursele exportate sunt în cache, neinstalate și nu
-reprezintă un pack final.
+animația ori vopsirea. Resursele au fost adăugate în pack-ul de test; randarea în client nu a fost încă verificată.
 
-## Integrare candidată — neinstalată
+## Integrare experimentală — instalată pentru test
 
 Tipul separat `semanatoare_sup` este legat în sursa pluginului de `SeederRig`,
 inventar, cuplă și plantare; tipul vechi `seeder` rămâne separat. `SeederWorkController`
@@ -49,9 +48,23 @@ dar NU sunt teste de integrare pe un server Minecraft. Colliderul pătrat a fost
 de 1,05 blocuri; rotația este verificată în pași de cel mult 5 grade, iar
 plantarea este oprită când orientarea este blocată. Aceste sonde sunt o
 aproximare, nu coliziune exactă pe fiecare piesă: cuplarea, treptele și virajele
-necesită test real înainte de instalare. Suita completă a pluginului a raportat
+necesită verificare vizuală în client și pe serverul de test. Suita completă a pluginului a raportat
 6 eșecuri în run 46483215495; nu trebuie confundată cu testele țintite reușite.
 
 `build_candidate.py` produce numai resursele candidate cu nume proprii;
 `merge_candidate.py` verifică SHA-256 și refuză suprascrierea pack-ului existent.
 Modelul brut are 45 de afișaje, nu a fost optimizat sau comparat cu Minecraft.
+
+## Instalare de test și verificări
+
+Run-ul 46488055640 a compilat, a trecut testele dedicate, a rulat un server
+Paper temporar și a instalat JAR-ul și pack-ul asociat fără repornire. Pack-ul
+pornește de la versiunea combinei instalate și păstrează toate resursele ei.
+Testul automat a verificat inventarul, cuplarea, plantarea morcovilor, mersul,
+urcarea și coborârea unei trepte de un bloc, un viraj și salvarea legăturii
+după repornire. Nu verifică vizual ochiul barei, coliziunile tuturor situațiilor
+sau pluginurile reale de protecție. Pe serverul de test este necesară o
+repornire, urmată de verificare în client. Comenzi: `/vehicle spawn
+semanatoare_sup` și `/vehicle cupleaza_semanatoare`; utilajul plantează
+automat la mers înainte dacă are provizii și condițiile sunt îndeplinite.
+Semănătoarea veche nu a fost încă eliminată, pentru a nu rupe salvările.
