@@ -142,6 +142,8 @@ jobs:
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_nested_merges.py
       - name: Audit remaining exact pairwise candidates
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_audit.py
+      - name: Validate rebuilt CL1000 wheels
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_wheel_candidate.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
       - name: Validate user folder motion against exported bones
@@ -161,7 +163,7 @@ jobs:
           gh release download horizon-offroader-46130203080 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/cl1000
           python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
             /tmp/cl1000/HorizonOffRoader-1.21.4.zip \
-            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-parts.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-parts.zip \
             vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-manifest.json \
             /tmp/cl1000/HorizonCL1000-candidate.zip \
             --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918
@@ -208,6 +210,8 @@ jobs:
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_nested_merges.py
       - name: Audit remaining exact pairwise candidates
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_audit.py
+      - name: Validate rebuilt CL1000 wheels
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_wheel_candidate.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
       - name: Validate user folder motion against exported bones
@@ -234,7 +238,7 @@ jobs:
           gh release download horizon-offroader-46130203080 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/cl1000/base
           python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
             /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip \
-            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-parts.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-parts.zip \
             vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-manifest.json \
             /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip \
             --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918

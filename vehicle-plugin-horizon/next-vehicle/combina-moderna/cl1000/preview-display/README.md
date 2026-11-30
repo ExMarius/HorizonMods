@@ -11,3 +11,7 @@ Reconstrucția 3D folosește modelele reale și transformările rigului, dar ran
 Pagina `/bucati` afișează modelul reasamblat și permite selectarea oricăreia dintre cele 453 bucăți (UUID original), în 3D sau în listă, filtrabilă după folder. Click selectează o singură bucată în mod implicit; opțiunea „Selectează mai multe bucăți” permite selecția multiplă. Butoanele salvează pentru toate cele selectate o stare: fixă pe combină, fixă pe heder, mobilă sau nesigură. Notele și răspunsurile sunt locale în browser și raportul copiat conține numele, folderul și UUID-ul fiecărei bucăți marcate. Selectarea, izolarea și apropierea camerei nu schimbă transformările modelului sau serverul.
 
 Nu se marchează automat toate piesele dintr-un folder. Cele 17 bucăți ale volanului au fost recuperate din originalul aprobat pentru că lipseau din fișierul utilizatorului. Acesta este un selector al bucăților din modelul Blockbench, **nu o reprezentare a celor 22 ItemDisplay-uri** și nu schimbă direct rigul sau packul. Verificat în browser: încărcare 453 bucăți, filtrare 124 din față, click 3D, izolare, apropiere, notă, selecție multiplă, raport și persistență.
+
+## Candidat roți refăcute
+
+`WHEEL_CANDIDATE=1 node server.cjs` afișează copia experimentală din `../assets/experimental-new-wheels/`: anvelopele reconstruite au 16 segmente și model pixelat, jantele folosesc textura inițială, iar pozițiile și animațiile rămân cele ale rigului. Setarea implicită fără variabilă arată arhiva originală, nu candidatul. Preview-ul nu dovedește aspectul sau vopsirea în Minecraft.

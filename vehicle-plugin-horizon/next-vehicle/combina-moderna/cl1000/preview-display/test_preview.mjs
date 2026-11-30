@@ -9,7 +9,7 @@ const rootPage=await (await fetch(base+'/')).text();assert.ok(rootPage.includes(
 const userModel=await get('/user-model.bbmodel');assert.equal(userModel.elements.length,453);assert.equal(userModel.outliner.length,9);
 const manifest=await get('/manifest.json'),bones=Object.fromEntries(manifest.bones.map(x=>[x.name,x]));
 assert.equal(manifest.parts.length,22);assert.equal(manifest.parts.reduce((n,p)=>n+p.element_count,0),453);
-const textures={'vehicle:item/combina/cereale/t0':new THREE.Texture(),'vehicle:item/combina/cereale/t1':new THREE.Texture()};
+const textures=Object.fromEntries([0,1,6,7].map(i=>['vehicle:item/combina/cereale/t'+i,new THREE.Texture()]));
 let faces=0;
 for(const part of manifest.parts){
  const name=part.item_model.split(':')[1],model=await get('/models/'+name+'.json');assert.equal(model.elements.length,part.element_count);assert.ok(descriptions[part.bone],part.bone);

@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Offline tests for rebuilt CL1000 wheels; not a Minecraft visual test."""
+import io
+import json
+import math
+import unittest
+import zipfile
+from pathlib import Path
+from PIL import Image
+from build_wheel_candidate import SOURCE, TARGET, WHEELS, build
+
+
+class WheelsTest(unittest.TestCase):
+    def test_rebuild_is_reproducible(self):
+        with zipfile.ZipFile(TARGET) as archive:
+            before = {name: archive.read(name) for name in archive.namelist()}
+        build()
+        with zipfile.ZipFile(TARGET) as archive:
+            self.assertEqual(set(before), set(archive.namelist()))
+            for name, data in before.items():
+                if name.endswith('/t6.png') or name.endswith('/t7.png'):
+                    a = Image.open(io.BytesIO(data)).convert('RGBA')
+                    b = Image.open(io.BytesIO(archive.read(name))).convert('RGBA')
+                    self.assertEqual(a.size, b.size)
+                    self.assertEqual(a.tobytes(), b.tobytes())
+                else:
+                    self.assertEqual(data, archive.read(name), name)
+
+    def test_only_four_wheels_and_new_textures_change(self):
+        with zipfile.ZipFile(SOURCE) as old, zipfile.ZipFile(TARGET) as new:
+            changed = {f'assets/vehicle/models/item/combina_cereale_{n}{suffix}.json'
+                       for n in WHEELS for suffix in ('', '_paint_base', '_paint_overlay')}
+            for name in old.namelist():
+                if name not in changed:
+                    self.assertEqual(old.read(name), new.read(name), name)
+            self.assertEqual(set(new.namelist()) - set(old.namelist()), {
+                f'assets/vehicle/textures/item/combina/cereale/t{i}.png' for i in (6, 7)})
+            for i in (6, 7):
+                im = Image.open(io.BytesIO(new.read(f'assets/vehicle/textures/item/combina/cereale/t{i}.png'))).convert('RGBA')
+                self.assertTrue(all(a == 255 and max(r, g, b) < 80 for r, g, b, a in im.getdata()))
+            for n in WHEELS:
+                prefix = f'assets/vehicle/models/item/combina_cereale_{n}'
+                source = json.loads(old.read(prefix + '.json'))
+                model = json.loads(new.read(prefix + '.json'))
+                base = json.loads(new.read(prefix + '_paint_base.json'))
+                overlay = json.loads(new.read(prefix + '_paint_overlay.json'))
+                self.assertEqual(model['display'], source['display'])
+                self.assertEqual(len(model['elements']), 17)
+                self.assertEqual(len(base['elements']), 17)
+                self.assertEqual(len(overlay['elements']), 1)
+                self.assertEqual(model['elements'][1:], base['elements'][1:])
+                self.assertEqual(model['elements'][0]['from'], overlay['elements'][0]['from'])
+                self.assertEqual(model['elements'][0]['to'], overlay['elements'][0]['to'])
+                original = source['elements'][1]
+                radius = 8 - original['from'][2]
+                width = original['to'][0] - original['from'][0]
+                for segment in model['elements'][1:]:
+                    self.assertAlmostEqual(width, segment['to'][0] - segment['from'][0])
+                    self.assertEqual(5, len(segment['faces']))
+                    self.assertFalse(any('tintindex' in face for face in segment['faces'].values()))
+                    self.assertTrue(all(-16 <= v <= 32 for v in segment['from'] + segment['to']))
+                    if 'rotation' in segment:
+                        self.assertIn(segment['rotation']['angle'], (-45, -22.5, 22.5, 45))
+                # Sample a circle inside the radial sidewall: no gaps between
+                # the 16 tiles, including at native rotation boundaries.
+                for i in range(1440):
+                    angle = 2 * math.pi * i / 1440
+                    y, z = .82 * radius * math.cos(angle), .82 * radius * math.sin(angle)
+                    covered = False
+                    for segment in model['elements'][1:]:
+                        turn = math.radians(segment.get('rotation', {}).get('angle', 0))
+                        yy = math.cos(turn) * y + math.sin(turn) * z + 8
+                        zz = -math.sin(turn) * y + math.cos(turn) * z + 8
+                        if segment['from'][1] - 1e-8 <= yy <= segment['to'][1] + 1e-8 and segment['from'][2] - 1e-8 <= zz <= segment['to'][2] + 1e-8:
+                            covered = True
+                            break
+                    self.assertTrue(covered, (n, i))
+
+
+if __name__ == '__main__':
+    unittest.main()
