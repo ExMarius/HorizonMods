@@ -53,8 +53,8 @@ def main(jar):
                     print('Relevant server lines:',*[line for line in lines if any(x in line.lower() for x in ('utb','vehicle','horizonbot','garaj','watchdog'))][:30],sep='\n',flush=True)
                     raise RuntimeError('vehicle missing from both active and garage persisted data')
                 trailer_data=(root/'plugins/MrCrayfishVehiclePlugin/trailers.yml').read_text()
-                if 'semanatoare_sup' not in trailer_data:
-                    raise RuntimeError('seeder not persisted in trailer data')
+                if 'semanatoare_sup' not in trailer_data or 'puller-type: VEHICLE' not in trailer_data or 'puller-id:' not in trailer_data:
+                    raise RuntimeError('seeder or its tractor link not persisted in trailer data')
                 print('Seeder and tractor saved; restarting disposable server.',flush=True)
                 if 'Could not pass event' in text or 'Exception in server tick loop' in text: raise RuntimeError('server reported event or tick failure')
                 print('Vehicle save verified; restarting disposable server.',flush=True)
@@ -65,12 +65,15 @@ def main(jar):
                     time.sleep(2); out.flush(); newlog=log.read_text(errors='replace')[start_at:]
                     if proc.poll() is not None: raise RuntimeError('server exited during restart')
                     if ('Done (' in newlog and 'Loaded 1 trailer(s).' in newlog
-                            and ('Loaded 1 vehicle(s);' in newlog or '1 stored in garages.' in newlog)): break
+                            and ('Loaded 1 vehicle(s);' in newlog or '1 stored in garages.' in newlog or '1 deferred,' in newlog)): break
                 else: raise RuntimeError('persisted vehicle did not load after restart')
                 proc.stdin.write('stop\n'); proc.stdin.flush(); proc.wait(timeout=90)
                 out.flush(); newlog=log.read_text(errors='replace')[start_at:]
                 if 'Could not pass event' in newlog or 'Exception in server tick loop' in newlog: raise RuntimeError('server reported error after reload')
-                print('Saved vehicle loaded after clean restart.')
+                after=(root/'plugins/MrCrayfishVehiclePlugin/trailers.yml').read_text()
+                if 'puller-type: VEHICLE' not in after or 'puller-id:' not in after:
+                    raise RuntimeError('seeder lost its tractor link across restart')
+                print('Seeder and tractor link persisted after clean restart (tractor may be deferred).')
             except Exception:
                 out.flush(); print('-----server log tail-----\n'+log.read_text(errors='replace')[-10000:],file=sys.stderr)
                 raise
