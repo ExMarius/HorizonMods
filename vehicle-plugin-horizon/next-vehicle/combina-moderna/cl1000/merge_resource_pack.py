@@ -87,7 +87,8 @@ def main():
         paint_def = json.loads(additions[paint_item]).get('model', {})
         if paint_def.get('type') != 'minecraft:composite': raise ValueError('Invalid paint composite: '+item)
         layers = paint_def.get('models', [])
-        valid_base = {'type':'minecraft:model', 'model':f'vehicle:item/{item}_paint_base'}
+        valid_base = {'type':'minecraft:model', 'model':f'vehicle:item/{item}_paint_base',
+                      'tints':[{'type':'minecraft:dye', 'default':16777215}]}
         valid_overlay = {'type':'minecraft:model', 'model':f'vehicle:item/{item}_paint_overlay',
                          'tints':[{'type':'minecraft:dye', 'default':16777215}]}
         if layers not in ([valid_base], [valid_base, valid_overlay]): raise ValueError('Invalid paint layers: '+item)
