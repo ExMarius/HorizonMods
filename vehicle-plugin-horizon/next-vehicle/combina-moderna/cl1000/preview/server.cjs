@@ -1,6 +1,6 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=__dirname,workspace=path.resolve(root,'../../../../..'),viewer=path.resolve(root,'../../../vizualizator-glb');
-const files={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/vehicle-assets.js':'vehicle-assets.js','/style.css':'style.css'};
+const files={'/':'index.html','/index.html':'index.html','/app.js':'app.js','/vehicle-assets.js':'vehicle-assets.js','/variants.js':'variants.js','/style.css':'style.css'};
 http.createServer((req,res)=>{if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end();const u=new URL(req.url,'http://preview').pathname;let file;
  if(u==='/descarca-combina.zip')file=path.join(workspace,'downloads/CL1000-Blockbench-original.zip');
  else if(u==='/model.bbmodel')file=path.join(workspace,'downloads/glb-imports/cb7869cfffcd6e70/model.bbmodel');

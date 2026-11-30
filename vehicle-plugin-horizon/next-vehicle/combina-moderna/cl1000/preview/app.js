@@ -3,6 +3,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {loadBlockbench} from '/bbmodel.js';
 import {createServerVehiclePreview} from './vehicle-assets.js';
+import {createDesignVariants} from './variants.js';
 const $=s=>document.querySelector(s),host=$('#scene'),renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;host.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#e5eddf');scene.fog=new THREE.Fog('#e5eddf',45,105);const camera=new THREE.PerspectiveCamera(38,1,.05,180),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=5;controls.maxDistance=35;controls.maxPolarAngle=Math.PI*.49;
 scene.add(new THREE.HemisphereLight(0xf8fff0,0x83957b,2.2));const sun=new THREE.DirectionalLight(0xffffff,2.4);sun.position.set(-9,15,-8);scene.add(sun);
@@ -18,11 +19,12 @@ try{const saved=JSON.parse(localStorage.getItem(rodStorage)||'{}');for(const k o
 for(const k of rodKeys)$('#rod-'+k).oninput=()=>applyRods();$('#rod-reset').onclick=()=>{for(const k of rodKeys)$('#rod-'+k).value=k==='rx'?13:0;applyRods()};$('#rod-copy').onclick=async()=>{const result=$('#rod-result');result.select();try{await navigator.clipboard.writeText(result.value);notice('Reglajul a fost copiat. Trimite-mi valorile ca să le aplic.')}catch{notice('Selectează și copiază textul din caseta de reglaj.') }};applyRods(false);
 // Editor changes are local to this preview. UUIDs identify the original
 // Blockbench element; no changes are applied to the game or source asset.
-let selectionMode=true,selectableModel=null,clickStart=null,activeId=null,wasDragging=false;
+let selectionMode=false,selectableModel=null,clickStart=null,activeId=null,wasDragging=false;
+let designVariants=null;
 const selected=new Map(),markers=new Map(),pieces=new Map(),baseline=new Map();
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),moveHandle=new THREE.Object3D(),lastHandlePosition=new THREE.Vector3();scene.add(moveHandle);
 const gizmo=new TransformControls(camera,renderer.domElement);gizmo.setMode('translate');gizmo.setSpace('world');gizmo.setSize(.8);scene.add(gizmo.getHelper());
-controls.mouseButtons.LEFT=null;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;
+controls.mouseButtons.LEFT=THREE.MOUSE.ROTATE;controls.mouseButtons.RIGHT=THREE.MOUSE.ROTATE;
 gizmo.addEventListener('dragging-changed',e=>{controls.enabled=!e.value;if(e.value)wasDragging=true});
 const selectionKey='cl1000-piece-plan-v1', movesKey='cl1000-preview-moves-v1';
 let groups=[],savedMoves={};
@@ -105,7 +107,8 @@ async function load(){try{const response=await fetch('/model.bbmodel');if(!respo
  for(const [side,x,names] of [[-1,-8.5,['BODY_176','BODY_178','BODY_180']],[1,9.5,['BODY_177','BODY_179','BODY_181']]]){const group=new THREE.Group();group.name=side<0?'piston_stanga':'piston_dreapta';group.position.set(x,8.25,-8.36);model.add(group);model.updateMatrixWorld(true);let count=0;for(const name of names){const obj=model.getObjectByName(name);if(obj){group.attach(obj);count++}}if(count!==3)throw Error('Nu au fost găsite toate piesele pistonului '+group.name);rodPivots.push({group,side,base:group.position.clone()})}applyRods(false);
  const pipe=model.getObjectByName('pipe_301');if(pipe){const pBounds=new THREE.Box3().setFromObject(pipe);pipePivot=new THREE.Group();pipePivot.position.set(-21.92,76.8,28.8);model.add(pipePivot);model.updateMatrixWorld(true);pipePivot.attach(pipe);spoutLocal=pipePivot.worldToLocal(new THREE.Vector3((pBounds.min.x+pBounds.max.x)/2,pBounds.min.y,pBounds.max.z))}
  wheels=['wheel1_20','wheel2_38','wheel3_75','wheel4_93'].map(n=>model.getObjectByName(n)).filter(Boolean);
- const scale=4.8/(initial.max.x-initial.min.x);model.scale.setScalar(scale);model.position.set(-(initial.min.x+initial.max.x)*.5*scale,-initial.min.y*scale,0);machine.add(model);selectableModel=model;indexPieces(model);machine.updateMatrixWorld(true);loaded=true;$('#loading').hidden=true;view('iso');notice(imported.missing.length?'Unele texturi nu sunt încorporate și apar în culoare de înlocuire.':'Modelul tău este încărcat. Hederul și tubul au pivoți demonstrați aproximativ.');if(!reel||!pipePivot||wheels.length!==4)notice('Unele grupuri nu au fost identificate; animația este parțială.');updateUI();
+ designVariants=createDesignVariants(THREE,model,headerPivot);$('#design-variant').onchange=e=>{try{$('#design-description').textContent=designVariants.select(e.target.value);notice('Propunerea 3D a fost schimbată.')}catch(err){console.error(err);notice('Nu s-a putut încărca propunerea: '+err.message)}};$('#design-description').textContent=designVariants.select($('#design-variant').value);
+ const scale=4.8/(initial.max.x-initial.min.x);model.scale.setScalar(scale);model.position.set(-(initial.min.x+initial.max.x)*.5*scale,-initial.min.y*scale,0);machine.add(model);selectableModel=model;indexPieces(model);machine.updateMatrixWorld(true);loaded=true;$('#loading').hidden=true;view('iso');notice(imported.missing.length?'Unele texturi nu sunt încorporate și apar în culoare de înlocuire.':'Alege una dintre cele trei propuneri 3D din panoul din stânga.');if(!reel||!pipePivot||wheels.length!==4)notice('Unele grupuri nu au fost identificate; animația este parțială.');updateUI();
  }catch(err){console.error(err);$('#loading').textContent='Modelul nu a putut fi încărcat: '+err.message;notice('Nu s-a schimbat fișierul original.')}}
 load();let last=performance.now(),tickUI=0;function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;if(loaded){const canThresh=thresh&&Number(h.value)>-6;const target=canThresh?1.25:0;reelSpeed+=Math.max(-dt*1.8,Math.min(dt*1.8,target-reelSpeed));if(reel)reel.rotation.x-=reelSpeed*dt;
  const delta=drive*Number(speedInput.value)/3.6*dt,oldZ=machine.position.z;if(delta){machine.position.z-=delta;controls.target.z-=delta;camera.position.z-=delta;if(trailer&&convoy){trailer.position.z-=delta;for(const wheel of trailer.userData.wheels)wheel.rotation.x-=delta/.43}for(let i=0;i<wheels.length;i++)wheels[i].rotation.x-=delta/(i<2?.78:.53)}
