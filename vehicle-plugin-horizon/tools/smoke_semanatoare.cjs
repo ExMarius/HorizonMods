@@ -26,6 +26,7 @@ async function run(){
  check(tractor.position.distanceTo(start)>.3,'tractor did not move');check(seeder.position.distanceTo(seederStart)>.15,'seeder did not follow');check(planted>0,'no carrots planted')
  // Construct a broad one-block step ahead of the stopped tractor.
  const x=Math.floor(tractor.position.x), y=Math.floor(tractor.position.y+.25), z=Math.floor(tractor.position.z)+6
+ bot.chat(`/fill ${x-4} ${y-1} ${z-12} ${x+4} ${y-1} ${z+35} minecraft:dirt`);await wait(1200)
  bot.chat(`/fill ${x-4} ${y} ${z} ${x+4} ${y} ${z+35} minecraft:stone`);await wait(1500)
  const initialY=seeder.position.y;let maxY=initialY,maxGap=0
  const ascent=setInterval(()=>{bot._client.write('player_input',{inputs:{forward:true}});maxY=Math.max(maxY,seeder.position.y);maxGap=Math.max(maxGap,seeder.position.distanceTo(tractor.position))},50)
