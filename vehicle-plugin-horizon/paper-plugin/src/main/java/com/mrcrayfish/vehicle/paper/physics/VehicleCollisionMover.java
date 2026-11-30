@@ -60,6 +60,12 @@ public final class VehicleCollisionMover {
                 requested,onGround,stepHeight,box -> collides(world,box,true));
     }
 
+    public static boolean canRotateTransverse(World world,Location origin,float desiredYaw,
+                                              double width,double depth,double height) {
+        return TransverseCollisionMover.canRotate(origin.getX(),origin.getY(),origin.getZ(),origin.getYaw(),desiredYaw,
+                width,depth,height,box -> collides(world,box,true));
+    }
+
     private static Candidate moveWithoutStep(World world, BoundingBox start, Vector requested,
                                              boolean ignoreStations) {
         BoundingBox box = start.clone();

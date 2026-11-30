@@ -36,6 +36,20 @@ final class TransverseCollisionMover {
         }
         return boxes;
     }
+    /** Conservative sweep across heading changes; a clear final orientation is
+     * insufficient when the long ends cross an obstacle during the turn. */
+    static boolean canRotate(double x,double y,double z,float from,float to,double width,double depth,double height,
+                             Predicate<BoundingBox> collides) {
+        if (!Float.isFinite(from)||!Float.isFinite(to)||collides==null) return false;
+        double delta=((to-from)%360+540)%360-180;
+        if (Math.abs(delta)<1e-5) return true;
+        int steps=(int)Math.ceil(Math.abs(delta)/5.0);
+        for(int i=1;i<=steps;i++) {
+            float heading=(float)(from+delta*i/steps);
+            for(BoundingBox box:boxes(x,y,z,heading,width,depth,height)) if(collides.test(box))return false;
+        }
+        return true;
+    }
     static VehicleCollisionMover.Result move(List<BoundingBox> start,Vector requested,boolean wasOnGround,
                                              double stepHeight,Predicate<BoundingBox> collides) {
         if(start==null||start.isEmpty()||collides==null||requested==null||!Double.isFinite(stepHeight)

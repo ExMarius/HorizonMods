@@ -105,7 +105,8 @@ public final class PaperTrailer {
                     move(new Vector(0, verticalVelocity - .08D, 0));
                 } else {
                     move(new Vector(geometry.x()-location.getX(), verticalVelocity-.08D, geometry.z()-location.getZ()));
-                    location.setYaw(geometry.yaw());
+                    if (VehicleCollisionMover.canRotateTransverse(location.getWorld(),location,geometry.yaw(),
+                            spec.entityWidth(),1.05D,spec.entityHeight())) location.setYaw(geometry.yaw());
                 }
             } else if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
                 var geometry = DiscHarrowKinematics.solve(location.getX(), location.getZ(), location.getYaw(),
@@ -212,7 +213,8 @@ public final class PaperTrailer {
             if (target != null && pullerType == PullerType.VEHICLE) {
                 var pose=SeederHitchKinematics.solve(location.getX(),location.getZ(),location.getYaw(),
                         location.getY(),target.hitch().getX(),target.hitch().getY(),target.hitch().getZ());
-                if (pose != null && Math.hypot(pose.x()-location.getX(),pose.z()-location.getZ()) <= .125D) {
+                if (pose != null && Math.hypot(pose.x()-location.getX(),pose.z()-location.getZ()) <= .125D
+                        && Math.abs(Math.IEEEremainder(pose.yaw()-location.getYaw(),360.0D)) <= 1.0D) {
                     seederVisual=location.clone(); seederVisual.setX(pose.x()); seederVisual.setZ(pose.z()); seederVisual.setYaw(pose.yaw());
                     pitch=pose.pitch(); aligned=true;
                 }

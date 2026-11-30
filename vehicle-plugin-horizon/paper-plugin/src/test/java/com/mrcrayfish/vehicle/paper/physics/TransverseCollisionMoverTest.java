@@ -49,6 +49,14 @@ class TransverseCollisionMoverTest {
             assertTrue(boxes.stream().allMatch(b->b.getWidthX()<1.2 && b.getWidthZ()<1.2));
         }
     }
+    @Test void rotationSweepCannotSkipObstacleBetweenTwoClearEndpoints() {
+        var obstacle=new BoundingBox(1.25,0,1.25,1.50,1.5,1.50);
+        var collide=terrain(obstacle);
+        assertTrue(TransverseCollisionMover.boxes(0,0,0,0,4.1,1.05,1.6).stream().noneMatch(collide));
+        assertTrue(TransverseCollisionMover.boxes(0,0,0,90,4.1,1.05,1.6).stream().noneMatch(collide));
+        assertFalse(TransverseCollisionMover.canRotate(0,0,0,0,90,4.1,1.05,1.6,collide));
+        assertTrue(TransverseCollisionMover.canRotate(0,0,0,179,-179,4.1,1.05,1.6,terrain()));
+    }
     @Test void rejectInvalidDimensionsAndMovement() {
         assertThrows(IllegalArgumentException.class,()->TransverseCollisionMover.boxes(0,0,0,Float.NaN,4,1,1));
         var boxes=TransverseCollisionMover.boxes(0,0,0,0,4,1,1);
