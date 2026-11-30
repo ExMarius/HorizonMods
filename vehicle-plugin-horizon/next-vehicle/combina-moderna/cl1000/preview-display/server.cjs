@@ -8,7 +8,7 @@ http.createServer((req,res)=>{
  const u=new URL(req.url,'http://preview').pathname;let file,entry;
  if(files[u])file=path.isAbsolute(files[u])?files[u]:path.join(root,files[u]);
  else if(/^\/models\/combina_cereale_\d{4}\.json$/.test(u))entry='assets/vehicle/models/item/'+u.split('/').pop();
- else if(/^\/textures\/t[0167]\.png$/.test(u))entry='assets/vehicle/textures/item/combina/cereale/'+u.split('/').pop();
+ else if(/^\/textures\/t[016789]\.png$/.test(u))entry='assets/vehicle/textures/item/combina/cereale/'+u.split('/').pop();
  else if(/^\/three\/(build|examples\/jsm)\/[\w./-]+\.js$/.test(u)&&!u.includes('..'))file=path.join(viewer,'node_modules/three',u.slice(7));
  else return res.writeHead(404).end('Fișier indisponibil');
  function finish(err,data){if(err)return res.writeHead(404).end('Fișier indisponibil');res.writeHead(200,{'Content-Type':mime[path.extname(u)]||(u==='/'?mime['.html']:'application/octet-stream'),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}).end(req.method==='HEAD'?undefined:data)}

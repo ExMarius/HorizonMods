@@ -14,4 +14,4 @@ Nu se marchează automat toate piesele dintr-un folder. Cele 17 bucăți ale vol
 
 ## Candidat roți refăcute
 
-`WHEEL_CANDIDATE=1 node server.cjs` afișează copia experimentală din `../assets/experimental-new-wheels/`: anvelopele reconstruite au 16 segmente, un miez întunecat care acoperă spațiul dinspre jantă și model pixelat; jantele folosesc textura inițială, iar pozițiile și animațiile rămân cele ale rigului. Sunt 22 afișaje și 457 cuburi (câte unul suplimentar per roată). Setarea implicită fără variabilă arată arhiva originală, nu candidatul. Preview-ul nu dovedește aspectul sau vopsirea în Minecraft.
+`WHEEL_CANDIDATE=1 node server.cjs` afișează copia experimentală din `../assets/experimental-new-wheels/`: anvelopele reconstruite au 16 segmente, un miez întunecat care acoperă spațiul dinspre jantă și model pixelat; jantele folosesc textura inițială, iar pozițiile și animațiile rămân cele ale rigului. Sunt 22 afișaje și 461 cuburi (câte două suplimentare per roată, pentru fața laterală și jantă). Setarea implicită fără variabilă arată arhiva originală, nu candidatul. Preview-ul nu dovedește aspectul sau vopsirea în Minecraft.

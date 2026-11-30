@@ -71,6 +71,17 @@ def build():
     tread, side = textures()
     files['assets/vehicle/textures/item/combina/cereale/t6.png'] = tread
     files['assets/vehicle/textures/item/combina/cereale/t7.png'] = side
+    # The original hub texture has a gray square around the circular rim.
+    # Cut away only that square, allowing a true dark sidewall directly behind.
+    atlas = Image.open(io.BytesIO(files['assets/vehicle/textures/item/combina/cereale/t1.png'])).convert('RGBA')
+    for index, bounds in ((8, (240, 871, 265, 896)), (9, (74, 630, 91, 647))):
+        rim = atlas.crop(bounds).resize((64, 64), Image.Resampling.NEAREST)
+        pixels = rim.load()
+        for y in range(64):
+            for x in range(64):
+                if (x - 31.5) ** 2 + (y - 31.5) ** 2 > 30.5 ** 2:
+                    pixels[x, y] = (0, 0, 0, 0)
+        files[f'assets/vehicle/textures/item/combina/cereale/t{index}.png'] = png(rim)
     for number in WHEELS:
         prefix = 'assets/vehicle/models/item/combina_cereale_' + number
         old = json.loads(files[prefix + '.json'])
@@ -87,25 +98,31 @@ def build():
         overlay['elements'] = [e for e in overlay['elements'] if e['from'] == hub['from'] and e['to'] == hub['to']]
         if len(overlay['elements']) != 1:
             raise ValueError(f'{number}: cannot identify painted hub')
-        # A dark web closes the inside of the tire on both sides. Keep it
-        # behind the original hub face: the hub texture has an opaque square
-        # border which must remain masked by the surrounding tire.
+        # Place the dark sidewalls almost flush with both outside tire edges.
+        # A transparent circular rim face sits slightly ahead of that surface.
         fill_radius = .67 * radius
-        inset = min(.015, half_width * .05)
+        inset = min(.006, half_width * .02)
         outer_corner = 'from' if number in ('0074', '0084') else 'to'
-        web_half_width = min(half_width - inset, abs(hub[outer_corner][0] - 8) - inset)
         side_face = {'texture': '#side', 'uv': [0, 0, 16, 16]}
-        web = {'from': [8 - web_half_width, 8 - fill_radius, 8 - fill_radius],
-               'to': [8 + web_half_width, 8 + fill_radius, 8 + fill_radius],
+        web = {'from': [8 - half_width + inset, 8 - fill_radius, 8 - fill_radius],
+               'to': [8 + half_width - inset, 8 + fill_radius, 8 + fill_radius],
                'faces': {'east': copy.deepcopy(side_face), 'west': copy.deepcopy(side_face)}}
+        outer_sign = -1 if outer_corner == 'from' else 1
+        rim_x = 8 + outer_sign * (half_width + inset)
+        rim_radius = .60 * radius
+        rim_face = 'west' if outer_sign < 0 else 'east'
+        rim = {'from': [rim_x, 8 - rim_radius, 8 - rim_radius],
+               'to': [rim_x, 8 + rim_radius, 8 + rim_radius],
+               'faces': {rim_face: {'texture': '#rim', 'uv': [0, 0, 16, 16]}}}
         for hub_element in (hub, base['elements'][0], overlay['elements'][0]):
             for corner in ('from', 'to'):
                 for axis in (1, 2):
                     hub_element[corner][axis] = 8 + (hub_element[corner][axis] - 8) * 1.12
         for model, hub_element in ((old, hub), (base, base['elements'][0])):
-            model['elements'] = [hub_element, copy.deepcopy(web)] + copy.deepcopy(sectors)
+            model['elements'] = [hub_element, copy.deepcopy(web), copy.deepcopy(rim)] + copy.deepcopy(sectors)
             model['textures']['tread'] = 'vehicle:item/combina/cereale/t6'
             model['textures']['side'] = 'vehicle:item/combina/cereale/t7'
+            model['textures']['rim'] = 'vehicle:item/combina/cereale/t8' if number in ('0074', '0079') else 'vehicle:item/combina/cereale/t9'
         for suffix, model in (('', old), ('_paint_base', base), ('_paint_overlay', overlay)):
             files[prefix + suffix + '.json'] = json.dumps(model, separators=(',', ':')).encode()
     TARGET.parent.mkdir(parents=True, exist_ok=True)
@@ -117,9 +134,9 @@ def build():
     manifest = json.loads((ASSETS / 'cl1000-cereale-manifest.json').read_text())
     for part in manifest['parts']:
         if part['item_model'][-4:] in WHEELS:
-            part['element_count'] = 18
+            part['element_count'] = 19
     MANIFEST.write_text(json.dumps(manifest, separators=(',', ':')) + '\n')
-    print(f'Generated {TARGET}; 4 wheels, one display and 18 elements each')
+    print(f'Generated {TARGET}; 4 wheels, one display and 19 elements each')
 
 
 if __name__ == '__main__':
