@@ -1,0 +1,38 @@
+name: Seeder disposable Paper smoke (no installation)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'vehicle-plugin-horizon/tools/smoke_semanatoare.*'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/Seeder*.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/PaperTrailer.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/TrailerManager.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/command/VehicleCommand.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/physics/**'
+      - '.github/workflows/semanatoare-server.yml'
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build plugin without unrelated failing tests
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin jar
+      - name: Run disposable server test
+        run: |
+          npm install --prefix /tmp/horizon-test mineflayer@4.39.0
+          export NODE_PATH=/tmp/horizon-test/node_modules
+          set -o pipefail
+          python3 vehicle-plugin-horizon/tools/smoke_semanatoare.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar 2>&1 | tee /tmp/seeder-smoke.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/seeder-smoke.log').read_text().splitlines()[-25:]).replace('%','%25')[:10000])"
+            exit 1
+          }

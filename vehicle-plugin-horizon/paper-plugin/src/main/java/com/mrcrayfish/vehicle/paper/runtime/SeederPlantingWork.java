@@ -17,7 +17,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-/** A single experimental planting transaction. Not wired to a trailer yet.
+/** A single experimental planting transaction.
  * The caller must ensure the tractor is coupled, working, grounded and moving
  * forward, and sample a bounded path. Existing protection plugins still need
  * integration tests: no synthetic event universally guarantees compatibility. */

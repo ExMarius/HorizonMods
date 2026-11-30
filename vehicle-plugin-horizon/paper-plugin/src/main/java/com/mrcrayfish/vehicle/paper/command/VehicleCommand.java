@@ -56,6 +56,7 @@ public final class VehicleCommand implements CommandExecutor, TabCompleter {
             case "combina" -> combine(sender, args);
             case "cupleaza_remorca" -> { if (sender instanceof Player player) vehicles.trailers().coupleFarmTrailer(player); else sender.sendMessage("Doar din joc."); }
             case "cupleaza" -> { if (sender instanceof Player player) vehicles.trailers().couplePlough(player); else sender.sendMessage("Doar din joc."); }
+            case "cupleaza_semanatoare" -> { if (sender instanceof Player player) vehicles.trailers().coupleSeeder(player); else sender.sendMessage("Doar din joc."); }
             case "cupleaza_disc" -> { if (sender instanceof Player player) vehicles.trailers().coupleHarrow(player); else sender.sendMessage("Doar din joc."); }
             case "disc" -> { if (sender instanceof Player player) vehicles.trailers().toggleHarrow(player); else sender.sendMessage("Doar din joc."); }
             case "plug" -> { if (sender instanceof Player player) vehicles.trailers().togglePlough(player); else sender.sendMessage("Doar din joc."); }
@@ -605,6 +606,7 @@ public final class VehicleCommand implements CommandExecutor, TabCompleter {
     private void help(CommandSender sender, String label) {
         sender.sendRichMessage("<gold>Vehicle Plugin</gold> <gray>vehicule pentru clienți vanilla</gray>");
         sender.sendRichMessage("<yellow>/" + label + " spawn <tip></yellow> <gray>- creează un vehicul sau una dintre cele 5 remorci</gray>");
+        sender.sendRichMessage("<yellow>/" + label + " cupleaza_semanatoare</yellow> <gray>- cuplează semănătoarea SUP la UTB</gray>");
         sender.sendRichMessage("<yellow>/" + label + " cupleaza_remorca</yellow> <gray>- cuplează remorca agricolă la tractorul apropiat</gray>");
         sender.sendRichMessage("<yellow>/" + label + " cupleaza</yellow> <gray>- cuplează plugul liber la UTB-ul apropiat</gray>");
         sender.sendRichMessage("<yellow>/" + label + " plug</yellow> <gray>- pornește/oprește aratul cu plugul UTB (prototip)</gray>");
@@ -823,7 +825,7 @@ public final class VehicleCommand implements CommandExecutor, TabCompleter {
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                                  @NotNull String alias, @NotNull String[] args) {
         if (args.length == 1) {
-            return filter(List.of("spawn", "combina", "cupleaza_remorca", "cupleaza_disc", "disc", "cupleaza", "plug", "sirena", "remove", "refuel", "gaspump", "jerrycan", "trust", "untrust", "trusted", "magazin", "podium", "list", "save", "pack", "creative", "paint", "vopsea", "vopseste", "garaj", "perf", "consum", "stats", "give", "propsdebug", "seattest"), args[0]);
+            return filter(List.of("spawn", "combina", "cupleaza_remorca", "cupleaza_disc", "cupleaza_semanatoare", "disc", "cupleaza", "plug", "sirena", "remove", "refuel", "gaspump", "jerrycan", "trust", "untrust", "trusted", "magazin", "podium", "list", "save", "pack", "creative", "paint", "vopsea", "vopseste", "garaj", "perf", "consum", "stats", "give", "propsdebug", "seattest"), args[0]);
         }
         if (args.length == 2 && (args[0].equalsIgnoreCase("trust") || args[0].equalsIgnoreCase("untrust"))) {
             return filter(onTabPlayers(), args[1]);

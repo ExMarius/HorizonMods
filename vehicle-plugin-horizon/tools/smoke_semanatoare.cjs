@@ -1,0 +1,28 @@
+// Protocol test only; visual fidelity and third-party protection remain unverified.
+const mineflayer=require('mineflayer')
+const bot=mineflayer.createBot({host:'127.0.0.1',port:25568,username:'HorizonBot',version:'1.21.4',auth:'offline'})
+const wait=ms=>new Promise(r=>setTimeout(r,ms));let done=false,messages=[], planted=0
+const timer=setTimeout(()=>fail('timeout: '+messages.slice(-15).join(' | ')),110000)
+function fail(s){if(done)return;done=true;clearTimeout(timer);console.error('FAIL: '+s);bot.quit();process.exitCode=1}
+function check(ok,msg){if(!ok)throw Error(msg+'; messages='+messages.slice(-15).join(' | '))}
+bot.on('error',e=>fail(e.message));bot.on('kicked',r=>fail('kicked '+r));bot.on('end',()=>{if(!done)fail('disconnected')});bot.on('messagestr',s=>messages.push(s))
+bot.on('blockUpdate',(a,b)=>{if(a&&b&&a.name==='air'&&b.name==='carrots')planted++})
+async function run(){
+ await wait(2000);bot.chat('/fill ~-15 ~-1 ~-15 ~15 ~-1 ~15 farmland');await wait(1200)
+ bot.chat('/fill ~-15 ~ ~-15 ~15 ~5 ~15 air');await wait(1200)
+ bot.chat('/tp @s ~ ~ ~ 0 0');await wait(1000);bot.chat('/vehicle spawn utb_650');await wait(2500)
+ const tractor=Object.values(bot.entities).find(e=>e.name==='interaction');check(tractor,'no tractor')
+ bot.chat('/tp @s ~ ~ ~-3');await wait(1000);bot.chat('/vehicle spawn semanatoare_sup');await wait(2500)
+ const seeder=Object.values(bot.entities).find(e=>e.name==='interaction'&&e.id!==tractor.id);check(seeder,'no seeder')
+ bot.chat('/give @s minecraft:carrot 64');await wait(800)
+ const opened=new Promise(r=>bot.once('windowOpen',r));bot.activateEntity(seeder);const window=await opened;await wait(500)
+ const slot=window.slots.findIndex((x,i)=>i>=window.inventoryStart && x && x.name==='carrot');check(slot>=0,'missing carrots')
+ await bot.clickWindow(slot,0,0);await bot.clickWindow(0,0,0);await wait(500);check(window.slots[0]?.name==='carrot','failed to load carrots');bot.closeWindow(window)
+ bot.chat('/vehicle cupleaza_semanatoare');await wait(1500);check(messages.some(s=>s.includes('Semănătoare cuplată')),'not coupled')
+ bot.chat('/tp @s ~ ~ ~3');await wait(800);bot.activateEntity(tractor);await wait(2000);check(bot.vehicle,'not mounted');check(planted===0,'planted while stationary')
+ const start=tractor.position.clone(),seederStart=seeder.position.clone();const drive=setInterval(()=>bot._client.write('player_input',{inputs:{forward:true}}),50)
+ await wait(6000);clearInterval(drive);bot._client.write('player_input',{inputs:{}});await wait(1200)
+ check(tractor.position.distanceTo(start)>.3,'tractor did not move');check(seeder.position.distanceTo(seederStart)>.15,'seeder did not follow');check(planted>0,'no carrots planted')
+ bot.chat('/vehicle save');await wait(1000);done=true;clearTimeout(timer);console.log('Seeder inventory, coupling, towing and carrot planting exercised; rendering and protections not tested.');bot.quit()
+}
+bot.once('spawn',()=>run().catch(e=>fail(e.stack||e.message)))

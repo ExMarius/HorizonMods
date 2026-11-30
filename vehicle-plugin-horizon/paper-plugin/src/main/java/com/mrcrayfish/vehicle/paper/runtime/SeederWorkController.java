@@ -7,9 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
-/** Bounded, permission-aware seeding pass. Experimental and not registered in
- * PaperTrailer: the rig must first supply an explicitly verified aligned hitch
- * after collision resolution. No item is removed unless the cell is planted. */
+/** Bounded, permission-aware seeding pass. PaperTrailer supplies an aligned hitch after collision resolution. No item is removed unless the cell is planted. */
 final class SeederWorkController {
     private static final int MAX_PLANTS_PER_TICK=20;
     private SeederWorkController() {}

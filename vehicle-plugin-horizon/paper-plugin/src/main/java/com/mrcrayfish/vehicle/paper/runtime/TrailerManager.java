@@ -588,6 +588,27 @@ public final class TrailerManager {
         player.sendMessage("Grapă cuplată în poziție de transport. /vehicle disc pentru coborâre.");
     }
 
+    /** Couples the SUP without picking it up; planting is automatic while moving forward. */
+    public void coupleSeeder(Player player) {
+        if (!player.hasPermission("vehicle.plough")) { player.sendMessage("Nu ai permisiunea vehicle.plough."); return; }
+        Location here = player.getLocation();
+        LandVehicle tractor = vehicles.vehicles().stream()
+                .filter(v -> "utb_650".equals(v.spec().id()) && !v.showcase() && v.canDrive(player) && v.spec().canTowTrailers())
+                .filter(v -> v.location().getWorld().equals(here.getWorld()) && v.location().distanceSquared(here) <= 25)
+                .min(java.util.Comparator.comparingDouble(v -> v.location().distanceSquared(here))).orElse(null);
+        PaperTrailer implement = trailers.values().stream()
+                .filter(t -> t.spec().kind() == TrailerSpec.Kind.HORIZON_SEEDER && t.pullerType() == PaperTrailer.PullerType.NONE)
+                .filter(t -> t.location().getWorld().equals(here.getWorld()) && t.location().distanceSquared(here) <= 25)
+                .min(java.util.Comparator.comparingDouble(t -> t.location().distanceSquared(here))).orElse(null);
+        if (tractor == null || implement == null || tractor.recoveryLocked() || hasVehicleChild(tractor.id())
+                || tractor.tractorTrailerTowBarLocation().distanceSquared(implement.location()) > 25) {
+            player.sendMessage("Ai nevoie de un UTB autorizat și o semănătoare liberă, apropiate."); return;
+        }
+        implement.attach(PaperTrailer.PullerType.VEHICLE, tractor.id());
+        playHitch(tractor.location()); save();
+        player.sendMessage("Semănătoare cuplată. Plantează automat la mers înainte, pe pământ arat.");
+    }
+
     public void toggleHarrow(Player player) {
         if (!player.hasPermission("vehicle.plough")) { player.sendMessage("Nu ai permisiunea vehicle.plough."); return; }
         for (PaperTrailer t : trailers.values()) {
