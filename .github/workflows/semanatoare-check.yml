@@ -33,13 +33,7 @@ jobs:
       - name: Compile plugin and run seeder and compatibility tests
         run: |
           set -o pipefail
-          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test \
-            --tests com.mrcrayfish.vehicle.paper.runtime.SeederHitchKinematicsTest \
-            --tests com.mrcrayfish.vehicle.paper.runtime.SeederPlantingRulesTest \
-            --tests com.mrcrayfish.vehicle.paper.render.SeederRigTest \
-            --tests com.mrcrayfish.vehicle.paper.vehicle.TrailerSpecTest \
-            --tests com.mrcrayfish.vehicle.paper.runtime.DiscHarrowKinematicsTest \
-            --tests com.mrcrayfish.vehicle.paper.physics.TransverseCollisionMoverTest 2>&1 | tee /tmp/seeder-build.log || {
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean build 2>&1 | tee /tmp/seeder-build.log || {
               python3 -c "from pathlib import Path; lines=Path('/tmp/seeder-build.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-40:])[:10000])"
               exit 1
             }
