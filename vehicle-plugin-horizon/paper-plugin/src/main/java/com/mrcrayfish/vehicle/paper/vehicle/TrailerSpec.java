@@ -53,6 +53,11 @@ public record TrailerSpec(
     public static final TrailerSpec SEEDER = trailer(
             "seeder", "Seeder", "seeder_body", Kind.SEEDER,
             1.5F, 1.0F, 15.5F, 0.0F, -16.0F, false);
+    /** Separate experimental seeder, preserving existing seeder saves. */
+    public static final TrailerSpec HORIZON_SEEDER = new TrailerSpec(
+            "semanatoare_sup", "Semănătoare Horizon", "semanatoare_sup_0000", Kind.HORIZON_SEEDER,
+            4.1F, 1.6F, 1.0F, 0.0F, 0.0F, 0.0F, 0.0F, -22.6F, false,
+            new LandVehicleSpec.Point(0.0F, 0.0F, 0.0F));
     public static final TrailerSpec STORAGE_TRAILER = new TrailerSpec(
             "storage_trailer", "Storage Trailer", "storage_trailer_body", Kind.STORAGE,
             1.0F, 1.0F, 1.1F, -0.5F, 5.0F,
@@ -72,6 +77,7 @@ public record TrailerSpec(
             DISC_GD32.id, DISC_GD32,
             FERTILIZER.id, FERTILIZER,
             SEEDER.id, SEEDER,
+            HORIZON_SEEDER.id, HORIZON_SEEDER,
             STORAGE_TRAILER.id, STORAGE_TRAILER,
             FLUID_TRAILER.id, FLUID_TRAILER,
             VEHICLE_TRAILER.id, VEHICLE_TRAILER
@@ -142,14 +148,14 @@ public record TrailerSpec(
     /** Restrict specialized equipment without altering the legacy trailer rules. */
     public boolean permitsVehicle(String vehicleId) {
         return switch (kind) {
-            case UTB_PLOUGH, DISC_GD32 -> "utb_650".equals(vehicleId);
+            case UTB_PLOUGH, DISC_GD32, HORIZON_SEEDER -> "utb_650".equals(vehicleId);
             case TRACTOR_TRAILER, TRACTOR_TRAILER_MODERN -> "utb_650".equals(vehicleId) || "tractor".equals(vehicleId);
             default -> true;
         };
     }
 
     public boolean permitsTrailerPuller() {
-        return kind != Kind.UTB_PLOUGH && kind != Kind.DISC_GD32 && !isFarmTrailer();
+        return kind != Kind.UTB_PLOUGH && kind != Kind.DISC_GD32 && kind != Kind.HORIZON_SEEDER && !isFarmTrailer();
     }
 
     public enum Kind {
@@ -159,6 +165,7 @@ public record TrailerSpec(
         DISC_GD32,
         FERTILIZER,
         SEEDER,
+        HORIZON_SEEDER,
         STORAGE,
         FLUID,
         VEHICLE

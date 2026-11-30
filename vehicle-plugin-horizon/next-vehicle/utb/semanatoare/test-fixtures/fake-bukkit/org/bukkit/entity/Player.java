@@ -1,0 +1,1 @@
+package org.bukkit.entity;import org.bukkit.*;public class Player {public World w;public boolean online=true,op=false;public GameMode mode=GameMode.SURVIVAL;public Player(World w){this.w=w;}public boolean isOnline(){return online;}public World getWorld(){return w;}public GameMode getGameMode(){return mode;}public boolean isOp(){return op;}}

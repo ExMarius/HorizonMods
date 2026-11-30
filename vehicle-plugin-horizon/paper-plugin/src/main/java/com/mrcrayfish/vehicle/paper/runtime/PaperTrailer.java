@@ -96,7 +96,18 @@ public final class PaperTrailer {
         }
 
         if (target != null) {
-            if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
+            if (spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER && pullerType == PullerType.VEHICLE) {
+                var geometry = SeederHitchKinematics.solve(location.getX(), location.getZ(), location.getYaw(),
+                        location.getY(), target.hitch().getX(), target.hitch().getY(), target.hitch().getZ());
+                if (geometry == null) {
+                    // Preserve the link rather than teleport through terrain. Work is
+                    // inhibited below when an attainable aligned pose is absent.
+                    move(new Vector(0, verticalVelocity - .08D, 0));
+                } else {
+                    move(new Vector(geometry.x()-location.getX(), verticalVelocity-.08D, geometry.z()-location.getZ()));
+                    location.setYaw(geometry.yaw());
+                }
+            } else if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
                 var geometry = DiscHarrowKinematics.solve(location.getX(), location.getZ(), location.getYaw(),
                         location.getY(), target.hitch().getX(), target.hitch().getY(), target.hitch().getZ(), harrowState.position());
                 if (!geometry.reachable()) {
@@ -146,7 +157,9 @@ public final class PaperTrailer {
             double forwardX = -Math.sin(yawRadians);
             double forwardZ = Math.cos(yawRadians);
             double direction = Math.signum(forwardX * dx + forwardZ * dz);
-            if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
+            if (spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER) {
+                wheelRotation -= (float)(distance * direction * 360.0D / (Math.PI * 12.0D / 16.0D));
+            } else if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
                 wheelRotation -= (float) (distance * direction * 360.0D / (Math.PI * 11.0D / 16.0D));
             } else {
                 double circumference = spec.isFarmTrailer() ? Math.PI * 13.8D : 24.0D * spec.bodyScale() * 1.25D;
@@ -191,6 +204,22 @@ public final class PaperTrailer {
                 discHarrowWork(driver, previous);
             }
             rig.updateHarrow(visualLocation,drawbarPitch,wheelRotation,harrowDiscs,harrowState.position(),target!=null);
+        }
+        if (spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER) {
+            Location visual=location;
+            boolean aligned=false;
+            float pitch=0;
+            if (target != null && pullerType == PullerType.VEHICLE) {
+                var pose=SeederHitchKinematics.solve(location.getX(),location.getZ(),location.getYaw(),
+                        location.getY(),target.hitch().getX(),target.hitch().getY(),target.hitch().getZ());
+                if (pose != null && Math.hypot(pose.x()-location.getX(),pose.z()-location.getZ()) <= .125D) {
+                    visual=location.clone(); visual.setX(pose.x()); visual.setZ(pose.z()); visual.setYaw(pose.yaw());
+                    pitch=pose.pitch(); aligned=true;
+                }
+            }
+            rig.updateSeeder(visual,wheelRotation,pitch,pullerType == PullerType.VEHICLE);
+            Player driver=manager.ploughDriver(this);
+            if (aligned && driver != null) SeederWorkController.work(previous,location,driver,inventory,true,onGround);
         }
         if (loadedVehicleId != null) {
             manager.positionLoadedVehicle(this, loadedVehicleId);
@@ -484,6 +513,7 @@ public final class PaperTrailer {
             case TRACTOR_TRAILER, TRACTOR_TRAILER_MODERN -> true;
             case FERTILIZER, STORAGE -> stack.getType() == Material.BONE_MEAL;
             case SEEDER -> isSeederSupply(stack.getType());
+            case HORIZON_SEEDER -> !stack.hasItemMeta() && SeederPlantingRules.cropFor(stack.getType()) != null;
             default -> false;
         };
     }
@@ -554,6 +584,7 @@ public final class PaperTrailer {
         return spec.isFarmTrailer()
                 || spec.kind() == TrailerSpec.Kind.FERTILIZER
                 || spec.kind() == TrailerSpec.Kind.SEEDER
+                || spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER
                 || spec.kind() == TrailerSpec.Kind.STORAGE;
     }
 

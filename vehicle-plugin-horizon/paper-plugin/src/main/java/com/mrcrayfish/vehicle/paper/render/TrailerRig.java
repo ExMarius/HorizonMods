@@ -32,6 +32,7 @@ public final class TrailerRig {
     private final TrailerSpec spec;
     private final Interaction interaction;
     private final ItemDisplay body;
+    private final SeederRig seederRig;
     private final List<WheelDisplay> wheels;
     private final List<ExtraDisplay> extras;
     private final List<InventoryDisplay> inventoryDisplays = new ArrayList<>();
@@ -44,12 +45,13 @@ public final class TrailerRig {
     private Location lastInteractionPose;
 
     private TrailerRig(UUID trailerId, TrailerSpec spec, Interaction interaction, ItemDisplay body,
-                       List<WheelDisplay> wheels, List<ExtraDisplay> extras,
+                       List<WheelDisplay> wheels, List<ExtraDisplay> extras, SeederRig seederRig,
                        BlockDisplay fluid, BlockDisplay grain, List<Entity> entities) {
         this.trailerId = trailerId;
         this.spec = spec;
         this.interaction = interaction;
         this.body = body;
+        this.seederRig = seederRig;
         this.wheels = wheels;
         this.extras = extras;
         this.fluid = fluid;
@@ -73,12 +75,13 @@ public final class TrailerRig {
         mark(interaction, trailerId);
         all.add(interaction);
 
-        ItemDisplay body = display(world, location, model(spec.bodyModel()));
+        ItemDisplay body = display(world, location, spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER
+                ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
         mark(body, trailerId);
         all.add(body);
 
         List<WheelDisplay> wheels = new ArrayList<>();
-        for (int side : (spec.kind() == TrailerSpec.Kind.UTB_PLOUGH || spec.kind() == TrailerSpec.Kind.DISC_GD32) ? new int[0] : new int[]{-1, 1}) {
+        for (int side : (spec.kind() == TrailerSpec.Kind.UTB_PLOUGH || spec.kind() == TrailerSpec.Kind.DISC_GD32 || spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER) ? new int[0] : new int[]{-1, 1}) {
             float[] axles = spec.kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN ? new float[]{-1.45F, 1.5F} : new float[]{0.0F};
             for (float axle : axles) {
                 ItemDisplay wheel = display(world, location, model(spec.isFarmTrailer() ? "utb_650_wheel_front" : "standard_wheel"));
@@ -176,10 +179,12 @@ public final class TrailerRig {
             mark(grain, trailerId);
             all.add(grain);
         }
+        SeederRig seederRig = spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER ? new SeederRig(location,trailerId,all) : null;
         TrailerRig rig = new TrailerRig(trailerId, spec, interaction, body,
-                Collections.unmodifiableList(wheels), Collections.unmodifiableList(extras), fluid, grain, all);
+                Collections.unmodifiableList(wheels), Collections.unmodifiableList(extras), seederRig, fluid, grain, all);
         rig.update(location, 0.0F, null, inventoryContents, 0);
         if (spec.kind() == TrailerSpec.Kind.DISC_GD32) rig.updateHarrow(location, 0, 0, 0, 0, false);
+        if (seederRig != null) seederRig.update(location,0,0,false);
         return rig;
     }
 
@@ -248,7 +253,7 @@ public final class TrailerRig {
             }
         }
 
-        if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
+        if (spec.kind() == TrailerSpec.Kind.DISC_GD32 || spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER) {
             if (tickCount % 5 == 0) updateBrightness(root);
             return;
         }
@@ -300,6 +305,10 @@ public final class TrailerRig {
         if (tickCount % 5 == 0) {
             updateBrightness(root);
         }
+    }
+
+    public void updateSeeder(Location root, float wheel, float pitch, boolean coupled) {
+        if (seederRig != null && valid()) seederRig.update(root, wheel, pitch, coupled);
     }
 
     /** Render the harrow as a rigid pitching frame around its wheel axle. */
@@ -639,7 +648,7 @@ public final class TrailerRig {
     }
 
     public boolean valid() {
-        return interaction.isValid() && body.isValid()
+        return interaction.isValid() && body.isValid() && (seederRig == null || seederRig.valid())
                 && wheels.stream().allMatch(wheel -> wheel.entity.isValid())
                 && extras.stream().allMatch(extra -> extra.entity.isValid())
                 && (fluid == null || fluid.isValid()) && (grain == null || grain.isValid());

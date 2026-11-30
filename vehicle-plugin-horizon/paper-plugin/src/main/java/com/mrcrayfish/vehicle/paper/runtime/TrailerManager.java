@@ -639,9 +639,9 @@ public final class TrailerManager {
             case VEHICLE -> vehicles.byId(pullerId)
                     .filter(vehicle -> vehicle.spec().canTowTrailers() && trailer.spec().permitsVehicle(vehicle.spec().id()))
                     .map(vehicle -> {
-                        Location hitch = trailer.spec().isFarmTrailer() || trailer.spec().kind() == TrailerSpec.Kind.DISC_GD32
+                        Location hitch = trailer.spec().isFarmTrailer() || trailer.spec().kind() == TrailerSpec.Kind.DISC_GD32 || trailer.spec().kind() == TrailerSpec.Kind.HORIZON_SEEDER
                                 ? vehicle.tractorTrailerTowBarLocation() : vehicle.towBarLocation();
-                        if (trailer.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN || trailer.spec().kind() == TrailerSpec.Kind.DISC_GD32) {
+                        if (trailer.spec().kind() == TrailerSpec.Kind.TRACTOR_TRAILER_MODERN || trailer.spec().kind() == TrailerSpec.Kind.DISC_GD32 || trailer.spec().kind() == TrailerSpec.Kind.HORIZON_SEEDER) {
                             // UTB's authored centre pin is at .434375 above its root;
                             // its physics tow point is at .3125. Other tractors use
                             // the common accessory renderer's +0.5 visual offset.
@@ -803,6 +803,7 @@ public final class TrailerManager {
                 String message = switch (trailer.spec().kind()) {
                     case FERTILIZER -> "Fertilizer accepts only bone meal.";
                     case SEEDER -> "Seeder accepts only the original seed-tag items.";
+                    case HORIZON_SEEDER -> "Semănătoarea acceptă grâu (semințe), sfeclă (semințe), morcov și cartof obișnuite.";
                     case STORAGE -> "The original Storage Trailer GUI accepts bone meal; mower drops are inserted automatically.";
                     default -> "This item is not accepted.";
                 };

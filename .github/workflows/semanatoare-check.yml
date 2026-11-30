@@ -1,0 +1,47 @@
+name: Seeder candidate checks (no installation)
+on:
+  push:
+    paths:
+      - 'vehicle-plugin-horizon/next-vehicle/utb/semanatoare/**'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Seeder*.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/Seeder*.java'
+      - '.github/workflows/semanatoare-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Seeder geometry, candidate pack and metadata
+        run: |
+          python3 -m unittest discover -s vehicle-plugin-horizon/next-vehicle/utb/semanatoare -v
+          node vehicle-plugin-horizon/next-vehicle/utb/semanatoare/test_hitch.mjs
+      - name: Compile plugin and run seeder and compatibility tests
+        run: >-
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test
+          --tests com.mrcrayfish.vehicle.paper.runtime.SeederHitchKinematicsTest
+          --tests com.mrcrayfish.vehicle.paper.runtime.SeederPlantingRulesTest
+          --tests com.mrcrayfish.vehicle.paper.render.SeederRigTest
+          --tests com.mrcrayfish.vehicle.paper.vehicle.TrailerSpecTest
+          --tests com.mrcrayfish.vehicle.paper.runtime.DiscHarrowKinematicsTest
+      - name: Package seeder candidate, not for deployment
+        run: |
+          mkdir -p /tmp/seeder-candidate
+          python3 vehicle-plugin-horizon/next-vehicle/utb/semanatoare/build_candidate.py --output /tmp/seeder-candidate/parts.zip --manifest /tmp/seeder-candidate/manifest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: seeder-candidate-not-installed
+          path: |
+            /tmp/seeder-candidate/parts.zip
+            /tmp/seeder-candidate/manifest.json
+            vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 7

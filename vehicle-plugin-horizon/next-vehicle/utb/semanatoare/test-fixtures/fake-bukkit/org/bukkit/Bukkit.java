@@ -1,0 +1,1 @@
+package org.bukkit;import org.bukkit.plugin.PluginManager;public class Bukkit {public static PluginManager manager=new PluginManager();public static PluginManager getPluginManager(){return manager;}public static int getSpawnRadius(){return 16;}}

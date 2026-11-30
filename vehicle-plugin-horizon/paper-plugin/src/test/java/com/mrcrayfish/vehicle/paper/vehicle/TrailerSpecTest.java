@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class TrailerSpecTest {
     @Test
     void registersEveryOriginalTrailer() {
-        assertEquals(Set.of("fertilizer", "seeder", "storage_trailer", "fluid_trailer", "vehicle_trailer", "utb_plough", "tractor_trailer", "tractor_trailer_modern", "disc_gd32"),
+        assertEquals(Set.of("fertilizer", "seeder", "storage_trailer", "fluid_trailer", "vehicle_trailer", "utb_plough", "tractor_trailer", "tractor_trailer_modern", "disc_gd32", "semanatoare_sup"),
                 Set.copyOf(TrailerSpec.ids()));
     }
 
@@ -36,6 +36,9 @@ class TrailerSpecTest {
         assertTrue(TrailerSpec.DISC_GD32.permitsVehicle("utb_650"));
         assertFalse(TrailerSpec.DISC_GD32.permitsVehicle("tractor"));
         assertFalse(TrailerSpec.DISC_GD32.permitsTrailerPuller());
+        assertTrue(TrailerSpec.HORIZON_SEEDER.permitsVehicle("utb_650"));
+        assertFalse(TrailerSpec.HORIZON_SEEDER.permitsVehicle("tractor"));
+        assertFalse(TrailerSpec.HORIZON_SEEDER.permitsTrailerPuller());
         assertTrue(TrailerSpec.SEEDER.permitsTrailerPuller());
         assertTrue(TrailerSpec.SEEDER.permitsVehicle("quad_bike"));
     }
