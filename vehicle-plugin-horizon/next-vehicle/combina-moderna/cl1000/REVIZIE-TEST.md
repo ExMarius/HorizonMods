@@ -99,3 +99,9 @@ După raportul de piese plutitoare în testul de 35, candidatul este regenerat �
 ## Actualizări staționare: remorci și modelele Horizon
 
 Cache-ul compară separat poziția/rotația entității și transformarea afișajului pentru remorci, Horizon Go Kart și Horizon Off Roader. La poziție sau animație schimbată se actualizează valorile relevante; vibrația motorului Go Kart rămâne activă cât motorul funcționează. La remorci, încărcătura, nivelul de lichid/cereale, vizibilitatea, iluminarea și noile afișaje ale inventarului se procesează în continuare separat. Cache-ul afișajelor eliminate din inventar se curăță. Nu este modificat modelul combinei sau al celorlalte vehicule și nu se pretinde zero pachete ori câștig FPS fără măsurare; testul în joc al remorcilor, articulațiilor, pasagerilor și mecanismelor este necesar.
+
+## Vopsirea CL1000 (test Minecraft necesar)
+
+CL1000 păstrează cele 35 ItemDisplay și modelul implicit necolorat byte cu byte. Sistemul de spray existent trimite RGB-ul către toate piesele CL1000 și persistă în starea vehiculului; golirea vopselei revine la modelele originale. În varianta vopsită, pixelii roșii ai atlasului primesc nuanța aleasă, cu umbrele păstrate; sticla, cauciucurile, metalele și ceilalți pixeli rămân nevopsiți. Toate piesele primesc aceeași culoare; nu există selecție separată de culoare pentru fiecare componentă.
+
+Modelele vopsite conțin un strat de bază și, doar pe fețele relevante, un strat Minecraft cu dye. Nu se creează entități suplimentare, dar modelul vopsit poate necesita geometrie/randare suplimentară față de cel nevopsit. Testele de mască și geometrie sunt offline: transparența, culorile, fețele/UV, FPS, spray și persistența trebuie verificate în Minecraft. Folosirea sprayului păstrează regulile existente de permisiune și cric.

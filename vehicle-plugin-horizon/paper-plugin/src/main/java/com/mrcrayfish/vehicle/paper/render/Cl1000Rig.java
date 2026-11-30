@@ -95,13 +95,25 @@ final class Cl1000Rig {
         for (Piece piece : pieces) ownerEntities.add(piece.display());
     }
 
-    private static ItemStack item(String name) {
+    static String paintModelName(String name, Integer rgb) {
+        return rgb == null ? name : name + "_paint";
+    }
+
+    private static ItemStack item(String name) { return item(name, null); }
+
+    private static ItemStack item(String name, Integer rgb) {
         ItemStack stack = new ItemStack(Material.LEATHER_HORSE_ARMOR);
         LeatherArmorMeta meta = (LeatherArmorMeta) stack.getItemMeta();
-        meta.setItemModel(new NamespacedKey("vehicle", name));
-        meta.setColor(Color.fromRGB(0xF9FFFE));
+        meta.setItemModel(new NamespacedKey("vehicle", paintModelName(name, rgb)));
+        meta.setColor(Color.fromRGB(rgb == null ? 0xFFFFFF : rgb));
         stack.setItemMeta(meta);
         return stack;
+    }
+
+    void applyColor(Integer rgb) {
+        for (Piece piece : pieces) {
+            if (piece.display().isValid()) piece.display().setItemStack(item(piece.part().item(), rgb));
+        }
     }
 
     /**

@@ -16,6 +16,12 @@ class Cl1000MetadataTest {
         Set<String> parts = Cl1000Parts.PARTS.stream().map(Cl1000Parts.Part::bone).collect(Collectors.toSet());
         assertTrue(parts.containsAll(Set.of("body", "header_assembly", "intake_auger", "reel", "unloading_auger", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr", "seat_driver")));
     }
+    @Test void paintSwitchesAllPartModelsAndNullRestoresOriginal() {
+        for (var part : Cl1000Parts.PARTS) {
+            assertEquals(part.item(), Cl1000Rig.paintModelName(part.item(), null));
+            assertEquals(part.item() + "_paint", Cl1000Rig.paintModelName(part.item(), 0x12AB34));
+        }
+    }
     @Test void stationaryAnchorSnapshotOnlyChangesWithActualPose() {
         var at = new org.bukkit.Location(null, 1, 2, 3, 40, 0);
         var translation = new org.joml.Vector3f(1, 2, 3);

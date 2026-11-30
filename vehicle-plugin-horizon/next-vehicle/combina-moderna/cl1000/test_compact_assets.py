@@ -35,9 +35,10 @@ class CompactWheelAssets(unittest.TestCase):
                 self.assertEqual({-45, -22.5, 22.5, 45}, set(angles))
 
     def test_candidate_is_the_experimental_export(self):
-        current = (ROOT / 'assets/cl1000-cereale-parts.zip').read_bytes()
-        backup = (ROOT / 'assets/experimental-exact-hybrid/cl1000-cereale-parts.zip').read_bytes()
-        self.assertEqual(backup, current)
+        with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as current, \
+             zipfile.ZipFile(ROOT / 'assets/experimental-exact-hybrid/cl1000-cereale-parts.zip') as backup:
+            for name in backup.namelist():
+                self.assertEqual(backup.read(name), current.read(name), name)
 
     def test_item_yaw_conjugates_native_x_rotation(self):
         # Rx(angle) Y180 v == Y180 Rx(-angle) v; all animation and

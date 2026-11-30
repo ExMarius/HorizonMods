@@ -1174,6 +1174,7 @@ public final class LandVehicleRig {
         }
         if (horizonRig != null) horizonRig.applyColor(rgb);
         if (kartRig != null) kartRig.applyColor(rgb);
+        if (combineRig != null) combineRig.applyColor(rgb);
         if (horizonRig == null && kartRig == null && combineRig == null && body != null && body.isValid()) {
             policeColor = rgb;
             body.setItemStack(coloredStack(policeBodyModel(), rgb));

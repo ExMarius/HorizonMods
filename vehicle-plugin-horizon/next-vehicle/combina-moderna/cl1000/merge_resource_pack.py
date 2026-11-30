@@ -11,8 +11,8 @@ import re
 import zipfile
 from pathlib import Path
 
-MODEL = re.compile(r'assets/vehicle/models/item/combina_cereale_[0-9]{4}\.json\Z')
-ITEM = re.compile(r'assets/vehicle/items/combina_cereale_[0-9]{4}\.json\Z')
+MODEL = re.compile(r'assets/vehicle/models/item/combina_cereale_[0-9]{4}(?:_paint_(?:base|overlay))?\.json\Z')
+ITEM = re.compile(r'assets/vehicle/items/combina_cereale_[0-9]{4}(?:_paint)?\.json\Z')
 TEXTURE = re.compile(r'assets/vehicle/textures/item/combina/cereale/t[0-9]+\.png\Z')
 
 
@@ -65,13 +65,7 @@ def main():
     if not names or len(names) != len(set(names)) or any(not re.fullmatch(r'vehicle:combina_cereale_[0-9]{4}', n) for n in names):
         raise ValueError('Invalid or duplicated item models in manifest')
     expected = set()
-    for name in names:
-        item = name.split(':', 1)[1]
-        model_path, item_path = f'assets/vehicle/models/item/{item}.json', f'assets/vehicle/items/{item}.json'
-        expected.update((model_path, item_path))
-        model, definition = json.loads(additions[model_path]), json.loads(additions[item_path])
-        if definition.get('model') != {'type': 'minecraft:model', 'model': 'vehicle:item/' + item}:
-            raise ValueError('Item definition mismatch: ' + item)
+    def textures(model):
         for ref in model.get('textures', {}).values():
             if not re.fullmatch(r'vehicle:item/combina/cereale/t[0-9]+', ref):
                 raise ValueError('Unexpected texture reference: ' + ref)
@@ -79,6 +73,28 @@ def main():
             expected.add(texture_path)
             if not additions[texture_path].startswith(b'\x89PNG\r\n\x1a\n'):
                 raise ValueError('Invalid texture: ' + texture_path)
+    for name in names:
+        item = name.split(':', 1)[1]
+        model_path, item_path = f'assets/vehicle/models/item/{item}.json', f'assets/vehicle/items/{item}.json'
+        expected.update((model_path, item_path))
+        model, definition = json.loads(additions[model_path]), json.loads(additions[item_path])
+        if definition.get('model') != {'type': 'minecraft:model', 'model': 'vehicle:item/' + item}:
+            raise ValueError('Item definition mismatch: ' + item)
+        textures(model)
+        # Paint models are separate item definitions; unpainted assets stay byte-identical.
+        paint_item = f'assets/vehicle/items/{item}_paint.json'
+        expected.add(paint_item)
+        paint_def = json.loads(additions[paint_item]).get('model', {})
+        if paint_def.get('type') != 'minecraft:composite': raise ValueError('Invalid paint composite: '+item)
+        layers = paint_def.get('models', [])
+        valid_base = {'type':'minecraft:model', 'model':f'vehicle:item/{item}_paint_base'}
+        valid_overlay = {'type':'minecraft:model', 'model':f'vehicle:item/{item}_paint_overlay',
+                         'tints':[{'type':'minecraft:dye', 'default':16777215}]}
+        if layers not in ([valid_base], [valid_base, valid_overlay]): raise ValueError('Invalid paint layers: '+item)
+        for layer in layers:
+            path = 'assets/vehicle/models/' + layer['model'].split(':', 1)[1] + '.json'
+            expected.add(path)
+            textures(json.loads(additions[path]))
     if set(additions) != expected:
         raise ValueError('Parts ZIP and manifest do not describe the same assets')
     args.output.parent.mkdir(parents=True, exist_ok=True)
