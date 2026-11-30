@@ -16,18 +16,16 @@ class CombineMechanismsTest {
         assertTrue(c.advanceMechanisms(true, true));
         assertEquals(-3.5F, c.header(), .0001F);
         assertEquals(-Math.toDegrees(.22), c.reel(), .0001);
-        assertEquals(-Math.toDegrees(.35), c.auger(), .0001);
         assertTrue(c.advanceMechanisms(true, true));
         assertTrue(c.advanceMechanisms(true, true));
         assertEquals(0F, c.header(), .0001F);
         c.observeCrops(true, false);
         c.observeCrops(true, false);
         c.observeCrops(true, false);
-        float reel = c.reel(), auger = c.auger();
+        float reel = c.reel();
         assertFalse(c.advanceMechanisms(true, true));
         assertEquals(-2.5F, c.header(), .0001F);
         assertEquals(reel, c.reel(), .0001F);
-        assertEquals(auger, c.auger(), .0001F);
     }
 
     @Test void openedOutletMatchesSourceNozzleAndTracksVehicleYaw() {

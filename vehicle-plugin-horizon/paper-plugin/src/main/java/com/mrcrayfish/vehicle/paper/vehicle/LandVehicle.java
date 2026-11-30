@@ -281,7 +281,7 @@ public final class LandVehicle {
                 float oldPipe = combine.pipe(), oldHeader = combine.header();
                 combine.tick(location.clone(), location, null, false, onGround, trailers.trailers(), age);
                 combineChanged = oldPipe != combine.pipe() || oldHeader != combine.header();
-                if (combineChanged) rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel(), combine.auger());
+                if (combineChanged) rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel());
             }
             if (openablesChanged || combineChanged || previousRenderAngle != renderWheelAngle) {
                 rig.update(location, renderWheelAngle, frontWheelRotation, rearWheelRotation,
@@ -389,7 +389,7 @@ public final class LandVehicle {
         float bodyRoll = spec.bodyRoll(steeringAngle, horizontalSpeed());
         if (combine != null) {
             combine.tick(combinePrevious, location, driver, enginePowered, onGround, trailers.trailers(), age);
-            rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel(), combine.auger());
+            rig.setCombineAnimation(combine.header(), combine.pipe(), combine.reel());
         }
         rig.update(location, renderWheelAngle, frontWheelRotation, rearWheelRotation,
                 wheelieAngle, bodyRoll, driver != null && enginePowered, age);

@@ -53,16 +53,25 @@ class Cl1000MetadataTest {
     }
     @Test void parkedPoseCacheInvalidatesForMovementAndArticulation() {
         var world = java.util.UUID.randomUUID();
-        var still = new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0);
-        assertEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
-        assertNotEquals(still, new Cl1000Rig.Pose(world, 2, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
-        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 11, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
-        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -15, 0, 0, 0, 0, 0, 0));
-        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 1, 0, 0, 0, 0, 0));
-        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 1, 0, 0, 0, 0));
-        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 1, 0, 0));
-        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 1));
-        assertNotEquals(still, new Cl1000Rig.Pose(java.util.UUID.randomUUID(), 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0, 0));
+        var still = new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0);
+        assertEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 2, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 11, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -15, 0, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 1, 0, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 1, 0, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 1, 0, 0));
+        assertNotEquals(still, new Cl1000Rig.Pose(world, 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 1));
+        assertNotEquals(still, new Cl1000Rig.Pose(java.util.UUID.randomUUID(), 1, 2, 3, 10, 0, 0, 0, 1, -16, 0, 0, 0, 0, 0));
+    }
+    @Test void frontFixedPieceFollowsHeaderWithoutSpinningWhileReelRotates() {
+        var header = new org.joml.Quaternionf().rotateX(.27F);
+        var fixedA = Cl1000Rig.headerChildRotation("intake_auger", header, 0F);
+        var fixedB = Cl1000Rig.headerChildRotation("intake_auger", header, 125F);
+        assertEquals(header, fixedA);
+        assertEquals(fixedA, fixedB);
+        assertNotEquals(fixedA, Cl1000Rig.headerChildRotation("reel", header, 125F));
+        assertEquals(new org.joml.Quaternionf().rotateX(.27F), header); // no mutation
     }
     @Test void worldRotationMatchesExistingRigCoordinatesAtAnyYaw() {
         var chassis = new org.joml.Quaternionf().rotateX(.2F);

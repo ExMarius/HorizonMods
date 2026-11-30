@@ -56,11 +56,11 @@ final class Cl1000Rig {
     // work. Never skip validity checks, and cache after the update succeeds.
     record Pose(UUID world, double x, double y, double z, float yaw,
                 float qx, float qy, float qz, float qw, float header, float pipe,
-                float reel, float auger, float frontSpin, float rearSpin, float steering) {
+                float reel, float frontSpin, float rearSpin, float steering) {
         static Pose capture(Location root, Quaternionf chassis, float header, float pipe,
-                            float reel, float auger, float frontSpin, float rearSpin, float steering) {
+                            float reel, float frontSpin, float rearSpin, float steering) {
             return new Pose(root.getWorld().getUID(), root.getX(), root.getY(), root.getZ(), root.getYaw(),
-                    chassis.x, chassis.y, chassis.z, chassis.w, header, pipe, reel, auger,
+                    chassis.x, chassis.y, chassis.z, chassis.w, header, pipe, reel,
                     frontSpin, rearSpin, steering);
         }
     }
@@ -122,11 +122,11 @@ final class Cl1000Rig {
      * Angles are degrees: header -16..0, pipe 0..90, wheel/reel unbounded.
      */
     void update(Location root, Quaternionf chassis,
-                float headerDegrees, float pipeDegrees, float reelDegrees, float augerDegrees,
+                float headerDegrees, float pipeDegrees, float reelDegrees,
                 float frontSpinDegrees, float rearSpinDegrees, float steeringDegrees) {
-        if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, augerDegrees, frontSpinDegrees, rearSpinDegrees, steeringDegrees)) return;
+        if (!valid() || !finite(headerDegrees, pipeDegrees, reelDegrees, frontSpinDegrees, rearSpinDegrees, steeringDegrees)) return;
         if (root.getWorld() == null) return;
-        Pose pose = Pose.capture(root, chassis, headerDegrees, pipeDegrees, reelDegrees, augerDegrees,
+        Pose pose = Pose.capture(root, chassis, headerDegrees, pipeDegrees, reelDegrees,
                 frontSpinDegrees, rearSpinDegrees, steeringDegrees);
         if (pose.equals(lastPose)) return;
         float header = radians(-Math.max(-16.0F, Math.min(0.0F, headerDegrees)));
@@ -156,8 +156,7 @@ final class Cl1000Rig {
                     pivot.sub(headerPivot);
                     headerRotation.transform(pivot);
                     pivot.add(headerPivot);
-                    animation.set(headerRotation).rotateX(radians(
-                            part.bone().equals("reel") ? reelDegrees : augerDegrees));
+                    animation.set(headerChildRotation(part.bone(), headerRotation, reelDegrees));
                 }
                 case "unloading_auger" -> animation.rotateY(pipe);
                 case "wheel_fl", "wheel_fr" -> animation.rotateX(radians(frontSpinDegrees));
@@ -196,6 +195,14 @@ final class Cl1000Rig {
         }
         lastAnchor = anchor.clone();
         lastPose = pose;
+    }
+
+    // The intake is a fixed part of the header, not a spinning auger. It
+    // follows the header pivot; only the reel gets an independent rotation.
+    static Quaternionf headerChildRotation(String bone, Quaternionf header, float reelDegrees) {
+        Quaternionf rotation = new Quaternionf(header);
+        if (bone.equals("reel")) rotation.rotateX(radians(reelDegrees));
+        return rotation;
     }
 
     /** Bukkit's yaw maps local (x,z) to (x cos-yaw - z sin-yaw,

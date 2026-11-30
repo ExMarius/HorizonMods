@@ -21,8 +21,8 @@ spec.loader.exec_module(i)
 f = i.f
 EXPECTED_JAR = '54657b9fe12225fb160a3549d5eaf68dde1007101f6debef34fa4dbfc9300113'
 EXPECTED_BASE_SHA256 = 'f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918'
-EXPECTED_URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-46383957897/HorizonOffRoader-1.21.4.zip'
-EXPECTED_PACK_SHA1 = 'b286a8e7a9686dab3408176ed085a028f4e3df55'
+EXPECTED_URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-46385132995/HorizonOffRoader-1.21.4.zip'
+EXPECTED_PACK_SHA1 = 'fcfbae5a3e866087919ed77e10e50dd7436fbe90'
 CONFIG_DIR = '/plugins/MrCrayfishVehiclePlugin'
 CONFIG = CONFIG_DIR + '/config.yml'
 KEYS = ('resource-pack', 'resource-pack-sha1', 'resource-pack-id', 'require-resource-pack')

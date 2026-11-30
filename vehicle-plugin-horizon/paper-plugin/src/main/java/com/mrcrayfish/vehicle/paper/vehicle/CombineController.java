@@ -31,7 +31,6 @@ final class CombineController {
     private float header = -16F;
     private float pipe;
     private float reelAngle;
-    private float augerAngle;
 
     List<ItemStack> storageSnapshot() { return hopper.storageSnapshot(); }
     void restore(List<ItemStack> contents) { hopper = CombineHopper.fromStorage(CAPACITY, contents); }
@@ -50,7 +49,6 @@ final class CombineController {
     float header() { return header; }
     float pipe() { return pipe; }
     float reel() { return reelAngle; }
-    float auger() { return augerAngle; }
 
     void tick(Location previous, Location current, Player driver, boolean enginePowered, boolean onGround,
               Collection<PaperTrailer> trailers, int tickCount) {
@@ -109,7 +107,6 @@ final class CombineController {
         boolean working = lowered && driverPresent && enginePowered && header > -6F;
         if (working) {
             reelAngle = (reelAngle - (float) Math.toDegrees(.22D)) % 360F;
-            augerAngle = (augerAngle - (float) Math.toDegrees(.35D)) % 360F;
         }
         return working;
     }

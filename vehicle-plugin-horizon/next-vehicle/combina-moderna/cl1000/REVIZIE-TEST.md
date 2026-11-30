@@ -109,3 +109,7 @@ Modelele vopsite conțin un strat de bază și, doar pe fețele relevante, un st
 ## Reducere geometrie suplimentară pentru vopsea
 
 Fețele al căror UV conține exclusiv pixeli roșii (inclusiv o margine conservatoare de un pixel) folosesc direct o singură față colorabilă. Fețele mixte rămân împărțite în două, pentru a păstra detaliile necolorate. Comparativ cu implementarea anterioară de vopsea, aceasta elimină 369 din 1.730 fețe suplimentare (~21%); rămân 1.361. Modelul nevopsit este identic și nu beneficiază de această reducere. Contorizarea este structurală, nu măsoară FPS sau numărul real de draw calls în Minecraft. Se păstrează 35 afișaje și culorile RGB, fără LOD ori modificări ale formei. Clientul trebuie testat pentru aspect, transparență, vopsire, persistență și performanță.
+
+## Corecția piesei din fața hederului
+
+Piesa exportată sub numele intern `intake_auger` este fixă față de heder: își păstrează poziția și orientarea inițială, urmând ridicarea/coborârea hederului, fără rotație proprie. Rabatorul și tubul de descărcare rămân animate ca înainte. Nu se modifică modelul, vopseaua, recoltatul sau numărul de afișaje; dispar actualizările de rotație ale acestei piese în timpul recoltării. Necesită verificare vizuală în joc.

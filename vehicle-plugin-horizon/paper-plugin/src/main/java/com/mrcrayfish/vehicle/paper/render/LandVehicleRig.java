@@ -61,7 +61,7 @@ public final class LandVehicleRig {
                     new Quaternionf(rotation), new Vector3f(scale), new Quaternionf(rightRotation));
         }
     }
-    private float combineHeader = -16F, combinePipe, combineReel, combineAuger;
+    private float combineHeader = -16F, combinePipe, combineReel;
     private DaciaHorizonWheels daciaWheels;
     private final ItemDisplay engine;
     private final ItemDisplay steering;
@@ -244,13 +244,12 @@ public final class LandVehicleRig {
     }
 
     /** Runtime animation values only; controls and safety gates belong to CL1000 logic. */
-    public void setCombineAnimation(float headerDegrees, float pipeDegrees, float reelDegrees, float augerDegrees) {
+    public void setCombineAnimation(float headerDegrees, float pipeDegrees, float reelDegrees) {
         if (combineRig == null || !Float.isFinite(headerDegrees) || !Float.isFinite(pipeDegrees)
-                || !Float.isFinite(reelDegrees) || !Float.isFinite(augerDegrees)) return;
+                || !Float.isFinite(reelDegrees)) return;
         combineHeader = Math.max(-16F, Math.min(0F, headerDegrees));
         combinePipe = Math.max(0F, Math.min(90F, pipeDegrees));
         combineReel = reelDegrees;
-        combineAuger = augerDegrees;
     }
 
     public UUID spawnSessionId() { return spawnSessionId; }
@@ -404,7 +403,7 @@ public final class LandVehicleRig {
                 engineRunning, tickCount);
 
         if (combineRig != null) combineRig.update(root, chassisRotation,
-                combineHeader, combinePipe, combineReel, combineAuger, frontWheelRotation, rearWheelRotation, renderSteeringAngle);
+                combineHeader, combinePipe, combineReel, frontWheelRotation, rearWheelRotation, renderSteeringAngle);
 
         if (engine != null) {
             LandVehicleSpec.Part part = spec.engine();
