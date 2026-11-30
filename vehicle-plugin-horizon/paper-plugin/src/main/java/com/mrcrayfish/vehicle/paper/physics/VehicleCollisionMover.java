@@ -50,6 +50,16 @@ public final class VehicleCollisionMover {
         return new Result(selected.movement, onGround, verticalCollision);
     }
 
+    /** Collision path for a wide, short implement. Other vehicles keep their
+     * original square collision unchanged. The narrow slices are conservative
+     * AABB enclosures, not a substitute for in-game terrain validation. */
+    public static Result moveTransverse(World world, Location origin, Vector requested, boolean onGround,
+                                        double width, double depth, double height, double stepHeight) {
+        return TransverseCollisionMover.move(
+                TransverseCollisionMover.boxes(origin.getX(),origin.getY(),origin.getZ(),origin.getYaw(),width,depth,height),
+                requested,onGround,stepHeight,box -> collides(world,box,true));
+    }
+
     private static Candidate moveWithoutStep(World world, BoundingBox start, Vector requested,
                                              boolean ignoreStations) {
         BoundingBox box = start.clone();

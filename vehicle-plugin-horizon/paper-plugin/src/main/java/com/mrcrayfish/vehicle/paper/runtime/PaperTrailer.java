@@ -231,8 +231,11 @@ public final class PaperTrailer {
         if (world == null) {
             return;
         }
-        VehicleCollisionMover.Result result = VehicleCollisionMover.move(world, location, requested, onGround,
-                spec.entityWidth(), spec.entityHeight(), 1.0D, true);
+        VehicleCollisionMover.Result result = spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER
+                ? VehicleCollisionMover.moveTransverse(world,location,requested,onGround,
+                    spec.entityWidth(),1.05D,spec.entityHeight(),1.0D)
+                : VehicleCollisionMover.move(world, location, requested, onGround,
+                    spec.entityWidth(), spec.entityHeight(), 1.0D, true);
         location.add(result.movement());
         onGround = result.onGround();
         verticalVelocity = result.verticalCollision() ? 0.0D : result.movement().getY();
