@@ -44,9 +44,14 @@ class CombineMechanismsTest {
         double limit = CombineMotion.speedLimit(1.75);
         assertEquals(50D, limit * 3.6D * 1.75D, 1e-9);
         assertEquals(limit, CombineMotion.speedLimit(Double.NaN), 1e-9);
-        assertEquals(45F, CombineMotion.steeringLimit(0, limit), 1e-6);
-        assertEquals(16F, CombineMotion.steeringLimit(limit, limit), 1e-6);
-        assertEquals(16F, CombineMotion.steeringLimit(2 * limit, limit), 1e-6);
+        assertEquals(40F, CombineMotion.steeringLimit(0, limit), 1e-6);
+        assertEquals(40F, CombineMotion.steeringLimit(1, limit), 1e-6);
+        double slow = CombineMotion.steeringLimit(4, limit);
+        double fast = CombineMotion.steeringLimit(limit, limit);
+        assertTrue(fast > 0 && fast < slow && slow < 40);
+        assertEquals(fast, CombineMotion.steeringLimit(-limit, limit), 1e-6);
+        double wheelbase = (4.58166D + 48.68009D) * LandVehicleSpec.CL1000_SCALE / 16D;
+        assertTrue(limit * limit * Math.tan(Math.toRadians(fast)) / wheelbase <= 1.40001D);
     }
 
     @Test void wheelRotationMatchesCircumferenceAndReverse() {
@@ -81,6 +86,30 @@ class CombineMechanismsTest {
         assertEquals(-left.heading().getX(), reverse.heading().getX(), 1e-8);
         var stopped = CombineMotion.rearSteered(position, forward, new org.bukkit.util.Vector(), front, rear, 30);
         assertEquals(0, stopped.displacement().length(), 1e-8);
+    }
+
+    @Test void collisionsCannotApplyAFullTurnWithoutTravel() {
+        var requested = new org.bukkit.util.Vector(1, 0, 2);
+        assertEquals(1D, CombineMotion.collisionTurnFraction(requested, requested.clone()), 1e-9);
+        assertEquals(.5D, CombineMotion.collisionTurnFraction(requested, requested.clone().multiply(.5)), 1e-9);
+        assertEquals(0D, CombineMotion.collisionTurnFraction(requested, new org.bukkit.util.Vector()), 1e-9);
+        assertEquals(0D, CombineMotion.collisionTurnFraction(new org.bukkit.util.Vector(), requested), 1e-9);
+    }
+
+    @Test void cappedSteeringKeepsYawAndTranslationOnSameArc() {
+        var origin = new org.bukkit.util.Vector(0, 0, 0);
+        var forward = new org.bukkit.util.Vector(0, 0, 1);
+        var velocity = new org.bukkit.util.Vector(0, 0, 8);
+        var capped = CombineMotion.boundedRearSteered(origin, forward, velocity, .3, -3.3, 40, .1);
+        assertTrue(Math.hypot(capped.displacement().getX(), capped.displacement().getZ()) <= .100000001);
+        double turn = Math.atan2(capped.heading().getX(), capped.heading().getZ());
+        double arcDistance = turn * 3.6 / Math.tan(Math.toRadians(40));
+        var frontAfter = capped.displacement().clone().add(capped.heading().clone().multiply(.3));
+        assertEquals(arcDistance * (1 - Math.cos(turn)) / turn, frontAfter.getX(), 1e-8);
+        assertEquals(.3 + arcDistance * Math.sin(turn) / turn, frontAfter.getZ(), 1e-8);
+        var stopped = CombineMotion.boundedRearSteered(origin, forward, velocity, .3, -3.3, 40, 0);
+        assertEquals(0, stopped.displacement().length(), 1e-9);
+        assertEquals(0, stopped.heading().getX(), 1e-9);
     }
 
     @Test void pipeProximityHasStableOpenAndCloseThresholds() {

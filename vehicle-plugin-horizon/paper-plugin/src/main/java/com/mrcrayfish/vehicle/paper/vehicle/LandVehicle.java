@@ -346,6 +346,13 @@ public final class LandVehicle {
             allowed.zero();
             velocity.setX(0).setZ(0);motion.setX(0).setZ(0);verticalVelocity=0D;
         }
+        if (combine != null) {
+            // A blocked translation must not leave the full planned yaw or
+            // make the visible tires roll as if the combine had moved.
+            double fraction = CombineMotion.collisionTurnFraction(requestedMovement, allowed);
+            location.setYaw(normalizeYaw(yawBeforeMovement + wrapDegrees(location.getYaw() - yawBeforeMovement) * (float) fraction));
+            motion.setX(allowed.getX()).setZ(allowed.getZ());
+        }
         location.add(allowed);
         if(cargoCanFollow)plugin.vehicles().recoveryTowCommands().syncMovedCarrier(this);
         onGround = collision.onGround() || bedSupported;
@@ -1018,11 +1025,12 @@ public final class LandVehicle {
         handbraking = input.handbrake();
 
         float turnValue = clamp(input.steeringDirection(), -1.0F, 1.0F);
-        float strengthModifier = turnValue != 0.0F ? (combine == null ? 0.05F : 0.12F) : 0.2F;
+        float strengthModifier = turnValue != 0.0F ? (combine == null ? 0.05F : 0.07F) : (combine == null ? 0.2F : 0.12F);
         float maxAngle = combine == null ? spec.maxSteeringAngle()
                 : CombineMotion.steeringLimit(horizontalSpeed(), CombineMotion.speedLimit(
                         plugin.getConfig().getDouble("hud.speed-display-factor", 1.75D)));
         steeringAngle += (maxAngle * turnValue - steeringAngle) * strengthModifier;
+        if (combine != null) steeringAngle = clamp(steeringAngle, -maxAngle, maxAngle);
     }
 
     /** Preserve support while any part of the long recovery truck still spans a ledge.
@@ -1146,8 +1154,8 @@ public final class LandVehicle {
         Vector position = location.toVector();
         Vector heading;
         if (combine != null) {
-            CombineMotion.Step step = CombineMotion.rearSteered(position, forward, velocity,
-                    spec.frontAxleOffset(), spec.rearAxleOffset(), steeringAngle);
+            CombineMotion.Step step = CombineMotion.boundedRearSteered(position, forward, velocity,
+                    spec.frontAxleOffset(), spec.rearAxleOffset(), steeringAngle, speedLimit * .05D);
             heading = step.heading();
             motion.add(step.displacement());
         } else {
@@ -1160,17 +1168,6 @@ public final class LandVehicle {
             Vector nextPosition = worldRearWheel.clone().add(heading.clone().multiply(-spec.rearAxleOffset()));
             motion.add(nextPosition.subtract(position));
         }
-        // Rotation about the axle can move the root slightly faster than the
-        // velocity vector. Bound the actual horizontal step as well.
-        if (combine != null) {
-            double horizontal = Math.hypot(motion.getX(), motion.getZ());
-            double maxStep = speedLimit * .05D;
-            if (horizontal > maxStep && horizontal > 0D) {
-                motion.setX(motion.getX() * maxStep / horizontal);
-                motion.setZ(motion.getZ() * maxStep / horizontal);
-            }
-        }
-
         float surfaceTraction = surfaceTractionFactor * traction;
         if (heading.dot(normalized(velocity)) > 0.0D) {
             velocity = lerp(velocity, heading.clone().multiply(velocity.length()), surfaceTraction);

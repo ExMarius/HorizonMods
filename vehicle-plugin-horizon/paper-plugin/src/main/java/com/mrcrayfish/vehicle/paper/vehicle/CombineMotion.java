@@ -13,17 +13,43 @@ final class CombineMotion {
         return 50D / (3.6D * displayFactor);
     }
 
-    /** Reduce high-speed rear-steer input to avoid sudden spins. */
+    /** Limit lateral acceleration as speed rises, while keeping a tight
+     * turning circle for slow field manoeuvres. No claim of tire simulation. */
     static float steeringLimit(double speedBps, double speedLimit) {
-        if (!Double.isFinite(speedBps) || !Double.isFinite(speedLimit) || speedLimit <= 0D) return 45F;
-        double fraction = Math.max(0D, Math.min(1D, Math.abs(speedBps) / speedLimit));
-        return (float) (45D - 29D * fraction);
+        if (!Double.isFinite(speedBps) || !Double.isFinite(speedLimit) || speedLimit <= 0D) return 40F;
+        double speed = Math.abs(speedBps);
+        if (speed < 0.01D) return 40F;
+        double wheelbase = (4.58166D + 48.68009D) * LandVehicleSpec.CL1000_SCALE / 16D;
+        double angle = Math.toDegrees(Math.atan(1.4D * wheelbase / (speed * speed)));
+        return (float) Math.max(0D, Math.min(40D, angle));
+    }
+
+    /** Preserve only the part of the planned turn supported by actual travel. */
+    static double collisionTurnFraction(Vector requested, Vector allowed) {
+        double lengthSquared = requested.getX() * requested.getX() + requested.getZ() * requested.getZ();
+        if (lengthSquared < 1.0E-12D) return 0D;
+        double projection = (requested.getX() * allowed.getX() + requested.getZ() * allowed.getZ()) / lengthSquared;
+        return Math.max(0D, Math.min(1D, projection));
     }
 
     /** Rotation from signed ground travel and the model's wheel radius. */
     static float wheelRotationDelta(double distance, double radius) {
         if (!Double.isFinite(distance) || !Double.isFinite(radius) || radius <= 0D) return 0F;
         return (float) -Math.toDegrees(distance / radius);
+    }
+
+    /** Keep both translation and yaw from the same bounded kinematic step. */
+    static Step boundedRearSteered(Vector position, Vector forward, Vector velocity,
+                                  double frontOffset, double rearOffset, float steeringDegrees, double maxStep) {
+        Vector boundedVelocity = velocity.clone();
+        Step step = rearSteered(position, forward, boundedVelocity, frontOffset, rearOffset, steeringDegrees);
+        for (int attempt = 0; attempt < 4; attempt++) {
+            double horizontal = Math.hypot(step.displacement().getX(), step.displacement().getZ());
+            if (horizontal <= maxStep || horizontal < 1.0E-12D) break;
+            boundedVelocity.multiply(Math.max(0D, maxStep) / horizontal);
+            step = rearSteered(position, forward, boundedVelocity, frontOffset, rearOffset, steeringDegrees);
+        }
+        return step;
     }
 
     static Step rearSteered(Vector position, Vector forward, Vector velocity,
