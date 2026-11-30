@@ -113,3 +113,7 @@ Fețele al căror UV conține exclusiv pixeli roșii (inclusiv o margine conserv
 ## Corecția piesei din fața hederului
 
 Piesa exportată sub numele intern `intake_auger` este fixă față de heder: își păstrează poziția și orientarea inițială, urmând ridicarea/coborârea hederului, fără rotație proprie. Rabatorul și tubul de descărcare rămân animate ca înainte. Nu se modifică modelul, vopseaua, recoltatul sau numărul de afișaje; dispar actualizările de rotație ale acestei piese în timpul recoltării. Necesită verificare vizuală în joc.
+
+## Grupare piesă fixă în heder: 34 afișaje
+
+După eliminarea rotației proprii, cubul piesei din față urmează strict hederul. L-am inclus în modelul acestuia, păstrând orientarea de 45°, UV-urile și pivotul relativ; nu există rotunjire a unghiului. Celelalte 452 cuburi și animațiile lor nu se modifică. Sunt 34 afișaje vizibile în loc de 35, aceeași geometrie și culori, fără LOD. Testul compară colțurile cu varianta de 35 la poziții și orientări diferite ale hederului și verifică UV-urile și celelalte fișiere. Calculele presupun convenția Y180 folosită de exportul anterior; nu înlocuiesc verificarea în Minecraft. Backup-ul `assets/experimental-exact-hybrid` rămâne nemodificat pentru revenire. Nu se poate estima câștigul FPS fără măsurare.

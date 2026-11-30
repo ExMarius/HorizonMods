@@ -50,7 +50,6 @@ final class Cl1000Parts {
         new Part("combina_cereale_0057", "header_assembly", 82.50000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0058", "header_assembly", 15.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0059", "reel", 0.00000000F, 0.00000000F, 0.00000000F),
-        new Part("combina_cereale_0064", "intake_auger", 45.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0065", "unloading_auger", 0.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0074", "wheel_fl", 0.00000000F, 0.00000000F, 0.00000000F),
         new Part("combina_cereale_0079", "wheel_fr", 0.00000000F, 0.00000000F, 0.00000000F),

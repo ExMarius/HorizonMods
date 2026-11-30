@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parent/'assets'
 
 class PaintAssetsTest(unittest.TestCase):
  def test_original_assets_are_preserved(self):
-  with zipfile.ZipFile(ROOT/'experimental-exact-hybrid/cl1000-cereale-parts.zip') as old, zipfile.ZipFile(ROOT/'cl1000-cereale-parts.zip') as new:
+  with zipfile.ZipFile(ROOT/'experimental-fixed-header/cl1000-cereale-parts.zip') as old, zipfile.ZipFile(ROOT/'cl1000-cereale-parts.zip') as new:
    for n in old.namelist():self.assertEqual(old.read(n),new.read(n),n)
  def test_masks_change_red_only(self):
   with zipfile.ZipFile(ROOT/'cl1000-cereale-parts.zip') as z:
@@ -66,7 +66,7 @@ class PaintAssetsTest(unittest.TestCase):
      self.assertEqual(layers[1]['tints'][0]['type'],'minecraft:dye')
      overlay=model(name+'_paint_overlay');self.assertEqual(overlay['display'],original['display'])
      self.assertEqual(overlay['elements'],expected_overlay)
-   self.assertEqual(35,len(manifest['parts']))
+   self.assertEqual(34,len(manifest['parts']))
    # Previously every face containing red received a duplicate quad.
    self.assertEqual({'plain':988,'red_only':369,'mixed':1361},counts)
 if __name__=='__main__':unittest.main()
