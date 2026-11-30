@@ -1,7 +1,7 @@
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path'),{execFile}=require('node:child_process');
 const root=__dirname,cl=path.resolve(root,'..'),viewer=path.resolve(root,'../../../vizualizator-glb');
 const archive=path.join(cl,process.env.WHEEL_CANDIDATE==='1'?'assets/experimental-new-wheels/cl1000-cereale-parts.zip':'assets/cl1000-cereale-parts.zip'),workspace=path.resolve(cl,'../../../..');
-const files={'/':'index.html','/bucati':'folders.html','/folders.html':'folders.html','/folders.js':'folders.js','/displays':'index.html','/index.html':'index.html','/user-model.bbmodel':path.join(workspace,'downloads/CL1000-reasamblat-pe-bucati.bbmodel'),'/bbmodel.js':path.join(viewer,'bbmodel.js'),'/app.js':'app.js','/render.js':'render.js','/style.css':'style.css','/manifest.json':path.join(cl,'assets/cl1000-cereale-manifest.json')};
+const files={'/':'index.html','/bucati':'folders.html','/folders.html':'folders.html','/folders.js':'folders.js','/displays':'index.html','/index.html':'index.html','/user-model.bbmodel':path.join(workspace,'downloads/CL1000-reasamblat-pe-bucati.bbmodel'),'/bbmodel.js':path.join(viewer,'bbmodel.js'),'/app.js':'app.js','/render.js':'render.js','/style.css':'style.css','/manifest.json':path.join(cl,process.env.WHEEL_CANDIDATE==='1'?'assets/experimental-new-wheels/cl1000-cereale-manifest.json':'assets/cl1000-cereale-manifest.json')};
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.bbmodel':'application/json; charset=utf-8'};
 http.createServer((req,res)=>{
  if(!['GET','HEAD'].includes(req.method))return res.writeHead(405).end();

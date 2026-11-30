@@ -7,14 +7,16 @@ import unittest
 import zipfile
 from pathlib import Path
 from PIL import Image
-from build_wheel_candidate import SOURCE, TARGET, WHEELS, build
+from build_wheel_candidate import SOURCE, TARGET, MANIFEST, WHEELS, build
 
 
 class WheelsTest(unittest.TestCase):
     def test_rebuild_is_reproducible(self):
+        manifest_before = MANIFEST.read_bytes()
         with zipfile.ZipFile(TARGET) as archive:
             before = {name: archive.read(name) for name in archive.namelist()}
         build()
+        self.assertEqual(manifest_before, MANIFEST.read_bytes())
         with zipfile.ZipFile(TARGET) as archive:
             self.assertEqual(set(before), set(archive.namelist()))
             for name, data in before.items():
@@ -45,8 +47,8 @@ class WheelsTest(unittest.TestCase):
                 base = json.loads(new.read(prefix + '_paint_base.json'))
                 overlay = json.loads(new.read(prefix + '_paint_overlay.json'))
                 self.assertEqual(model['display'], source['display'])
-                self.assertEqual(len(model['elements']), 17)
-                self.assertEqual(len(base['elements']), 17)
+                self.assertEqual(len(model['elements']), 18)
+                self.assertEqual(len(base['elements']), 18)
                 self.assertEqual(len(overlay['elements']), 1)
                 self.assertEqual(model['elements'][1:], base['elements'][1:])
                 self.assertEqual(model['elements'][0]['from'], overlay['elements'][0]['from'])
@@ -54,27 +56,36 @@ class WheelsTest(unittest.TestCase):
                 original = source['elements'][1]
                 radius = 8 - original['from'][2]
                 width = original['to'][0] - original['from'][0]
-                for segment in model['elements'][1:]:
+                for segment in model['elements'][2:]:
                     self.assertAlmostEqual(width, segment['to'][0] - segment['from'][0])
                     self.assertEqual(5, len(segment['faces']))
                     self.assertFalse(any('tintindex' in face for face in segment['faces'].values()))
                     self.assertTrue(all(-16 <= v <= 32 for v in segment['from'] + segment['to']))
                     if 'rotation' in segment:
                         self.assertIn(segment['rotation']['angle'], (-45, -22.5, 22.5, 45))
-                # Sample a circle inside the radial sidewall: no gaps between
-                # the 16 tiles, including at native rotation boundaries.
-                for i in range(1440):
-                    angle = 2 * math.pi * i / 1440
-                    y, z = .82 * radius * math.cos(angle), .82 * radius * math.sin(angle)
-                    covered = False
-                    for segment in model['elements'][1:]:
-                        turn = math.radians(segment.get('rotation', {}).get('angle', 0))
-                        yy = math.cos(turn) * y + math.sin(turn) * z + 8
-                        zz = -math.sin(turn) * y + math.cos(turn) * z + 8
-                        if segment['from'][1] - 1e-8 <= yy <= segment['to'][1] + 1e-8 and segment['from'][2] - 1e-8 <= zz <= segment['to'][2] + 1e-8:
-                            covered = True
-                            break
-                    self.assertTrue(covered, (n, i))
+                # The internal web meets the radial tiles at every angle,
+                # including the full interval from the hub to the sidewall.
+                web = model['elements'][1]
+                self.assertEqual(set(web['faces']), {'east', 'west'})
+                self.assertLess(web['from'][0], model['elements'][0]['to'][0])
+                self.assertGreater(web['to'][0], model['elements'][0]['from'][0])
+                for radial in (.0, .25, .5, .60, .62, .65, .68, .72, .82, .97):
+                    for i in range(720):
+                        angle = 2 * math.pi * i / 720
+                        y, z = radial * radius * math.cos(angle), radial * radius * math.sin(angle)
+                        covered = web['from'][1] <= y + 8 <= web['to'][1] and web['from'][2] <= z + 8 <= web['to'][2]
+                        for segment in model['elements'][2:]:
+                            if covered:
+                                break
+                            turn = math.radians(segment.get('rotation', {}).get('angle', 0))
+                            yy = math.cos(turn) * y + math.sin(turn) * z + 8
+                            zz = -math.sin(turn) * y + math.cos(turn) * z + 8
+                            covered = segment['from'][1] - 1e-8 <= yy <= segment['to'][1] + 1e-8 and segment['from'][2] - 1e-8 <= zz <= segment['to'][2] + 1e-8
+                        self.assertTrue(covered, (n, radial, i))
+        manifest = json.loads(MANIFEST.read_text())
+        self.assertEqual(len(manifest['parts']), 22)
+        self.assertEqual(sum(p['element_count'] for p in manifest['parts']), 457)
+        self.assertTrue(all(p['element_count'] == 18 for p in manifest['parts'] if p['item_model'][-4:] in WHEELS))
 
 
 if __name__ == '__main__':

@@ -164,7 +164,7 @@ jobs:
           python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
             /tmp/cl1000/HorizonOffRoader-1.21.4.zip \
             vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-parts.zip \
-            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-manifest.json \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-manifest.json \
             /tmp/cl1000/HorizonCL1000-candidate.zip \
             --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918
           sha256sum /tmp/cl1000/HorizonCL1000-candidate.zip vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
@@ -239,7 +239,7 @@ jobs:
           python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
             /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip \
             vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-parts.zip \
-            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/cl1000-cereale-manifest.json \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-manifest.json \
             /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip \
             --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918
       - name: Publish experimental resource pack
