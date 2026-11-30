@@ -15,13 +15,23 @@ final class CombineMotion {
 
     /** Limit lateral acceleration as speed rises, while keeping a tight
      * turning circle for slow field manoeuvres. No claim of tire simulation. */
-    static float steeringLimit(double speedBps, double speedLimit) {
-        if (!Double.isFinite(speedBps) || !Double.isFinite(speedLimit) || speedLimit <= 0D) return 40F;
+    static float steeringLimit(double speedBps, double speedLimit, boolean reverse) {
+        // Reverse retains the setting the player approved. Forward uses a
+        // larger turning circle and a lower lateral acceleration limit.
+        float maximum = reverse ? 40F : 32F;
+        if (!Double.isFinite(speedBps) || !Double.isFinite(speedLimit) || speedLimit <= 0D) return maximum;
         double speed = Math.abs(speedBps);
-        if (speed < 0.01D) return 40F;
+        if (speed < 0.01D) return maximum;
         double wheelbase = (4.58166D + 48.68009D) * LandVehicleSpec.CL1000_SCALE / 16D;
-        double angle = Math.toDegrees(Math.atan(1.4D * wheelbase / (speed * speed)));
-        return (float) Math.max(0D, Math.min(40D, angle));
+        double lateralAcceleration = reverse ? 1.4D : 0.8D;
+        double angle = Math.toDegrees(Math.atan(lateralAcceleration * wheelbase / (speed * speed)));
+        return (float) Math.max(0D, Math.min(maximum, angle));
+    }
+
+    /** Use actual travel rather than the pressed pedal when coasting or braking. */
+    static boolean reverseTravel(Vector forward, Vector motion, float throttle) {
+        double signed = forward.getX() * motion.getX() + forward.getZ() * motion.getZ();
+        return Math.abs(signed) > 1.0E-5D ? signed < 0D : throttle < 0F;
     }
 
     /** Preserve only the part of the planned turn supported by actual travel. */

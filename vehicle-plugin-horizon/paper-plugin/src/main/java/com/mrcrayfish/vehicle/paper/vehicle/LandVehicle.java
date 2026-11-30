@@ -1028,7 +1028,8 @@ public final class LandVehicle {
         float strengthModifier = turnValue != 0.0F ? (combine == null ? 0.05F : 0.07F) : (combine == null ? 0.2F : 0.12F);
         float maxAngle = combine == null ? spec.maxSteeringAngle()
                 : CombineMotion.steeringLimit(horizontalSpeed(), CombineMotion.speedLimit(
-                        plugin.getConfig().getDouble("hud.speed-display-factor", 1.75D)));
+                        plugin.getConfig().getDouble("hud.speed-display-factor", 1.75D)),
+                        CombineMotion.reverseTravel(drivingForward(), motion, throttle));
         steeringAngle += (maxAngle * turnValue - steeringAngle) * strengthModifier;
         if (combine != null) steeringAngle = clamp(steeringAngle, -maxAngle, maxAngle);
     }

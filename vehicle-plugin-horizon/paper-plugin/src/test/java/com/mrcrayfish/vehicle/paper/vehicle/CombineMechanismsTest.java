@@ -44,14 +44,30 @@ class CombineMechanismsTest {
         double limit = CombineMotion.speedLimit(1.75);
         assertEquals(50D, limit * 3.6D * 1.75D, 1e-9);
         assertEquals(limit, CombineMotion.speedLimit(Double.NaN), 1e-9);
-        assertEquals(40F, CombineMotion.steeringLimit(0, limit), 1e-6);
-        assertEquals(40F, CombineMotion.steeringLimit(1, limit), 1e-6);
-        double slow = CombineMotion.steeringLimit(4, limit);
-        double fast = CombineMotion.steeringLimit(limit, limit);
+        assertEquals(40F, CombineMotion.steeringLimit(0, limit, true), 1e-6);
+        assertEquals(40F, CombineMotion.steeringLimit(1, limit, true), 1e-6);
+        assertEquals(32F, CombineMotion.steeringLimit(0, limit, false), 1e-6);
+        double slow = CombineMotion.steeringLimit(4, limit, true);
+        double fast = CombineMotion.steeringLimit(limit, limit, true);
         assertTrue(fast > 0 && fast < slow && slow < 40);
-        assertEquals(fast, CombineMotion.steeringLimit(-limit, limit), 1e-6);
+        assertEquals(fast, CombineMotion.steeringLimit(-limit, limit, true), 1e-6);
+        double forwardFast = CombineMotion.steeringLimit(limit, limit, false);
+        assertTrue(forwardFast < fast);
         double wheelbase = (4.58166D + 48.68009D) * LandVehicleSpec.CL1000_SCALE / 16D;
         assertTrue(limit * limit * Math.tan(Math.toRadians(fast)) / wheelbase <= 1.40001D);
+        assertTrue(limit * limit * Math.tan(Math.toRadians(forwardFast)) / wheelbase <= .80001D);
+        for (double speed : new double[] {0, 1, 2, 4, 8}) {
+            double oldReverse = speed == 0 ? 40D : Math.min(40D, Math.toDegrees(Math.atan(1.4D * wheelbase / (speed * speed))));
+            assertEquals(oldReverse, CombineMotion.steeringLimit(speed, limit, true), 1e-5);
+        }
+    }
+
+    @Test void steeringDirectionUsesActualTravelBeforePedal() {
+        var forward = new org.bukkit.util.Vector(0, 0, 1);
+        assertTrue(CombineMotion.reverseTravel(forward, new org.bukkit.util.Vector(0, 0, -1), 1));
+        assertFalse(CombineMotion.reverseTravel(forward, new org.bukkit.util.Vector(0, 0, 1), -1));
+        assertTrue(CombineMotion.reverseTravel(forward, new org.bukkit.util.Vector(), -1));
+        assertFalse(CombineMotion.reverseTravel(forward, new org.bukkit.util.Vector(), 1));
     }
 
     @Test void wheelRotationMatchesCircumferenceAndReverse() {
