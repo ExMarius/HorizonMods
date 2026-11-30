@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {makePart,partPose,descriptions} from './render.js';
 const base=process.env.PREVIEW_URL||'http://127.0.0.1:4188';
 const get=async path=>{const r=await fetch(base+path);assert.equal(r.status,200,path);return r.json()};
+const userModel=await get('/user-model.bbmodel');assert.equal(userModel.elements.length,453);assert.equal(userModel.outliner.length,9);
 const manifest=await get('/manifest.json'),bones=Object.fromEntries(manifest.bones.map(x=>[x.name,x]));
 assert.equal(manifest.parts.length,22);assert.equal(manifest.parts.reduce((n,p)=>n+p.element_count,0),453);
 const textures={'vehicle:item/combina/cereale/t0':new THREE.Texture(),'vehicle:item/combina/cereale/t1':new THREE.Texture()};
@@ -19,6 +20,6 @@ for(const part of manifest.parts){
  if(part.bone==='reel')assert.ok(a.rotation.angleTo(b.rotation)>.1);
  if(part.bone==='unloading_auger')assert.ok(a.rotation.angleTo(b.rotation)>.1);
 }
-for(const url of ['/','/app.js','/render.js','/style.css','/textures/t0.png','/textures/t1.png','/three/build/three.module.js','/three/examples/jsm/controls/OrbitControls.js'])assert.equal((await fetch(base+url)).status,200,url);
+for(const url of ['/','/folders.js','/bbmodel.js','/app.js','/render.js','/style.css','/textures/t0.png','/textures/t1.png','/three/build/three.module.js','/three/examples/jsm/controls/OrbitControls.js'])assert.equal((await fetch(base+url)).status,200,url);
 assert.equal((await fetch(base+'/models/../../server.cjs')).status,404);
 console.log(`OK: 22 displays, 453 cuboids, ${faces} faces; all assets and poses checked.`);
