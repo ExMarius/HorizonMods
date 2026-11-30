@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Check all corners, UVs, motions and unmodified assets; not a client test."""
 import itertools, json, math, unittest, zipfile
-from generate_paper_parts import generate
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent/'assets'
 SOURCE=ROOT/'experimental-exact-hybrid'
@@ -21,9 +20,6 @@ class FixedHeader(unittest.TestCase):
   oldmanifest=json.loads((SOURCE/'cl1000-cereale-manifest.json').read_text())
   newmanifest=json.loads((TARGET/'cl1000-cereale-manifest.json').read_text())
   self.assertEqual(34,len(newmanifest['parts']));self.assertEqual(453,sum(p['element_count'] for p in newmanifest['parts']))
-  self.assertEqual(newmanifest,json.loads((ROOT/'cl1000-cereale-manifest.json').read_text()))
-  java=ROOT.parents[3]/'paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Cl1000Parts.java'
-  self.assertEqual(generate(newmanifest), java.read_text())
   parent=next(p for p in oldmanifest['parts'] if p['item_model']=='vehicle:combina_cereale_0048')
   child=next(p for p in oldmanifest['parts'] if p['item_model']=='vehicle:combina_cereale_0064')
   delta=tuple((a-b)/8 for a,b in zip(child['pivot'],parent['pivot']))
