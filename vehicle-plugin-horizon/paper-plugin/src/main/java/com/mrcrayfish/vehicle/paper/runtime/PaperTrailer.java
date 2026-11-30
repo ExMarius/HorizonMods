@@ -206,18 +206,18 @@ public final class PaperTrailer {
             rig.updateHarrow(visualLocation,drawbarPitch,wheelRotation,harrowDiscs,harrowState.position(),target!=null);
         }
         if (spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER) {
-            Location visual=location;
+            Location seederVisual=location;
             boolean aligned=false;
             float pitch=0;
             if (target != null && pullerType == PullerType.VEHICLE) {
                 var pose=SeederHitchKinematics.solve(location.getX(),location.getZ(),location.getYaw(),
                         location.getY(),target.hitch().getX(),target.hitch().getY(),target.hitch().getZ());
                 if (pose != null && Math.hypot(pose.x()-location.getX(),pose.z()-location.getZ()) <= .125D) {
-                    visual=location.clone(); visual.setX(pose.x()); visual.setZ(pose.z()); visual.setYaw(pose.yaw());
+                    seederVisual=location.clone(); seederVisual.setX(pose.x()); seederVisual.setZ(pose.z()); seederVisual.setYaw(pose.yaw());
                     pitch=pose.pitch(); aligned=true;
                 }
             }
-            rig.updateSeeder(visual,wheelRotation,pitch,pullerType == PullerType.VEHICLE);
+            rig.updateSeeder(seederVisual,wheelRotation,pitch,pullerType == PullerType.VEHICLE);
             Player driver=manager.ploughDriver(this);
             if (aligned && driver != null) SeederWorkController.work(previous,location,driver,inventory,true,onGround);
         }
