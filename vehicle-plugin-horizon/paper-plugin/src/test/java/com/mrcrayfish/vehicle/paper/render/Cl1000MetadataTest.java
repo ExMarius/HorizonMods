@@ -73,6 +73,32 @@ class Cl1000MetadataTest {
         assertNotEquals(fixedA, Cl1000Rig.headerChildRotation("reel", header, 125F));
         assertEquals(new org.joml.Quaternionf().rotateX(.27F), header); // no mutation
     }
+    @Test void fixedBodyAndSeatStayStillWhileHeaderReelPipeAndWheelsArticulate() {
+        var header = new org.joml.Quaternionf().rotateX(.25F);
+        var identity = new org.joml.Quaternionf();
+        for (String bone : new String[] {"body", "seat_driver"}) {
+            assertEquals(identity, Cl1000Rig.boneAnimation(bone, header, (float) Math.toRadians(-90), 110, 100, 80, 20));
+        }
+        assertEquals(header, Cl1000Rig.boneAnimation("header_assembly", header, (float) Math.toRadians(-90), 110, 100, 80, 20));
+        assertEquals(header, Cl1000Rig.boneAnimation("intake_auger", header, (float) Math.toRadians(-90), 110, 100, 80, 20));
+        for (String bone : new String[] {"reel", "unloading_auger", "wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"}) {
+            assertNotEquals(identity, Cl1000Rig.boneAnimation(bone, header, (float) Math.toRadians(-90), 110, 100, 80, 20), bone);
+        }
+    }
+    @Test void extractedBoneAnimationMatchesPreviousFormulas() {
+        var header = new org.joml.Quaternionf().rotateX(.27925268F);
+        for (float v : new float[] {-180F, -30F, 0F, 25F, 100F, 360F}) {
+            float radians = (float) Math.toRadians(v);
+            float pipe = (float) Math.toRadians(-Math.max(0F, Math.min(90F, v)));
+            var expectedPipe = new org.joml.Quaternionf().rotateY(pipe);
+            var expectedFront = new org.joml.Quaternionf().rotateX(radians);
+            var expectedRear = new org.joml.Quaternionf().rotateY((float) Math.toRadians(Math.max(-30F, Math.min(30F, -v)))).rotateX(radians);
+            assertEquals(expectedPipe, Cl1000Rig.boneAnimation("unloading_auger", header, pipe, v, v, v, v));
+            assertEquals(expectedFront, Cl1000Rig.boneAnimation("wheel_fl", header, pipe, v, v, v, v));
+            assertEquals(expectedRear, Cl1000Rig.boneAnimation("wheel_rl", header, pipe, v, v, v, v));
+            assertEquals(new org.joml.Quaternionf(header).rotateX(radians), Cl1000Rig.boneAnimation("reel", header, pipe, v, v, v, v));
+        }
+    }
     @Test void worldRotationMatchesExistingRigCoordinatesAtAnyYaw() {
         var chassis = new org.joml.Quaternionf().rotateX(.2F);
         var pivot = new org.joml.Vector3f(1.2F, 2.3F, -3.4F);

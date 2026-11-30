@@ -141,7 +141,8 @@ final class Cl1000Rig {
         for (Piece piece : pieces) {
             Cl1000Parts.Part part = piece.part();
             Vector3f pivot = point(piece.bone());
-            Quaternionf animation = new Quaternionf();
+            Quaternionf animation = boneAnimation(part.bone(), headerRotation, pipe,
+                    reelDegrees, frontSpinDegrees, rearSpinDegrees, steeringDegrees);
             boolean wheel = part.bone().startsWith("wheel_");
             // Move the narrower tire toward the chassis by half the removed
             // width, keeping its inner face at the original attachment point.
@@ -150,19 +151,10 @@ final class Cl1000Rig {
                         ? 6.01342F * PIXEL : 4.29530F * PIXEL;
                 pivot.x -= Math.signum(pivot.x) * halfWidth * (1F - WHEEL_WIDTH);
             }
-            switch (part.bone()) {
-                case "header_assembly" -> animation.set(headerRotation);
-                case "reel", "intake_auger" -> {
-                    pivot.sub(headerPivot);
-                    headerRotation.transform(pivot);
-                    pivot.add(headerPivot);
-                    animation.set(headerChildRotation(part.bone(), headerRotation, reelDegrees));
-                }
-                case "unloading_auger" -> animation.rotateY(pipe);
-                case "wheel_fl", "wheel_fr" -> animation.rotateX(radians(frontSpinDegrees));
-                case "wheel_rl", "wheel_rr" -> animation.rotateY(radians(Math.max(-30F, Math.min(30F, -steeringDegrees))))
-                        .rotateX(radians(rearSpinDegrees));
-                default -> { }
+            if (part.bone().equals("reel") || part.bone().equals("intake_auger")) {
+                pivot.sub(headerPivot);
+                headerRotation.transform(pivot);
+                pivot.add(headerPivot);
             }
             Quaternionf partRotation = new Quaternionf()
                     .rotateZ(radians(part.rotationZ()))
@@ -195,6 +187,22 @@ final class Cl1000Rig {
         }
         lastAnchor = anchor.clone();
         lastPose = pose;
+    }
+
+    /** Only explicitly articulated bones receive an independent animation.
+     *  Body, cab and seat remain rigidly attached to the chassis. */
+    static Quaternionf boneAnimation(String bone, Quaternionf header, float pipeRadians,
+                                     float reelDegrees, float frontSpin, float rearSpin, float steering) {
+        return switch (bone) {
+            case "header_assembly" -> new Quaternionf(header);
+            case "reel", "intake_auger" -> headerChildRotation(bone, header, reelDegrees);
+            case "unloading_auger" -> new Quaternionf().rotateY(pipeRadians);
+            case "wheel_fl", "wheel_fr" -> new Quaternionf().rotateX(radians(frontSpin));
+            case "wheel_rl", "wheel_rr" -> new Quaternionf()
+                    .rotateY(radians(Math.max(-30F, Math.min(30F, -steering))))
+                    .rotateX(radians(rearSpin));
+            default -> new Quaternionf();
+        };
     }
 
     // The intake is a fixed part of the header, not a spinning auger. It

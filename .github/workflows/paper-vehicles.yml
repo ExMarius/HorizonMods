@@ -122,8 +122,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install paint-mask test dependency
-        run: python3 -m pip install Pillow==11.3.0
+      - name: Install combine test dependencies
+        run: python3 -m pip install Pillow==11.3.0 numpy==2.2.6 scipy==1.15.3
       - name: Validate paint masks and model geometry
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_paintable.py
       - name: Validate compact combine assets
@@ -144,6 +144,8 @@ jobs:
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_audit.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
+      - name: Validate user folder motion against exported bones
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_folder_motion.py
       - name: Compile plugin and run targeted combine unit checks
         run: >-
           ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test
@@ -186,8 +188,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install paint-mask test dependency
-        run: python3 -m pip install Pillow==11.3.0
+      - name: Install combine test dependencies
+        run: python3 -m pip install Pillow==11.3.0 numpy==2.2.6 scipy==1.15.3
       - name: Validate paint masks and model geometry
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_paintable.py
       - name: Validate compact combine assets
@@ -208,6 +210,8 @@ jobs:
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_audit.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
+      - name: Validate user folder motion against exported bones
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_folder_motion.py
       - name: Compile and run targeted combine checks
         run: |
           set -o pipefail
