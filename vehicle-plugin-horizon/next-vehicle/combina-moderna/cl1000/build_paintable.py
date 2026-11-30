@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parent
 ASSETS=ROOT/'assets'
-SOURCE=ASSETS/'experimental-quarter-turns'/'cl1000-cereale-parts.zip'
+SOURCE=ASSETS/'experimental-nested-merges'/'cl1000-cereale-parts.zip'
 OUTPUT=ASSETS/'cl1000-cereale-parts.zip'
 manifest=json.loads((ASSETS/'cl1000-cereale-manifest.json').read_text())
 

@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent
 class CompactWheelAssets(unittest.TestCase):
     def test_wheels_have_one_display_and_unchanged_cube_counts(self):
         manifest = json.loads((ROOT / 'assets/cl1000-cereale-manifest.json').read_text())
-        self.assertEqual(26, len(manifest['parts']))
+        self.assertEqual(22, len(manifest['parts']))
         self.assertEqual(453, sum(p['element_count'] for p in manifest['parts']))
         with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as z:
             self.assertIsNone(z.testzip())
@@ -36,7 +36,7 @@ class CompactWheelAssets(unittest.TestCase):
 
     def test_candidate_is_the_experimental_export(self):
         with zipfile.ZipFile(ROOT / 'assets/cl1000-cereale-parts.zip') as current, \
-             zipfile.ZipFile(ROOT / 'assets/experimental-quarter-turns/cl1000-cereale-parts.zip') as backup:
+             zipfile.ZipFile(ROOT / 'assets/experimental-nested-merges/cl1000-cereale-parts.zip') as backup:
             for name in backup.namelist():
                 self.assertEqual(backup.read(name), current.read(name), name)
 

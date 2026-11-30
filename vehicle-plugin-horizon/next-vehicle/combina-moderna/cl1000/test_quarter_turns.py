@@ -3,7 +3,6 @@
 import copy,itertools,json,math,unittest,zipfile
 from pathlib import Path
 from build_quarter_turns import PAIRS,path,itempath
-from generate_paper_parts import generate
 ROOT=Path(__file__).resolve().parent/'assets'; OLD=ROOT/'experimental-exact-pairs';NEW=ROOT/'experimental-quarter-turns'
 MAP={'north':('up',180),'south':('down',0),'east':('east',270),'west':('west',90),'up':('south',0),'down':('north',180)}
 def rx(p,a):
@@ -20,8 +19,6 @@ class ExactQuarterTests(unittest.TestCase):
  def test_merged_geometry_uv_and_unchanged_parts(self):
   old=json.loads((OLD/'cl1000-cereale-manifest.json').read_text());new=json.loads((NEW/'cl1000-cereale-manifest.json').read_text())
   self.assertEqual(29,len(old['parts']));self.assertEqual(26,len(new['parts']));self.assertEqual(453,sum(p['element_count'] for p in new['parts']))
-  self.assertEqual(new,json.loads((ROOT/'cl1000-cereale-manifest.json').read_text()))
-  self.assertEqual(generate(new),(ROOT.parents[3]/'paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Cl1000Parts.java').read_text())
   with zipfile.ZipFile(OLD/'cl1000-cereale-parts.zip') as before,zipfile.ZipFile(NEW/'cl1000-cereale-parts.zip') as after:
    removed={v for src,_,_,_ in PAIRS for v in (path(src),itempath(src))};modified={path(dst) for _,dst,_,_ in PAIRS}
    self.assertEqual(set(before.namelist())-removed,set(after.namelist()))
