@@ -122,8 +122,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install combine test dependencies
-        run: python3 -m pip install Pillow==11.3.0 numpy==2.2.6 scipy==1.15.3
+      - name: Install paint-mask test dependency
+        run: python3 -m pip install Pillow==11.3.0
       - name: Validate paint masks and model geometry
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_paintable.py
       - name: Validate compact combine assets
@@ -188,8 +188,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Install combine test dependencies
-        run: python3 -m pip install Pillow==11.3.0 numpy==2.2.6 scipy==1.15.3
+      - name: Install paint-mask test dependency
+        run: python3 -m pip install Pillow==11.3.0
       - name: Validate paint masks and model geometry
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_paintable.py
       - name: Validate compact combine assets
