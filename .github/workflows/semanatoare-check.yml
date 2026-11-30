@@ -25,13 +25,17 @@ jobs:
           python3 -m unittest discover -s vehicle-plugin-horizon/next-vehicle/utb/semanatoare -v
           node vehicle-plugin-horizon/next-vehicle/utb/semanatoare/test_hitch.mjs
       - name: Compile plugin and run seeder and compatibility tests
-        run: >-
-          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test
-          --tests com.mrcrayfish.vehicle.paper.runtime.SeederHitchKinematicsTest
-          --tests com.mrcrayfish.vehicle.paper.runtime.SeederPlantingRulesTest
-          --tests com.mrcrayfish.vehicle.paper.render.SeederRigTest
-          --tests com.mrcrayfish.vehicle.paper.vehicle.TrailerSpecTest
-          --tests com.mrcrayfish.vehicle.paper.runtime.DiscHarrowKinematicsTest
+        run: |
+          set -o pipefail
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test \
+            --tests com.mrcrayfish.vehicle.paper.runtime.SeederHitchKinematicsTest \
+            --tests com.mrcrayfish.vehicle.paper.runtime.SeederPlantingRulesTest \
+            --tests com.mrcrayfish.vehicle.paper.render.SeederRigTest \
+            --tests com.mrcrayfish.vehicle.paper.vehicle.TrailerSpecTest \
+            --tests com.mrcrayfish.vehicle.paper.runtime.DiscHarrowKinematicsTest 2>&1 | tee /tmp/seeder-build.log || {
+              python3 -c "from pathlib import Path; lines=Path('/tmp/seeder-build.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-40:])[:10000])"
+              exit 1
+            }
       - name: Package seeder candidate, not for deployment
         run: |
           mkdir -p /tmp/seeder-candidate
