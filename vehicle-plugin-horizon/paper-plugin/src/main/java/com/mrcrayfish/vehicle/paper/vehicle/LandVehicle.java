@@ -301,7 +301,10 @@ public final class LandVehicle {
                 ? -clamp(steeringAngle * 2.0F, (float) (-spec.maxSteeringAngle() * steeringMultiplier),
                         (float) (spec.maxSteeringAngle() * steeringMultiplier))
                 : steeringAngle;
-        renderWheelAngle += (targetRenderAngle - renderWheelAngle) * 0.3F;
+        // CL1000 input is already smoothed; a second filter made the visual
+        // rear wheels lag behind the steering actually used by the physics.
+        if (combine != null) renderWheelAngle = steeringAngle;
+        else renderWheelAngle += (targetRenderAngle - renderWheelAngle) * 0.3F;
         if (!stationaryWithIdleInput(driver)) {
             updateWheelPositions();
         }
@@ -1015,7 +1018,7 @@ public final class LandVehicle {
         handbraking = input.handbrake();
 
         float turnValue = clamp(input.steeringDirection(), -1.0F, 1.0F);
-        float strengthModifier = turnValue != 0.0F ? 0.05F : 0.2F;
+        float strengthModifier = turnValue != 0.0F ? (combine == null ? 0.05F : 0.12F) : 0.2F;
         float maxAngle = combine == null ? spec.maxSteeringAngle()
                 : CombineMotion.steeringLimit(horizontalSpeed(), CombineMotion.speedLimit(
                         plugin.getConfig().getDouble("hud.speed-display-factor", 1.75D)));
@@ -1233,6 +1236,18 @@ public final class LandVehicle {
             return;
         }
         double direction = drivingForward().dot(normalized(motion));
+        if (combine != null) {
+            // One full turn per circumference, with the actual unequal wheel
+            // radii from the CL1000 model. Other vehicles keep their old logic.
+            if (onGround) {
+                double distance = Math.hypot(motion.getX(), motion.getZ()) * direction;
+                double frontRadius = 12.88591D * LandVehicleSpec.CL1000_SCALE / 16D;
+                double rearRadius = 8.61924D * LandVehicleSpec.CL1000_SCALE / 16D;
+                frontWheelRotation = wrapDegrees(frontWheelRotation + CombineMotion.wheelRotationDelta(distance, frontRadius));
+                rearWheelRotation = wrapDegrees(rearWheelRotation + CombineMotion.wheelRotationDelta(distance, rearRadius));
+            }
+            return;
+        }
         if (onGround || throttle != 0.0F) {
             rearWheelRotationSpeed = (float) (motion.length() * direction * 20.0D);
         } else {

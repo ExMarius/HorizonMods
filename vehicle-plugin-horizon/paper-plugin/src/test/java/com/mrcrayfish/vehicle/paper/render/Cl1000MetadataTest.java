@@ -92,7 +92,7 @@ class Cl1000MetadataTest {
             float pipe = (float) Math.toRadians(-Math.max(0F, Math.min(90F, v)));
             var expectedPipe = new org.joml.Quaternionf().rotateY(pipe);
             var expectedFront = new org.joml.Quaternionf().rotateX(radians);
-            var expectedRear = new org.joml.Quaternionf().rotateY((float) Math.toRadians(Math.max(-30F, Math.min(30F, -v)))).rotateX(radians);
+            var expectedRear = new org.joml.Quaternionf().rotateY((float) Math.toRadians(Math.max(-45F, Math.min(45F, -v)))).rotateX(radians);
             assertEquals(expectedPipe, Cl1000Rig.boneAnimation("unloading_auger", header, pipe, v, v, v, v));
             assertEquals(expectedFront, Cl1000Rig.boneAnimation("wheel_fl", header, pipe, v, v, v, v));
             assertEquals(expectedRear, Cl1000Rig.boneAnimation("wheel_rl", header, pipe, v, v, v, v));

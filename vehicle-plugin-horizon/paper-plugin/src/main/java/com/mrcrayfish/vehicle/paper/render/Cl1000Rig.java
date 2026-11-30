@@ -199,7 +199,7 @@ final class Cl1000Rig {
             case "unloading_auger" -> new Quaternionf().rotateY(pipeRadians);
             case "wheel_fl", "wheel_fr" -> new Quaternionf().rotateX(radians(frontSpin));
             case "wheel_rl", "wheel_rr" -> new Quaternionf()
-                    .rotateY(radians(Math.max(-30F, Math.min(30F, -steering))))
+                    .rotateY(radians(Math.max(-45F, Math.min(45F, -steering))))
                     .rotateX(radians(rearSpin));
             default -> new Quaternionf();
         };

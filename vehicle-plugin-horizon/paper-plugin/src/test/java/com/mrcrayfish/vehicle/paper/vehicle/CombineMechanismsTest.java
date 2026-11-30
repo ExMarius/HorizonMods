@@ -44,9 +44,16 @@ class CombineMechanismsTest {
         double limit = CombineMotion.speedLimit(1.75);
         assertEquals(50D, limit * 3.6D * 1.75D, 1e-9);
         assertEquals(limit, CombineMotion.speedLimit(Double.NaN), 1e-9);
-        assertEquals(30F, CombineMotion.steeringLimit(0, limit), 1e-6);
-        assertEquals(12F, CombineMotion.steeringLimit(limit, limit), 1e-6);
-        assertEquals(12F, CombineMotion.steeringLimit(2 * limit, limit), 1e-6);
+        assertEquals(45F, CombineMotion.steeringLimit(0, limit), 1e-6);
+        assertEquals(16F, CombineMotion.steeringLimit(limit, limit), 1e-6);
+        assertEquals(16F, CombineMotion.steeringLimit(2 * limit, limit), 1e-6);
+    }
+
+    @Test void wheelRotationMatchesCircumferenceAndReverse() {
+        assertEquals(-360F, CombineMotion.wheelRotationDelta(2 * Math.PI * .89, .89), .001F);
+        assertEquals(360F, CombineMotion.wheelRotationDelta(-2 * Math.PI * .89, .89), .001F);
+        assertEquals(0F, CombineMotion.wheelRotationDelta(1, 0), 0F);
+        assertTrue(Math.abs(CombineMotion.wheelRotationDelta(1, .59)) > Math.abs(CombineMotion.wheelRotationDelta(1, .89)));
     }
 
     @Test void rearSteeringKeepsNonSteeringFrontAxleOnItsTravelPath() {
@@ -63,8 +70,15 @@ class CombineMechanismsTest {
         assertEquals(left.heading().getZ(), right.heading().getZ(), 1e-8);
         assertNotEquals(0, left.heading().getX(), 1e-8);
         var frontAfter = position.clone().add(left.displacement()).add(left.heading().clone().multiply(front));
-        assertEquals(10, frontAfter.getX(), 1e-8);
-        assertEquals(20 + front + .2, frontAfter.getZ(), 1e-8);
+        double turn = .2 * Math.tan(Math.toRadians(30)) / (front - rear);
+        assertEquals(10 + .2 * (1 - Math.cos(turn)) / turn, frontAfter.getX(), 1e-8);
+        assertEquals(20 + front + .2 * Math.sin(turn) / turn, frontAfter.getZ(), 1e-8);
+        // Sideways velocity must not drag the non-steering axle sideways.
+        var lateral = CombineMotion.rearSteered(position, forward, new org.bukkit.util.Vector(2, 0, 4), front, rear, 30);
+        assertEquals(left.heading().getX(), lateral.heading().getX(), 1e-8);
+        assertEquals(left.displacement().getX(), lateral.displacement().getX(), 1e-8);
+        var reverse = CombineMotion.rearSteered(position, forward, new org.bukkit.util.Vector(0, 0, -4), front, rear, 30);
+        assertEquals(-left.heading().getX(), reverse.heading().getX(), 1e-8);
         var stopped = CombineMotion.rearSteered(position, forward, new org.bukkit.util.Vector(), front, rear, 30);
         assertEquals(0, stopped.displacement().length(), 1e-8);
     }

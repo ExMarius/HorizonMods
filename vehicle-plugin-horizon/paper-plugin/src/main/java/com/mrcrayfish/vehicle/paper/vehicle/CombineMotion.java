@@ -15,27 +15,36 @@ final class CombineMotion {
 
     /** Reduce high-speed rear-steer input to avoid sudden spins. */
     static float steeringLimit(double speedBps, double speedLimit) {
-        if (!Double.isFinite(speedBps) || !Double.isFinite(speedLimit) || speedLimit <= 0D) return 30F;
-        double fraction = Math.max(0D, Math.min(1D, speedBps / speedLimit));
-        return (float) (30D - 18D * fraction);
+        if (!Double.isFinite(speedBps) || !Double.isFinite(speedLimit) || speedLimit <= 0D) return 45F;
+        double fraction = Math.max(0D, Math.min(1D, Math.abs(speedBps) / speedLimit));
+        return (float) (45D - 29D * fraction);
+    }
+
+    /** Rotation from signed ground travel and the model's wheel radius. */
+    static float wheelRotationDelta(double distance, double radius) {
+        if (!Double.isFinite(distance) || !Double.isFinite(radius) || radius <= 0D) return 0F;
+        return (float) -Math.toDegrees(distance / radius);
     }
 
     static Step rearSteered(Vector position, Vector forward, Vector velocity,
                             double frontOffset, double rearOffset, float steeringDegrees) {
-        Vector front = position.clone().add(forward.clone().multiply(frontOffset));
-        Vector rear = position.clone().add(forward.clone().multiply(rearOffset));
-        front.add(velocity.clone().multiply(.05D));
-        // Rear wheel steering is opposite to the steering input. The front is
-        // the non-steering axle, so reconstruct the body root from that axle.
-        double angle = Math.toRadians(-steeringDegrees);
-        double cos = Math.cos(angle), sin = Math.sin(angle);
-        Vector steered = new Vector(velocity.getX() * cos + velocity.getZ() * sin,
-                velocity.getY(), velocity.getZ() * cos - velocity.getX() * sin);
-        rear.add(steered.multiply(.05D));
-        Vector heading = front.clone().subtract(rear);
-        if (heading.lengthSquared() < 1.0E-8D) heading = forward.clone();
-        else heading.normalize();
+        // Integrate the non-steering front axle along an arc, not along a
+        // sideways velocity left over from the previous tick. This is a
+        // no-slip bicycle approximation; the rear axle still sweeps outward.
+        double wheelbase = frontOffset - rearOffset;
+        if (wheelbase <= 1.0E-6D) return new Step(velocity.clone().multiply(.05D), forward.clone());
+        double distance = (velocity.getX() * forward.getX() + velocity.getZ() * forward.getZ()) * .05D;
+        double angle = Math.toRadians(Math.max(-45F, Math.min(45F, steeringDegrees)));
+        double turn = distance * Math.tan(angle) / wheelbase;
+        double sin = Math.sin(turn), cos = Math.cos(turn);
+        double along = Math.abs(turn) < 1.0E-8D ? distance : distance * sin / turn;
+        double lateral = Math.abs(turn) < 1.0E-8D ? 0D : distance * (1D - cos) / turn;
+        Vector right = new Vector(forward.getZ(), 0D, -forward.getX());
+        Vector heading = forward.clone().multiply(cos).add(right.clone().multiply(sin));
+        Vector front = position.clone().add(forward.clone().multiply(frontOffset))
+                .add(forward.clone().multiply(along)).add(right.multiply(lateral));
         Vector next = front.subtract(heading.clone().multiply(frontOffset));
+        next.setY(position.getY() + velocity.getY() * .05D);
         return new Step(next.subtract(position), heading);
     }
 }
