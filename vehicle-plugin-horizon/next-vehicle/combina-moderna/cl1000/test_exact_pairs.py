@@ -3,7 +3,6 @@
 import itertools,json,math,unittest,zipfile
 from pathlib import Path
 from build_exact_pairs import PAIRS,path,item
-from generate_paper_parts import generate
 ROOT=Path(__file__).resolve().parent/'assets';OLD=ROOT/'experimental-fixed-header';NEW=ROOT/'experimental-exact-pairs'
 def rx(p,a):
  x,y,z=p;c=math.cos(math.radians(a));s=math.sin(math.radians(a));return x,c*y-s*z,s*y+c*z
@@ -18,8 +17,6 @@ class ExactPairsTest(unittest.TestCase):
  def test_preserves_geometry_uv_and_other_files(self):
   old=json.loads((OLD/'cl1000-cereale-manifest.json').read_text());new=json.loads((NEW/'cl1000-cereale-manifest.json').read_text())
   self.assertEqual(34,len(old['parts']));self.assertEqual(29,len(new['parts']));self.assertEqual(453,sum(p['element_count'] for p in new['parts']))
-  self.assertEqual(new,json.loads((ROOT/'cl1000-cereale-manifest.json').read_text()))
-  self.assertEqual(generate(new),(ROOT.parents[3]/'paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Cl1000Parts.java').read_text())
   with zipfile.ZipFile(OLD/'cl1000-cereale-parts.zip') as before, zipfile.ZipFile(NEW/'cl1000-cereale-parts.zip') as after:
    removed={n for src,_ in PAIRS for n in (path(src),item(src))};modified={path(dst) for _,dst in PAIRS}
    self.assertEqual(set(before.namelist())-removed,set(after.namelist()))

@@ -136,6 +136,8 @@ jobs:
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_fixed_header.py
       - name: Validate exact rotation pair merges
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_pairs.py
+      - name: Validate quarter-turn pair merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_quarter_turns.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
       - name: Compile plugin and run targeted combine unit checks
@@ -194,6 +196,8 @@ jobs:
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_fixed_header.py
       - name: Validate exact rotation pair merges
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_pairs.py
+      - name: Validate quarter-turn pair merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_quarter_turns.py
       - name: Validate user's restored combine grouping
         run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
       - name: Compile and run targeted combine checks
