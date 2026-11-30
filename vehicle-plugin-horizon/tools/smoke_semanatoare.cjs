@@ -8,7 +8,7 @@ function check(ok,msg){if(!ok)throw Error(msg+'; messages='+messages.slice(-15).
 bot.on('error',e=>fail(e.message));bot.on('kicked',r=>fail('kicked '+r));bot.on('end',()=>{if(!done)fail('disconnected')});bot.on('messagestr',s=>messages.push(s))
 bot.on('blockUpdate',(a,b)=>{if(a&&b&&a.name==='air'&&b.name==='carrots')planted++})
 async function run(){
- await wait(2000);bot.chat('/fill ~-15 ~-1 ~-15 ~15 ~-1 ~15 farmland');await wait(1200)
+ await wait(2000);bot.chat('/gamerule randomTickSpeed 0');await wait(500);bot.chat('/fill ~-15 ~-1 ~-15 ~15 ~-1 ~15 farmland[moisture=7]');await wait(1200)
  bot.chat('/fill ~-15 ~ ~-15 ~15 ~5 ~15 air');await wait(1200)
  bot.chat('/tp @s ~ ~ ~ 0 0');await wait(1000);bot.chat('/vehicle spawn utb_650');await wait(2500)
  const tractor=Object.values(bot.entities).find(e=>e.name==='interaction');check(tractor,'no tractor')
@@ -22,6 +22,7 @@ async function run(){
  bot.chat('/tp @s ~ ~ ~3');await wait(800);bot.activateEntity(tractor);await wait(2000);check(bot.vehicle,'not mounted');check(planted===0,'planted while stationary')
  const start=tractor.position.clone(),seederStart=seeder.position.clone();const drive=setInterval(()=>bot._client.write('player_input',{inputs:{forward:true}}),50)
  await wait(6000);clearInterval(drive);bot._client.write('player_input',{inputs:{}});await wait(1200)
+ console.log('DIAGNOSTIC',JSON.stringify({start,tractor:tractor.position,seederStart,seeder:seeder.position,planted,nearby:bot.findBlocks({matching:b=>['farmland','dirt','carrots'].includes(b.name),maxDistance:15,count:1000}).reduce((a,p)=>{const n=bot.blockAt(p)?.name;a[n]=(a[n]||0)+1;return a},{})}));
  check(tractor.position.distanceTo(start)>.3,'tractor did not move');check(seeder.position.distanceTo(seederStart)>.15,'seeder did not follow');check(planted>0,'no carrots planted')
  bot.chat('/vehicle save');await wait(1000);done=true;clearTimeout(timer);console.log('Seeder inventory, coupling, towing and carrot planting exercised; rendering and protections not tested.');bot.quit()
 }
