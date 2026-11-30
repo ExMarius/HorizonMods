@@ -24,6 +24,14 @@ async function run(){
  await wait(2500);clearInterval(drive);bot._client.write('player_input',{inputs:{}});await wait(1200)
  console.log('DIAGNOSTIC',JSON.stringify({start,tractor:tractor.position,seederStart,seeder:seeder.position,planted,nearby:bot.findBlocks({matching:b=>['farmland','dirt','carrots'].includes(b.name),maxDistance:15,count:1000}).reduce((a,p)=>{const n=bot.blockAt(p)?.name;a[n]=(a[n]||0)+1;return a},{})}));
  check(tractor.position.distanceTo(start)>.3,'tractor did not move');check(seeder.position.distanceTo(seederStart)>.15,'seeder did not follow');check(planted>0,'no carrots planted')
- bot.chat('/vehicle save');await wait(1000);done=true;clearTimeout(timer);console.log('Seeder inventory, coupling, towing and carrot planting exercised; rendering and protections not tested.');bot.quit()
+ // Construct a broad one-block step ahead of the stopped tractor.
+ const x=Math.floor(tractor.position.x), y=Math.floor(tractor.position.y+.25), z=Math.floor(tractor.position.z)+6
+ bot.chat(`/fill ${x-4} ${y} ${z} ${x+4} ${y} ${z+35} minecraft:stone`);await wait(1500)
+ const initialY=seeder.position.y;let maxY=initialY,maxGap=0
+ const ascent=setInterval(()=>{bot._client.write('player_input',{inputs:{forward:true}});maxY=Math.max(maxY,seeder.position.y);maxGap=Math.max(maxGap,seeder.position.distanceTo(tractor.position))},50)
+ await wait(5000);clearInterval(ascent);bot._client.write('player_input',{inputs:{}});await wait(1200)
+ console.log('STEP DIAGNOSTIC',JSON.stringify({initialY,maxY,maxGap,tractor:tractor.position,seeder:seeder.position}))
+ check(maxY>initialY+.7,'seeder did not climb step');check(maxGap<7.5,'seeder separated while climbing')
+ bot.chat('/vehicle save');await wait(1000);done=true;clearTimeout(timer);console.log('Seeder inventory, coupling, towing, carrot planting and step exercised; rendering and protections not tested.');bot.quit()
 }
 bot.once('spawn',()=>run().catch(e=>fail(e.stack||e.message)))
