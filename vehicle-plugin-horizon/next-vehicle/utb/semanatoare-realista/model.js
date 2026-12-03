@@ -23,18 +23,15 @@ export function createSeeder(){
  box(root,'fund buncar',[0,lo,0],[54,.8,6.4],edge);
  for(let i=0;i<3;i++){
   const x=(i-1)*18;box(root,'capac profilat',[x,23,0],[17.7,1.1,13.8],blue);
-  box(root,'margine capac',[x,23.6,0],[17.4,.22,13.4],light);
+  box(root,'margine capac',[x,23.66,0],[17.4,.22,13.4],light);
   box(root,'maner',[x,24.1,3.7],[2.3,.35,.5],edge);
   for(const side of [-1,1])rod(root,'balama',[x+side*5,23.3,-7],[x+side*5+1.2,23.3,-7],.35,pale);
  }
- // Small identification and safety plates, applied as independent mounted panels.
- function label(text,background,foreground){
-  const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle=background;ctx.fillRect(0,0,512,128);ctx.strokeStyle=foreground;ctx.lineWidth=5;ctx.strokeRect(5,5,502,118);ctx.fillStyle=foreground;ctx.font='bold 66px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,256,67);const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;return new THREE.MeshStandardMaterial({map:texture,roughness:.8,side:THREE.DoubleSide});
- }
- const plate=new THREE.Mesh(new THREE.PlaneGeometry(7,1.7),label('HORIZON SUP','#f3f2df','#17334a'));plate.position.set(17,19.6,5.72);plate.rotation.x=-Math.atan2(zt-zb,h-lo);root.add(plate);
- const safety=new THREE.Mesh(new THREE.PlaneGeometry(3.6,1.7),label('ATENȚIE','#e7b93c','#30352e'));safety.position.set(-19,19.4,5.67);safety.rotation.x=-Math.atan2(zt-zb,h-lo);root.add(safety);
+ // Raised safety plate: no branding or coplanar layers.
+ const safety=box(root,'placuta siguranta',[-19,19.4,5.72],[3.6,1.7,.12],warning);
+ safety.rotation.x=-Math.atan2(zt-zb,h-lo);
  for(const x of [-23,-11,0,11,23]){
-  beam(root,'profil spate',[x,11.6,3.42],[x,22.2,6.39],.27,.3,light);
+  beam(root,'profil spate',[x,11.6,3.55],[x,22.2,6.52],.27,.3,light);
  }
  // Feed and structural rails behind the bin.
  box(root,'dozare',[0,10,1.8],[54,1.8,2.6],edge);
@@ -56,11 +53,15 @@ export function createSeeder(){
  // Hinged drawbar uses the same preview kinematics as the earlier candidate.
  const drawbar=new THREE.Group();drawbar.name='bara_articulata';drawbar.position.set(0,6.5,-4);root.add(drawbar);
  for(const s of [-1,1]){beam(drawbar,'brat cupla',[s*12,0,0],[s*1.1,0,-17],1,1,blue);box(root,'lagar bara',[s*12,6.5,-4],[1.7,1.8,2],iron)}
- box(drawbar,'ochi cupla',[0,0,-18.6],[2.6,.8,2],iron);
+ // A real open eye: its centre stays at z=-22.6 in root coordinates.
+ // Each side meets its neighbour at the edge, avoiding coplanar overlap.
+ box(drawbar,'limba cupla',[0,0,-17.3],[2.7,.8,.6],iron);
+ for(const s of [-1,1]) box(drawbar,'inel lateral',[s*1.05,0,-18.6],[.5,.8,2],iron);
+ for(const s of [-1,1]) box(drawbar,'inel capat',[0,0,-18.6+s*.75],[1.6,.8,.5],iron);
  for(const s of [-1,1]){
   const x=s*30;const wheel=new THREE.Group();wheel.name=s<0?'roata_stanga':'roata_dreapta';wheel.position.set(x,5.5,0);root.add(wheel);
   cylinder(wheel,'anvelopa',[0,0,0],5,3.6,rubber);cylinder(wheel,'jantă exterior',[s*1.85,0,0],3.15,.24,pale);cylinder(wheel,'butuc',[s*2.02,0,0],1.1,.38,iron);
-  for(let i=0;i<12;i++){const a=i*Math.PI*2/12,y=5*Math.cos(a),z=5*Math.sin(a);const tread=box(wheel,'profil pneu',[0,y,z],[3.6,.55,1.05],rubber);tread.rotation.x=a}
+  for(let i=0;i<16;i++){const a=i*Math.PI*2/16,y=5*Math.cos(a),z=5*Math.sin(a);const tread=box(wheel,'profil pneu',[0,y,z],[3.6,.55,1.05],rubber);tread.rotation.x=a}
   for(let i=0;i<6;i++){const a=i*Math.PI/3;cylinder(wheel,'prezon',[s*2.14,1.9*Math.cos(a),1.9*Math.sin(a)],.22,.2,edge)}
   box(root,'aripa',[x,11.4,0],[4.6,.7,9.5],blue);beam(root,'suport aripa',[s*27,8,0],[x,11,0],.6,.6,edge);
   box(root,'carcasa transmisie',[s*27.8,10,-2],[1.2,4,4],warning);
