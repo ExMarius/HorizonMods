@@ -52,7 +52,13 @@ export function createSeeder(){
  }
  // Hinged drawbar uses the same preview kinematics as the earlier candidate.
  const drawbar=new THREE.Group();drawbar.name='bara_articulata';drawbar.position.set(0,6.5,-4);root.add(drawbar);
- for(const s of [-1,1]){beam(drawbar,'brat cupla',[s*12,0,0],[s*1.1,0,-17],1,1,blue);box(root,'lagar bara',[s*12,6.5,-4],[1.7,1.8,2],iron)}
+ for(const s of [-1,1]){
+  // Horizontal flat steel sections, no unwanted twist around their axis.
+  const a=new THREE.Vector3(s*12,0,0),b=new THREE.Vector3(s*1.1,0,-17),delta=b.clone().sub(a);
+  const arm=box(drawbar,'brat cupla',a.clone().add(b).multiplyScalar(.5).toArray(),[1,1,delta.length()],blue);
+  arm.rotation.y=Math.atan2(delta.x,delta.z);
+  box(root,'lagar bara',[s*12,6.5,-4],[1.7,1.8,2],iron)
+ }
  // A real open eye: its centre stays at z=-22.6 in root coordinates.
  // Each side meets its neighbour at the edge, avoiding coplanar overlap.
  box(drawbar,'limba cupla',[0,0,-17.3],[2.7,.8,.6],iron);

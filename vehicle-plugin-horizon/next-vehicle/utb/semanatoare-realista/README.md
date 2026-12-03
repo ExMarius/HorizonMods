@@ -16,15 +16,18 @@ Referință vizuală: https://utilajetractor.ro/utilaje-agricole-noi/semanatoare
 `node prototype_cuboids.cjs /cale/noua.bbmodel` produce o aproximare cu cuburi,
 nu un model fidel sau pregătit de instalare. Exportul generic, urmat de
 `compact_wheels.py`, are în prezent **16 ItemDisplay-uri și 2.405 cuburi**,
-față de 113 afișaje în primul prototip. În conversie, buncărul este aproximat
+față de 113 afișaje în primul prototip. Există și varianta `--low-display`:
+**5 afișaje și 1.981 de cuburi** (cadru, bară, două roți și picior). În conversie, buncărul este aproximat
 în trepte, iar discurile, anvelopele, arcurile și furtunurile sunt aproximate;
 piesele curbate sunt unite pe grile de 0,2 și 0,3 unități Blockbench, respectiv
-0,0125 și 0,01875 blocuri. Scrisul Horizon a fost eliminat. Inelul este o
+0,0125 și 0,01875 blocuri. Varianta cu 5 afișaje folosește grila de 0,3
+unități și pentru barele oblice; tije foarte mici și discuri au o aproximare
+mai simplă. Brațele barei au secțiune orizontală, fără răsucire. Scrisul Horizon a fost eliminat. Inelul este o
 piesă deschisă, formată din patru segmente și racordată la bară.
 
 Testele reconstruiesc numeric cuburile exportate și verifică rotațiile roților
 compactate, dar nu demonstrează fidelitatea suprafețelor curbe, cupla sau
-randarea în Minecraft. 16 entități nu garantează performanță pe calculatoare
-slabe, deoarece geometria conține încă 2.405 cuburi: sunt necesare măsurători
+randarea în Minecraft. Nici 5 entități nu garantează performanță pe calculatoare
+slabe, deoarece geometria conține încă 1.981 de cuburi: sunt necesare măsurători
 în client și testarea aspectului înainte de instalare. Nu folosi această ieșire
 ca pack pe server.

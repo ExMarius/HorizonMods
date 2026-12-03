@@ -20,6 +20,11 @@ class ExportTest(unittest.TestCase):
    source=Path(work)/'prototype.bbmodel'
    subprocess.run(['node',str(P/'prototype_cuboids.cjs'),str(source)],check=True,stdout=subprocess.DEVNULL)
    self.check_export(source)
+ def test_low_display_export_reconstructs_every_cuboid(self):
+  with tempfile.TemporaryDirectory() as work:
+   source=Path(work)/'low.bbmodel'
+   subprocess.run(['node',str(P/'prototype_cuboids.cjs'),str(source),'--low-display'],check=True,stdout=subprocess.DEVNULL)
+   self.check_export(source)
  def check_export(self,source):
   src=json.loads(source.read_text()); by_uuid={e['uuid']:e for e in src['elements']}
   groups={g['uuid']:g for g in src['groups']}; batches=[]

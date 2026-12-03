@@ -9,12 +9,16 @@ def rx(v,a):
 def y180(v):return (-v[0],v[1],-v[2])
 class CompactWheelTests(unittest.TestCase):
  def test_preserves_all_wheel_cuboids_and_fixed_transform(self):
+  self._check(False,16)
+ def test_low_display_wheel_rotations_remain_exact(self):
+  self._check(True,5)
+ def _check(self,low_display,expected_count):
   with tempfile.TemporaryDirectory() as t:
    p=Path(t);bb=p/'model.bbmodel';pack=p/'before.zip';manifest=p/'before.json';after=p/'after.zip';am=p/'after.json'
-   subprocess.run(['node',str(P/'prototype_cuboids.cjs'),str(bb)],check=True,stdout=subprocess.DEVNULL)
+   subprocess.run(['node',str(P/'prototype_cuboids.cjs'),str(bb)]+(['--low-display'] if low_display else []),check=True,stdout=subprocess.DEVNULL)
    subprocess.run([sys.executable,str(EXPORT),str(bb),'--variant','cereale','--output',str(pack),'--manifest',str(manifest)],check=True,stdout=subprocess.DEVNULL)
    subprocess.run([sys.executable,str(P/'compact_wheels.py'),str(pack),str(manifest),str(after),str(am)],check=True,stdout=subprocess.DEVNULL)
-   before=json.loads(manifest.read_text());new=json.loads(am.read_text());self.assertEqual(len(new['parts']),16)
+   before=json.loads(manifest.read_text());new=json.loads(am.read_text());self.assertEqual(len(new['parts']),expected_count)
    with zipfile.ZipFile(pack) as old,zipfile.ZipFile(after) as result:
     for bone in ['roata_stanga','roata_dreapta']:
      batches=[x for x in before['parts'] if x['bone']==bone];one=[x for x in new['parts'] if x['bone']==bone];self.assertEqual(len(batches),5);self.assertEqual(len(one),1)
