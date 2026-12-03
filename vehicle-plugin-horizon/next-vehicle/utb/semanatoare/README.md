@@ -71,4 +71,4 @@ Semănătoarea veche nu a fost încă eliminată, pentru a nu rupe salvările.
 
 Versiunea instalată prin run-ul de mai sus este vechiul model SUP de 45 afișaje.
 Sursele pluginului au fost actualizate ulterior pentru candidatul realist separat
-din `../semanatoare-realista/`; acesta nu este încă instalat.
+din `../semanatoare-realista/`; acesta a fost instalat pentru test ulterior în run-ul 47102314995, fără repornire și fără verificare vizuală în client.

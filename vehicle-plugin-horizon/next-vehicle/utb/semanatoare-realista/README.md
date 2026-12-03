@@ -38,4 +38,10 @@ ca pack pe server.
 fiecare submodel conține cel mult 256 de cuburi. `generate_metadata.py` le leagă
 de `SeederRig`; `merge_candidate.py` adaugă resursele doar la un pack verificat
 și refuză suprascrierea resurselor vechi. Modelul este legat în sursa pluginului,
-dar nu este instalat și nu s-a verificat încă randarea clientului.
+a fost instalat pentru test (run 47102314995), fără repornire; randarea clientului nu este încă verificată.
+
+Run-ul 47102314995 a compilat și a trecut testele țintite; pe serverul Paper
+temporar a verificat cinci ItemDisplay-uri, cuplarea, plantarea, urcarea și
+coborârea treptei, virajul și salvarea. Pe serverul de test este necesară o
+repornire și încărcarea pack-ului; vizualul, îmbinările și FPS-ul trebuie
+verificate în client. Protecțiile reale și toată fizica nu au fost validate.
