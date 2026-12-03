@@ -1,0 +1,47 @@
+{
+  "method": "nearest native rotation and proper axis permutation, centre preserved; approximate, not client verified",
+  "bones": {
+    "body": {
+      "old_displays": 48,
+      "new_displays": 5,
+      "cubes_merged": 188,
+      "max_angular_error_degrees": 10.0,
+      "max_corner_error_blocks": 0.235,
+      "worst_part": "combina_cereale_0043"
+    },
+    "header_assembly": {
+      "old_displays": 11,
+      "new_displays": 1,
+      "cubes_merged": 121,
+      "max_angular_error_degrees": 7.5,
+      "max_corner_error_blocks": 0.091,
+      "worst_part": "combina_cereale_0049"
+    },
+    "reel": {
+      "old_displays": 5,
+      "new_displays": 1,
+      "cubes_merged": 49,
+      "max_angular_error_degrees": 0.0,
+      "max_corner_error_blocks": 0.0,
+      "worst_part": "combina_cereale_0062"
+    },
+    "unloading_auger": {
+      "old_displays": 9,
+      "new_displays": 1,
+      "cubes_merged": 11,
+      "max_angular_error_degrees": 0.0,
+      "max_corner_error_blocks": 0.0,
+      "worst_part": "combina_cereale_0068"
+    },
+    "seat_driver": {
+      "old_displays": 3,
+      "new_displays": 1,
+      "cubes_merged": 3,
+      "max_angular_error_degrees": 8.5,
+      "max_corner_error_blocks": 0.0442,
+      "worst_part": "combina_cereale_0094"
+    }
+  },
+  "display_count": 14,
+  "cubes": 453
+}

@@ -1,0 +1,1 @@
+package org.bukkit.block;import org.bukkit.*;public class BlockState {Block b;Material old;public BlockState(Block b,Material m){this.b=b;old=m;}public boolean update(boolean force,boolean physics){b.type=old;return true;}}

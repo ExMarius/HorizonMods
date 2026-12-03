@@ -1,0 +1,526 @@
+name: Paper vehicles build
+
+on:
+  push:
+    paths:
+      - 'paper-vehicles/**'
+      - 'content/assets/gokart/**'
+      - 'LICENSE'
+      - '.github/workflows/paper-vehicles.yml'
+  pull_request:
+    paths:
+      - 'paper-vehicles/**'
+      - 'content/assets/gokart/**'
+      - 'LICENSE'
+      - '.github/workflows/paper-vehicles.yml'
+  workflow_dispatch:
+    inputs:
+      backup_before_fleet:
+        description: Back up the current plugin and resource pack before fleet modelling
+        type: boolean
+        default: false
+      install_semanatoare_test:
+        description: Install tested SUP seeder candidate on the test server (user restarts)
+        type: boolean
+        default: false
+      install_combine_test:
+        description: Install experimental CL1000 JAR and pack on test server (user restarts)
+        type: boolean
+        default: false
+      build_combine_candidate:
+        description: Build CL1000 candidate pack and Paper JAR without installing
+        type: boolean
+        default: false
+      install_economy_plugins:
+        description: Install Vault and EssentialsX core if absent
+        type: boolean
+        default: false
+      install_red_pump:
+        description: Install red pump visual pack on test server
+        type: boolean
+        default: false
+      install_new_cab:
+        description: Back up and install the approved recovery cab
+        type: boolean
+        default: false
+      diagnose_recovery:
+        description: Read crash diagnostics without changing the server
+        type: boolean
+        default: false
+      build_forge_client:
+        description: Compile the optional Forge client and compatible Paper plugin without tests
+        type: boolean
+        default: false
+      deploy_recovery:
+        description: Install the prebuilt recovery candidate on the test server
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: read
+  id-token: write
+
+jobs:
+  build:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install model converter dependency
+        run: python3 -m pip install Pillow==11.3.0
+      - name: Offline asset and catalog checks
+        run: python3 -m unittest discover -s paper-vehicles/tests -v
+      - name: Build Paper development plugin
+        run: |
+          set -o pipefail
+          ./paper-vehicles/gradlew -p paper-vehicles build 2>&1 | tee /tmp/paper-build.log || {
+            python3 -c "from pathlib import Path; lines=Path('/tmp/paper-build.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-30:])[:10000])"
+            exit 1
+          }
+      - name: Upload development jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: HorizonVehiclesPaper-development
+          path: paper-vehicles/build/libs/HorizonVehiclesPaper-*.jar
+          if-no-files-found: error
+          retention-days: 14
+
+  recovery-package:
+    if: github.event_name == 'workflow_dispatch' && !inputs.backup_before_fleet && !inputs.install_semanatoare_test && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.build_combine_candidate && !inputs.install_combine_test
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile recovery JAR without tests
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar
+      - name: Build visual pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/recovery-pack
+          gh release download horizon-offroader-45724921999 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/recovery-pack
+          python3 vehicle-plugin-horizon/next-vehicle/atelier-flota/minecraft/build_pack.py /tmp/recovery-pack/HorizonOffRoader-1.21.4.zip /tmp/recovery-pack/HorizonRecovery-candidate.zip --expected-sha1 136f003f9c56ee849881d41fb6697876353b5681
+          sha256sum vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recovery-install-candidate
+          path: |
+            vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+            /tmp/recovery-pack/HorizonRecovery-candidate.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  combine-candidate:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_combine_candidate && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.install_combine_test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install paint-mask test dependency
+        run: python3 -m pip install Pillow==11.3.0
+      - name: Validate paint masks and model geometry
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_paintable.py
+      - name: Validate compact combine assets
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_compact_assets.py
+      - name: Validate experimental ten-display combine
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_ten_candidate.py
+      - name: Validate exact-rotation hybrid
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_hybrid.py
+      - name: Validate fixed header merge
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_fixed_header.py
+      - name: Validate exact rotation pair merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_pairs.py
+      - name: Validate quarter-turn pair merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_quarter_turns.py
+      - name: Validate nested rotation and rigid seat merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_nested_merges.py
+      - name: Audit remaining exact pairwise candidates
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_audit.py
+      - name: Validate rebuilt CL1000 wheels
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_wheel_candidate.py
+      - name: Validate user's restored combine grouping
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
+      - name: Validate user folder motion against exported bones
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_folder_motion.py
+      - name: Compile plugin and run targeted combine unit checks
+        run: >-
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test
+          --tests com.mrcrayfish.vehicle.paper.vehicle.CombineMechanismsTest
+          --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest
+          --tests com.mrcrayfish.vehicle.paper.render.TrailerInventoryLayoutTest
+      - name: Prepare experimental combine pack without changing server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cl1000
+          gh release download horizon-offroader-46130203080 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/cl1000
+          python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
+            /tmp/cl1000/HorizonOffRoader-1.21.4.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-parts.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-manifest.json \
+            /tmp/cl1000/HorizonCL1000-candidate.zip \
+            --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918
+          sha256sum /tmp/cl1000/HorizonCL1000-candidate.zip vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CL1000-experimental-not-installed
+          path: |
+            vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+            /tmp/cl1000/HorizonCL1000-candidate.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  combine-install:
+    if: github.event_name == 'workflow_dispatch' && inputs.install_combine_test && !inputs.build_combine_candidate && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install paint-mask test dependency
+        run: python3 -m pip install Pillow==11.3.0
+      - name: Validate paint masks and model geometry
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_paintable.py
+      - name: Validate compact combine assets
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_compact_assets.py
+      - name: Validate experimental ten-display combine
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_ten_candidate.py
+      - name: Validate exact-rotation hybrid
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_hybrid.py
+      - name: Validate fixed header merge
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_fixed_header.py
+      - name: Validate exact rotation pair merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_pairs.py
+      - name: Validate quarter-turn pair merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_quarter_turns.py
+      - name: Validate nested rotation and rigid seat merges
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_nested_merges.py
+      - name: Audit remaining exact pairwise candidates
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_exact_audit.py
+      - name: Validate rebuilt CL1000 wheels
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_wheel_candidate.py
+      - name: Validate user's restored combine grouping
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_groups.py
+      - name: Validate user folder motion against exported bones
+        run: python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/test_user_folder_motion.py
+      - name: Compile and run targeted combine checks
+        run: |
+          set -o pipefail
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test \
+            --tests com.mrcrayfish.vehicle.paper.vehicle.CombineMechanismsTest \
+            --tests com.mrcrayfish.vehicle.paper.render.Cl1000MetadataTest \
+            --tests com.mrcrayfish.vehicle.paper.render.TrailerInventoryLayoutTest \
+            --tests com.mrcrayfish.vehicle.paper.render.DisplayPoseCacheTest \
+            --tests com.mrcrayfish.vehicle.paper.render.HorizonGoKartEngineTest \
+            --tests com.mrcrayfish.vehicle.paper.render.DiscHarrowOrientationTest 2>&1 | tee /tmp/cl1000-build.log || {
+            python3 -c "from pathlib import Path; lines=Path('/tmp/cl1000-build.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-45:])[:12000])"
+            exit 1
+          }
+      - name: Build matching pack from verified release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/cl1000/base /tmp/cl1000/new
+          gh release download horizon-offroader-46130203080 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/cl1000/base
+          python3 vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/merge_resource_pack.py \
+            /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-parts.zip \
+            vehicle-plugin-horizon/next-vehicle/combina-moderna/cl1000/assets/experimental-new-wheels/cl1000-cereale-manifest.json \
+            /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip \
+            --base-sha256 f286a68e25163b24dede3a1d1aa5a42e833c08f58408b9fc704da7cddb1cf918
+      - name: Publish experimental resource pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'CL1000 experimental test pack' --notes 'Unverified CL1000 visual and gameplay candidate for Minecraft 1.21.4.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+      - name: Install matching plugin and pack settings (no restart)
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_install_cl1000.py \
+            vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar \
+            /tmp/cl1000/base/HorizonOffRoader-1.21.4.zip \
+            /tmp/cl1000/new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/cl1000-install.log || {
+            python3 -c "from pathlib import Path; lines=Path('/tmp/cl1000-install.log').read_text().splitlines(); print('::error::' + ' | '.join(line.replace('%','%25').replace('\r','%0D').replace('\n','%0A') for line in lines[-15:])[:4000])"
+            exit 1
+          }
+
+  recovery-install:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile JAR without tests
+        run: |
+          set -o pipefail
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar 2>&1 | tee /tmp/recovery-compile.log || {
+            python3 -c "from pathlib import Path; s=Path('/tmp/recovery-compile.log').read_text().splitlines(); print('::error::'+' | '.join(s[-35:]).replace('%','%25')[:8000])"
+            exit 1
+          }
+      - name: Install JAR on test server
+        run: python3 paper-vehicles/deploy/falix_recovery_live_jar.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+
+  recovery-diagnostic:
+    if: github.event_name == 'workflow_dispatch' && inputs.diagnose_recovery && !inputs.install_new_cab
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read recent crash and server log diagnostics
+        run: python3 paper-vehicles/deploy/falix_recovery_crash_diagnostic.py
+
+  install-recovery-cab:
+    if: github.event_name == 'workflow_dispatch' && inputs.install_new_cab
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile JAR and build resource pack without synthetic tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar
+          mkdir -p /tmp/recovery-base /tmp/recovery-old /tmp/recovery-new
+          gh release download horizon-offroader-45724921999 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/recovery-base
+          gh release download horizon-offroader-46055037372 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/recovery-old
+          python3 vehicle-plugin-horizon/next-vehicle/atelier-flota/minecraft/build_pack.py /tmp/recovery-base/HorizonOffRoader-1.21.4.zip /tmp/recovery-new/HorizonOffRoader-1.21.4.zip --expected-sha1 136f003f9c56ee849881d41fb6697876353b5681
+      - name: Back up current JAR, pack and configuration
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_recovery_cab_install.py backup /tmp/recovery-old/HorizonOffRoader-1.21.4.zip 2>&1 | tee /tmp/cab-backup.log || {
+            python3 -c "from pathlib import Path; s=Path('/tmp/cab-backup.log').read_text().splitlines(); print('::error::'+' | '.join(x for x in s[-12:] if not x.startswith('::add-mask::')).replace('%','%25')[:5000])"
+            exit 1
+          }
+      - name: Publish approved resource pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/recovery-new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Recovery cab resource pack' --notes 'Approved cab concept adapted for in-game testing.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+      - name: Install matching JAR and resource pack
+        run: python3 paper-vehicles/deploy/falix_recovery_cab_install.py install vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/recovery-new/HorizonOffRoader-1.21.4.zip "$PACK_URL"
+
+  install-economy-plugins:
+    if: github.event_name == 'workflow_dispatch' && inputs.install_economy_plugins && !inputs.install_red_pump && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download official releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/vault /tmp/essentials
+          gh release download 1.7.3 --repo MilkBowl/Vault --pattern Vault.jar --dir /tmp/vault
+          gh release download 2.22.0 --repo EssentialsX/Essentials --pattern EssentialsX-2.22.0.jar --dir /tmp/essentials
+      - name: Install missing plugins without overwriting
+        run: python3 paper-vehicles/deploy/falix_install_economy_plugins.py /tmp/essentials/EssentialsX-2.22.0.jar /tmp/vault/Vault.jar
+
+  install-red-pump:
+    if: github.event_name == 'workflow_dispatch' && inputs.install_red_pump && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare pump-only pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/pump-old /tmp/pump-new
+          gh release download horizon-offroader-46057404122 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/pump-old
+          python3 vehicle-plugin-horizon/next-vehicle/pompa-preview/minecraft/build_pack.py /tmp/pump-old/HorizonOffRoader-1.21.4.zip /tmp/pump-new/HorizonOffRoader-1.21.4.zip
+      - name: Back up and verify current installation
+        run: python3 paper-vehicles/deploy/falix_red_pump_install.py backup /tmp/pump-old/HorizonOffRoader-1.21.4.zip /tmp/pump-new/HorizonOffRoader-1.21.4.zip
+      - name: Publish pump resource pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/pump-new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Red pump resource pack' --notes 'Red pump concept adapted for Minecraft; visual alignment awaits in-game verification.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+      - name: Install resource pack and retain current JAR
+        run: python3 paper-vehicles/deploy/falix_red_pump_install.py install /tmp/pump-old/HorizonOffRoader-1.21.4.zip /tmp/pump-new/HorizonOffRoader-1.21.4.zip "$PACK_URL"
+
+  forge-client-build:
+    if: github.event_name == 'workflow_dispatch' && inputs.build_forge_client && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile Forge client without tests
+        run: |
+          set -o pipefail
+          ./vehicle-plugin-horizon/forge-client/gradlew -p vehicle-plugin-horizon/forge-client clean build -x test 2>&1 | tee /tmp/forge-client-build.log || {
+            python3 -c "from pathlib import Path; s=Path('/tmp/forge-client-build.log').read_text().splitlines(); print('::error::'+' | '.join(s[-55:]).replace('%','%25')[:12000])"
+            exit 1
+          }
+      - name: Compile matching Paper plugin without tests
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar
+      - name: Publish Forge preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source=vehicle-plugin-horizon/forge-client/build/libs/horizon-vehicle-pose-forge-1.21.4-0.1.1.jar
+          test -f "$source"
+          jar tf "$source" | grep -q 'horizonvehiclepose.mixins.json'
+          cp "$source" /tmp/HorizonVehiclePose-Forge-1.21.4.jar
+          echo "::notice::Forge preview SHA-256 $(sha256sum /tmp/HorizonVehiclePose-Forge-1.21.4.jar | cut -d' ' -f1)"
+          gh release create "horizon-forge-pose-${GITHUB_RUN_ID}" /tmp/HorizonVehiclePose-Forge-1.21.4.jar --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Horizon Vehicle Pose Forge 1.21.4 preview' --notes 'Client-only preview; requires the matching Paper plugin. Visual behavior and compatibility are not yet verified in Minecraft.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Horizon-vehicle-pose-preview
+          path: |
+            vehicle-plugin-horizon/forge-client/build/libs/*.jar
+            vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 14
+
+  seeder-install:
+    if: github.event_name == 'workflow_dispatch' && inputs.install_semanatoare_test && github.ref == 'refs/heads/arena/fb5f91ff-horizonmods'
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test model and candidate resources
+        run: |
+          set -euo pipefail
+          npm install --prefix vehicle-plugin-horizon/next-vehicle/vizualizator-glb --ignore-scripts
+          python3 -m unittest discover -s vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista -v
+          python3 -m unittest discover -s vehicle-plugin-horizon/next-vehicle/utb/semanatoare -v
+          node vehicle-plugin-horizon/next-vehicle/utb/semanatoare/test_hitch.mjs
+      - name: Compile and run targeted seeder and compatibility tests
+        run: |
+          set -o pipefail
+          ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin clean jar test \
+            --tests com.mrcrayfish.vehicle.paper.runtime.SeederHitchKinematicsTest \
+            --tests com.mrcrayfish.vehicle.paper.runtime.SeederPlantingRulesTest \
+            --tests com.mrcrayfish.vehicle.paper.render.SeederRigTest \
+            --tests com.mrcrayfish.vehicle.paper.vehicle.TrailerSpecTest \
+            --tests com.mrcrayfish.vehicle.paper.runtime.DiscHarrowKinematicsTest \
+            --tests com.mrcrayfish.vehicle.paper.physics.TransverseCollisionMoverTest 2>&1 | tee /tmp/build.log || {
+              python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/build.log').read_text().splitlines()[-30:]).replace('%','%25')[:10000])"
+              exit 1
+            }
+      - name: Exercise disposable server before deployment
+        run: |
+          npm install --prefix /tmp/horizon-test mineflayer@4.39.0
+          export NODE_PATH=/tmp/horizon-test/node_modules
+          set -o pipefail
+          python3 vehicle-plugin-horizon/tools/smoke_semanatoare.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar 2>&1 | tee /tmp/smoke.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/smoke.log').read_text().splitlines()[-25:]).replace('%','%25')[:10000])"
+            exit 1
+          }
+      - name: Build additive pack from installed SUP and combine baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/sup/base /tmp/sup/new
+          gh release download horizon-offroader-46488055640 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/sup/base
+          echo '845aa32645b460abfd1ef1a60d9f1a1459fbbf7c  /tmp/sup/base/HorizonOffRoader-1.21.4.zip' | sha1sum -c -
+          python3 vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista/build_candidate.py --output /tmp/sup/parts.zip --manifest /tmp/sup/manifest.json
+          SHA=$(sha256sum /tmp/sup/base/HorizonOffRoader-1.21.4.zip | cut -d' ' -f1)
+          python3 vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista/merge_candidate.py /tmp/sup/base/HorizonOffRoader-1.21.4.zip /tmp/sup/parts.zip /tmp/sup/new/HorizonOffRoader-1.21.4.zip --base-sha256 "$SHA"
+      - name: Publish test pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/sup/new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Realistic SUP seeder test pack' --notes 'SUP seeder test candidate; old pack assets preserved.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+      - name: Install matching JAR and pack settings, no restart
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_install_semanatoare_realista.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/sup/base/HorizonOffRoader-1.21.4.zip /tmp/sup/new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/install.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/install.log').read_text().splitlines()[-20:]).replace('%','%25')[:10000])"
+            exit 1
+          }
+
+  backup-before-fleet:
+    if: github.event_name == 'workflow_dispatch' && inputs.backup_before_fleet && github.ref == 'refs/heads/arena/fb5f91ff-horizonmods'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch verified current pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/fleet-backup
+          gh release download horizon-offroader-47102314995 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/fleet-backup
+          echo '4bedd7a919cf98afc736b1742d6753b749afad75  /tmp/fleet-backup/HorizonOffRoader-1.21.4.zip' | sha1sum -c -
+      - name: Back up current plugin and data without stopping server
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_backup_before_fleet.py /tmp/fleet-backup/HorizonOffRoader-1.21.4.zip 2>&1 | tee /tmp/fleet-backup.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/fleet-backup.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
+            exit 1
+          }
