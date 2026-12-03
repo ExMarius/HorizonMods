@@ -75,10 +75,14 @@ public final class TrailerRig {
         mark(interaction, trailerId);
         all.add(interaction);
 
-        ItemDisplay body = display(world, location, spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER
-                ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
-        mark(body, trailerId);
-        all.add(body);
+        // The SUP uses its dedicated multipart rig. Do not spawn a sixth,
+        // invisible AIR ItemDisplay merely to satisfy the generic trailer path.
+        ItemDisplay body = spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER
+                ? null : display(world, location, model(spec.bodyModel()));
+        if (body != null) {
+            mark(body, trailerId);
+            all.add(body);
+        }
 
         List<WheelDisplay> wheels = new ArrayList<>();
         for (int side : (spec.kind() == TrailerSpec.Kind.UTB_PLOUGH || spec.kind() == TrailerSpec.Kind.DISC_GD32 || spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER) ? new int[0] : new int[]{-1, 1}) {
@@ -648,7 +652,7 @@ public final class TrailerRig {
     }
 
     public boolean valid() {
-        return interaction.isValid() && body.isValid() && (seederRig == null || seederRig.valid())
+        return interaction.isValid() && (body != null ? body.isValid() : seederRig != null) && (seederRig == null || seederRig.valid())
                 && wheels.stream().allMatch(wheel -> wheel.entity.isValid())
                 && extras.stream().allMatch(extra -> extra.entity.isValid())
                 && (fluid == null || fluid.isValid()) && (grain == null || grain.isValid());
