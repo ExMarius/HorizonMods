@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'vehicle-plugin-horizon/tools/smoke_semanatoare.*'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/Seeder*.java'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/TrailerRig.java'
       - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/Seeder*.java'
       - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/PaperTrailer.java'
       - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/runtime/TrailerManager.java'
