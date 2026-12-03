@@ -1,0 +1,25 @@
+name: Realistic seeder conversion prototype (no installation)
+on:
+  push:
+    paths:
+      - 'vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista/**'
+      - 'vehicle-plugin-horizon/next-vehicle/combina-moderna/minecraft/build_parts.py'
+      - '.github/workflows/semanatoare-realista.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  geometry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install viewer dependency
+        run: npm install --prefix vehicle-plugin-horizon/next-vehicle/vizualizator-glb --ignore-scripts
+      - name: Audit meshes and prototype export
+        run: |
+          node vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista/audit_geometry.cjs
+          python3 -m unittest discover -s vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista -v
