@@ -15,6 +15,10 @@ on:
       - '.github/workflows/paper-vehicles.yml'
   workflow_dispatch:
     inputs:
+      backup_before_fleet:
+        description: Back up the current plugin and resource pack before fleet modelling
+        type: boolean
+        default: false
       install_semanatoare_test:
         description: Install tested SUP seeder candidate on the test server (user restarts)
         type: boolean
@@ -88,7 +92,7 @@ jobs:
           retention-days: 14
 
   recovery-package:
-    if: github.event_name == 'workflow_dispatch' && !inputs.install_semanatoare_test && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.build_combine_candidate && !inputs.install_combine_test
+    if: github.event_name == 'workflow_dispatch' && !inputs.backup_before_fleet && !inputs.install_semanatoare_test && !inputs.deploy_recovery && !inputs.diagnose_recovery && !inputs.install_new_cab && !inputs.build_forge_client && !inputs.install_red_pump && !inputs.install_economy_plugins && !inputs.build_combine_candidate && !inputs.install_combine_test
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
@@ -494,5 +498,29 @@ jobs:
           set -o pipefail
           python3 paper-vehicles/deploy/falix_install_semanatoare_realista.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/sup/base/HorizonOffRoader-1.21.4.zip /tmp/sup/new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/install.log || {
             python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/install.log').read_text().splitlines()[-20:]).replace('%','%25')[:10000])"
+            exit 1
+          }
+
+  backup-before-fleet:
+    if: github.event_name == 'workflow_dispatch' && inputs.backup_before_fleet && github.ref == 'refs/heads/arena/fb5f91ff-horizonmods'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: falix-vehicle-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch verified current pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/fleet-backup
+          gh release download horizon-offroader-47102314995 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/fleet-backup
+          echo '4bedd7a919cf98afc736b1742d6753b749afad75  /tmp/fleet-backup/HorizonOffRoader-1.21.4.zip' | sha1sum -c -
+      - name: Back up current plugin and data without stopping server
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_backup_before_fleet.py /tmp/fleet-backup/HorizonOffRoader-1.21.4.zip 2>&1 | tee /tmp/fleet-backup.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/fleet-backup.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
             exit 1
           }
