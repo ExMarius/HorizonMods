@@ -443,6 +443,9 @@ jobs:
           node-version: '22'
       - name: Test model and candidate resources
         run: |
+          set -euo pipefail
+          npm install --prefix vehicle-plugin-horizon/next-vehicle/vizualizator-glb --ignore-scripts
+          python3 -m unittest discover -s vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista -v
           python3 -m unittest discover -s vehicle-plugin-horizon/next-vehicle/utb/semanatoare -v
           node vehicle-plugin-horizon/next-vehicle/utb/semanatoare/test_hitch.mjs
       - name: Compile and run targeted seeder and compatibility tests
@@ -467,29 +470,29 @@ jobs:
             python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/smoke.log').read_text().splitlines()[-25:]).replace('%','%25')[:10000])"
             exit 1
           }
-      - name: Build additive pack from installed combine baseline
+      - name: Build additive pack from installed SUP and combine baseline
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/sup/base /tmp/sup/new
-          gh release download horizon-offroader-46408132707 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/sup/base
-          echo '6bdeb7fc104336f3021a053663f5e0a04da3f0b9  /tmp/sup/base/HorizonOffRoader-1.21.4.zip' | sha1sum -c -
-          python3 vehicle-plugin-horizon/next-vehicle/utb/semanatoare/build_candidate.py --output /tmp/sup/parts.zip --manifest /tmp/sup/manifest.json
+          gh release download horizon-offroader-46488055640 --repo ExMarius/HorizonMods --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/sup/base
+          echo '845aa32645b460abfd1ef1a60d9f1a1459fbbf7c  /tmp/sup/base/HorizonOffRoader-1.21.4.zip' | sha1sum -c -
+          python3 vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista/build_candidate.py --output /tmp/sup/parts.zip --manifest /tmp/sup/manifest.json
           SHA=$(sha256sum /tmp/sup/base/HorizonOffRoader-1.21.4.zip | cut -d' ' -f1)
-          python3 vehicle-plugin-horizon/next-vehicle/utb/semanatoare/merge_candidate.py /tmp/sup/base/HorizonOffRoader-1.21.4.zip /tmp/sup/parts.zip /tmp/sup/manifest.json /tmp/sup/new/HorizonOffRoader-1.21.4.zip --base-sha256 "$SHA"
+          python3 vehicle-plugin-horizon/next-vehicle/utb/semanatoare-realista/merge_candidate.py /tmp/sup/base/HorizonOffRoader-1.21.4.zip /tmp/sup/parts.zip /tmp/sup/new/HorizonOffRoader-1.21.4.zip --base-sha256 "$SHA"
       - name: Publish test pack
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tag="horizon-offroader-${GITHUB_RUN_ID}"
-          gh release create "$tag" /tmp/sup/new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'SUP seeder test pack' --notes 'SUP seeder test candidate; old pack assets preserved.'
+          gh release create "$tag" /tmp/sup/new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Realistic SUP seeder test pack' --notes 'SUP seeder test candidate; old pack assets preserved.'
           echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
       - name: Install matching JAR and pack settings, no restart
         run: |
           set -o pipefail
-          python3 paper-vehicles/deploy/falix_install_semanatoare.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/sup/base/HorizonOffRoader-1.21.4.zip /tmp/sup/new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/install.log || {
+          python3 paper-vehicles/deploy/falix_install_semanatoare_realista.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/sup/base/HorizonOffRoader-1.21.4.zip /tmp/sup/new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/install.log || {
             python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/install.log').read_text().splitlines()[-20:]).replace('%','%25')[:10000])"
             exit 1
           }
