@@ -31,3 +31,11 @@ randarea în Minecraft. Nici 5 entități nu garantează performanță pe calcul
 slabe, deoarece geometria conține încă 1.981 de cuburi: sunt necesare măsurători
 în client și testarea aspectului înainte de instalare. Nu folosi această ieșire
 ca pack pe server.
+
+## Candidat de integrare
+
+`build_candidate.py` produce cinci definiții de item compozite pentru noul rig;
+fiecare submodel conține cel mult 256 de cuburi. `generate_metadata.py` le leagă
+de `SeederRig`; `merge_candidate.py` adaugă resursele doar la un pack verificat
+și refuză suprascrierea resurselor vechi. Modelul este legat în sursa pluginului,
+dar nu este instalat și nu s-a verificat încă randarea clientului.

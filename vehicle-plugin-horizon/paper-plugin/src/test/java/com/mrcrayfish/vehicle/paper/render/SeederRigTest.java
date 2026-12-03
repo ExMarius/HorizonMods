@@ -14,6 +14,6 @@ class SeederRigTest {
         assertEquals(v,body);
         Quaternionf w=SeederRig.animation("roata_stanga",15,30);
         assertEquals(Math.sin(Math.toRadians(7.5)),w.x,1e-6);
-        assertEquals(45,SeederParts.PARTS.size());
+        assertEquals(5,SeederParts.PARTS.size());
     }
 }

@@ -13,7 +13,7 @@ def compact(files, manifest):
     for bone in ('roata_stanga','roata_dreapta'):
         members=[p for p in parts if p['bone']==bone]
         if len(members)!=5: raise ValueError(f'{bone}: expected five batches')
-        base=next((p for p in members if p['rotation_degrees_xyz']==[0,0,0]),None)
+        base=next((p for p in members if tuple(p['rotation_degrees_xyz'])==(0,0,0)),None)
         if base is None: raise ValueError('No unrotated base')
         def paths(p):
             name=p['item_model'].split(':',1)[1]

@@ -68,3 +68,7 @@ repornire, urmată de verificare în client. Comenzi: `/vehicle spawn
 semanatoare_sup` și `/vehicle cupleaza_semanatoare`; utilajul plantează
 automat la mers înainte dacă are provizii și condițiile sunt îndeplinite.
 Semănătoarea veche nu a fost încă eliminată, pentru a nu rupe salvările.
+
+Versiunea instalată prin run-ul de mai sus este vechiul model SUP de 45 afișaje.
+Sursele pluginului au fost actualizate ulterior pentru candidatul realist separat
+din `../semanatoare-realista/`; acesta nu este încă instalat.

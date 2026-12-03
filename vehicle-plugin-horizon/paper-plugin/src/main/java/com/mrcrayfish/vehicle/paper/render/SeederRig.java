@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Experimental multipart renderer. Not yet registered by TrailerRig.
+/** Experimental multipart renderer registered by TrailerRig.
  * Every part shares the candidate exporter bone pivot; rotations are not rounded.
  * The caller owns interaction, collision, cleanup, hitch alignment and inventory. */
 final class SeederRig {

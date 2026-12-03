@@ -159,7 +159,7 @@ public final class PaperTrailer {
             double forwardZ = Math.cos(yawRadians);
             double direction = Math.signum(forwardX * dx + forwardZ * dz);
             if (spec.kind() == TrailerSpec.Kind.HORIZON_SEEDER) {
-                wheelRotation -= (float)(distance * direction * 360.0D / (Math.PI * 12.0D / 16.0D));
+                wheelRotation -= (float)(distance * direction * 360.0D / (Math.PI * 10.0D / 16.0D));
             } else if (spec.kind() == TrailerSpec.Kind.DISC_GD32) {
                 wheelRotation -= (float) (distance * direction * 360.0D / (Math.PI * 11.0D / 16.0D));
             } else {
