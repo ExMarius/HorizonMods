@@ -39,16 +39,16 @@ jobs:
         run: |
           gh release download horizon-offroader-47102314995 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-base
           python3 vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_test_pack.py /tmp/e90-base/HorizonOffRoader-1.21.4.zip /tmp/e90-experimental-pack.zip --expected-sha1 4bedd7a919cf98afc736b1742d6753b749afad75
-      - name: Exercise E90 on a disposable server (never production)
-        run: |
-          npm install --prefix /tmp/e90-test mineflayer@4.39.0
-          export NODE_PATH=/tmp/e90-test/node_modules
-          python3 vehicle-plugin-horizon/tools/smoke_e90.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
       - uses: actions/upload-artifact@v4
         with:
           name: e90-experimental-pack
           path: /tmp/e90-experimental-pack.zip
           retention-days: 3
+      - name: Exercise E90 on a disposable server (never production)
+        run: |
+          npm install --prefix /tmp/e90-test mineflayer@4.39.0
+          export NODE_PATH=/tmp/e90-test/node_modules
+          python3 vehicle-plugin-horizon/tools/smoke_e90.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
       - uses: actions/upload-artifact@v4
         with:
           name: e90-candidate-not-installable

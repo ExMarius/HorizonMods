@@ -41,14 +41,19 @@ def main(jar):
                 while time.monotonic()<deadline:
                     time.sleep(2); out.flush(); newlog=log.read_text(errors='replace')[start_at:]
                     if proc.poll() is not None: raise RuntimeError('server exited during restart')
-                    if 'Done (' in newlog and ('Loaded 1 vehicle(s);' in newlog or '1 stored in garages.' in newlog): break
-                else: raise RuntimeError('persisted vehicle did not load after restart')
+                    if 'Done (' in newlog: break
+                else: raise RuntimeError('server did not start after restart')
+                bot=subprocess.run(['node',str(Path(__file__).with_name('smoke_e90_reload.cjs'))],capture_output=True,text=True,timeout=60)
+                if bot.returncode: raise RuntimeError('reload bot failed: '+(bot.stdout+bot.stderr)[-2500:])
+                print(bot.stdout,flush=True)
                 proc.stdin.write('stop\n'); proc.stdin.flush(); proc.wait(timeout=90)
                 out.flush(); newlog=log.read_text(errors='replace')[start_at:]
                 if 'Could not pass event' in newlog or 'Exception in server tick loop' in newlog: raise RuntimeError('server reported error after reload')
                 print('Saved vehicle loaded after clean restart.')
             except Exception as error:
                 print('::error::E90 smoke: '+str(error).replace('%','%25').replace('\n','%0A').replace('\r','%0D')[:3000], flush=True)
+                out.flush(); relevant=[line for line in log.read_text(errors='replace').splitlines() if any(k in line.lower() for k in ('loaded ', 'deferred', 'bmw', 'error', 'exception', 'vehicle plugin', 'done ('))]
+                print('::error::Server summary: '+(' | '.join(relevant[-15:])).replace('%','%25')[:4000],flush=True)
                 out.flush(); print('-----server log tail-----\n'+log.read_text(errors='replace')[-10000:],file=sys.stderr)
                 raise
             finally:
