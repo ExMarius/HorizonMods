@@ -29,7 +29,26 @@ jobs:
           python3 -m unittest -v test_compile_e90_cuburi test_compile_e90_mesh test_optimize_e90_wheels test_e90_layout test_build_e90_candidate test_build_e90_test_pack test_e90_rig_candidate
           python3 build_e90_candidate.py /tmp/e90-candidate
       - name: Compile plugin and test separate E90 registration
-        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin test --tests 'com.mrcrayfish.vehicle.paper.vehicle.E90CandidateSpecTest'
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin test --tests 'com.mrcrayfish.vehicle.paper.vehicle.E90CandidateSpecTest' assemble
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise E90 on a disposable server (never production)
+        run: |
+          npm install --prefix /tmp/e90-test mineflayer@4.39.0
+          export NODE_PATH=/tmp/e90-test/node_modules
+          python3 vehicle-plugin-horizon/tools/smoke_e90.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar
+      - name: Build test pack from the last known SUP pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download horizon-offroader-47102314995 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-base
+          python3 vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_test_pack.py /tmp/e90-base/HorizonOffRoader-1.21.4.zip /tmp/e90-experimental-pack.zip --expected-sha1 4bedd7a919cf98afc736b1742d6753b749afad75
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e90-experimental-pack
+          path: /tmp/e90-experimental-pack.zip
+          retention-days: 3
       - uses: actions/upload-artifact@v4
         with:
           name: e90-candidate-not-installable
