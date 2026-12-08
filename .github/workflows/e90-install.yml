@@ -1,6 +1,9 @@
 name: Install separate BMW E90 (user tests, no restart)
 on:
   workflow_dispatch:
+  push:
+    branches: [arena/fb5f91ff-horizonmods]
+    paths: ['.github/workflows/e90-install.yml']
 permissions:
   contents: write
   id-token: write
@@ -9,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   install:
-    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods'
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Install separate E90'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
