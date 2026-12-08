@@ -422,6 +422,32 @@ public record LandVehicleSpec(
             null, null, List.of(), false
     );
 
+    /** Experimental separate E90. Visual seat offsets are initial estimates only. */
+    public static final LandVehicleSpec HORIZON_BMW_E90 = new LandVehicleSpec(
+            "horizon_bmw_e90", "BMW E90", "horizon_bmw_e90_anchor",
+            2.0F, 1.97F, 1.0F, 1.0F, 0.0F, 0.0F,
+            16.0F, 35.0F, 1.5859756F, -1.5859756F, 5.0F,
+            15_000.0F, .25F, .8F, 1.6F, "vehicle:entity.bumper_car.engine",
+            false, new Point(0, 0, 0), null,
+            new Part("sports_car_steering_wheel", new Point(.4275F, 1.05F, .72F),
+                    .7F, -67.5F, 0F, 0F),
+            null, null, List.of(),
+            List.of(
+                    new Wheel(-1, false, -.8514375F, .4544375F, -1.5859756F, 0F, .0106875F, 1F, 1F, 1F),
+                    new Wheel(-1, true, -.8514375F, .4544375F, 1.5859756F, 0F, .0106875F, 1F, 1F, 1F),
+                    new Wheel(1, false, .8514375F, .4544375F, -1.5859756F, 0F, .0106875F, 1F, 1F, 1F),
+                    new Wheel(1, true, .8514375F, .4544375F, 1.5859756F, 0F, .0106875F, 1F, 1F, 1F)),
+            // Cushions from preview; passenger position must be validated in game.
+            List.of(
+                    new Seat(true, new Point(.4275F, .6907874F - RIDER_HEIGHT_CORRECTION, .279878F), 0F),
+                    new Seat(false, new Point(-.4275F, .6907874F - RIDER_HEIGHT_CORRECTION, .279878F), 0F),
+                    new Seat(false, new Point(.58425F, .6907874F - RIDER_HEIGHT_CORRECTION, -.759869F), 0F),
+                    new Seat(false, new Point(0F, .6907874F - RIDER_HEIGHT_CORRECTION, -.782726F), 0F),
+                    new Seat(false, new Point(-.58425F, .6907874F - RIDER_HEIGHT_CORRECTION, -.759869F), 0F)),
+            false, "tow_bar", new Point(0, 0, 0), new Point(0, 0, 0),
+            null, null, List.of(), false
+    );
+
     /** User-provided police model and layout. Power, dimensions and sound are
      * initial Paper adaptations, not documented police-vehicle specifications. */
     public static final LandVehicleSpec DACIA_LOGAN_POLICE = new LandVehicleSpec(
@@ -1066,6 +1092,7 @@ public record LandVehicleSpec(
             Map.entry(com.mrcrayfish.vehicle.paper.recovery.RecoveryTruckSpec.ID,
                     com.mrcrayfish.vehicle.paper.recovery.RecoveryTruckSpec.create()),
             Map.entry(BMW_M6.id, BMW_M6),
+            Map.entry(HORIZON_BMW_E90.id, HORIZON_BMW_E90),
             Map.entry(SPORTS_CAR.id, SPORTS_CAR),
             Map.entry(MINI_BUS.id, MINI_BUS),
             Map.entry(GOLF_CART.id, GOLF_CART),
@@ -1156,7 +1183,7 @@ public record LandVehicleSpec(
             }
             switch (id) {
                 // Grele/mari = LARGE_MOTOR (off_roader, sporturile, utilitarele):
-                case "off_roader", "horizon_off_roader", "dacia_logan_police", "bmw_m6", "sports_car", "mini_bus", "tractor", "utb_650", "cl1000", "speed_boat",
+                case "off_roader", "horizon_off_roader", "dacia_logan_police", "bmw_m6", "horizon_bmw_e90", "sports_car", "mini_bus", "tractor", "utb_650", "cl1000", "speed_boat",
                         "sports_plane", "compact_helicopter" -> {
                     return com.mrcrayfish.vehicle.paper.mechanic.EngineType.LARGE_MOTOR;
                 }

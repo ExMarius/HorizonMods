@@ -48,6 +48,7 @@ public final class LandVehicleRig {
     private final ItemDisplay body;
     private HorizonOffRoaderRig horizonRig;
     private HorizonGoKartRig kartRig;
+    private E90CandidateRig e90Rig;
     // CL1000 is experimental and requires the matching candidate resource pack.
     private Cl1000Rig combineRig;
     // Only for CL1000: avoid resending the unchanged hitbox/seat-anchor pose.
@@ -152,8 +153,9 @@ public final class LandVehicleRig {
 
         boolean horizon = "horizon_off_roader".equals(spec.id());
         boolean horizonKart = "horizon_go_kart".equals(spec.id());
+        boolean e90 = "horizon_bmw_e90".equals(spec.id());
         boolean combine = "cl1000".equals(spec.id());
-        ItemDisplay body = display(world, location, (horizon || horizonKart || combine) ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
+        ItemDisplay body = display(world, location, (horizon || horizonKart || combine || e90) ? new ItemStack(Material.AIR) : model(spec.bodyModel()));
         // Driver anchor and combine displays share a two-tick position lerp.
         if (combine) { body.setTeleportDuration(2); body.setInterpolationDuration(2); }
         mark(body, vehicleId);
@@ -195,7 +197,7 @@ public final class LandVehicleRig {
         }
 
         List<WheelDisplay> wheels = new ArrayList<>();
-        for (LandVehicleSpec.Wheel properties : (horizon || horizonKart || combine) ? List.<LandVehicleSpec.Wheel>of() : spec.wheels()) {
+        for (LandVehicleSpec.Wheel properties : (horizon || horizonKart || combine || e90) ? List.<LandVehicleSpec.Wheel>of() : spec.wheels()) {
             ItemDisplay wheel = display(world, location, model(wheelModelFor(spec, properties, "standard_wheel")));
             mark(wheel, vehicleId);
             all.add(wheel);
@@ -233,6 +235,7 @@ public final class LandVehicleRig {
         }
         if (horizon) rig.horizonRig = new HorizonOffRoaderRig(location, vehicleId, all);
         if (horizonKart) rig.kartRig = new HorizonGoKartRig(location, vehicleId, all);
+        if (e90) rig.e90Rig = new E90CandidateRig(location, vehicleId, all);
         if (combine) rig.combineRig = new Cl1000Rig(location, vehicleId, all);
         if ("dacia_logan_police".equals(spec.id())) {
             rig.daciaWheels = new DaciaHorizonWheels(location, vehicleId, all, spec);
@@ -404,6 +407,9 @@ public final class LandVehicleRig {
 
         if (combineRig != null) combineRig.update(root, chassisRotation,
                 combineHeader, combinePipe, combineReel, frontWheelRotation, rearWheelRotation, renderSteeringAngle);
+
+        if (e90Rig != null) e90Rig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
+                frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()));
 
         if (engine != null) {
             LandVehicleSpec.Part part = spec.engine();
@@ -1014,6 +1020,7 @@ public final class LandVehicleRig {
                 && (storageInteraction == null || storageInteraction.isValid())
                 && (horizonRig == null || horizonRig.valid())
                 && (kartRig == null || kartRig.valid())
+                && (e90Rig == null || e90Rig.valid())
                 && (combineRig == null || combineRig.valid())
                 && (daciaWheels == null || daciaWheels.valid())
                 && wheels.stream().allMatch(wheel -> wheel.entity.isValid())
@@ -1118,6 +1125,7 @@ public final class LandVehicleRig {
         }
         if (horizonRig != null) horizonRig.hideWheels();
         if (kartRig != null) kartRig.hideWheels();
+        if (e90Rig != null) e90Rig.hideWheels();
         if (daciaWheels != null) daciaWheels.hide();
         org.bukkit.inventory.ItemStack empty =
                 new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR);
@@ -1144,6 +1152,7 @@ public final class LandVehicleRig {
         }
         if (horizonRig != null) horizonRig.setWheels(modelName);
         if (kartRig != null) kartRig.setWheels(modelName);
+        if (e90Rig != null) e90Rig.showWheels();
         if (daciaWheels != null) daciaWheels.setModel(modelName);
         ItemStack stack = daciaWheels != null && daciaWheels.handles(modelName)
                 ? new ItemStack(Material.AIR) : model(modelName);
@@ -1174,7 +1183,7 @@ public final class LandVehicleRig {
         if (horizonRig != null) horizonRig.applyColor(rgb);
         if (kartRig != null) kartRig.applyColor(rgb);
         if (combineRig != null) combineRig.applyColor(rgb);
-        if (horizonRig == null && kartRig == null && combineRig == null && body != null && body.isValid()) {
+        if (horizonRig == null && kartRig == null && combineRig == null && e90Rig == null && body != null && body.isValid()) {
             policeColor = rgb;
             body.setItemStack(coloredStack(policeBodyModel(), rgb));
         }
