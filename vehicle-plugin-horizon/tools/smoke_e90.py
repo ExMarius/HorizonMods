@@ -47,7 +47,8 @@ def main(jar):
                 out.flush(); newlog=log.read_text(errors='replace')[start_at:]
                 if 'Could not pass event' in newlog or 'Exception in server tick loop' in newlog: raise RuntimeError('server reported error after reload')
                 print('Saved vehicle loaded after clean restart.')
-            except Exception:
+            except Exception as error:
+                print('::error::E90 smoke: '+str(error).replace('%','%25').replace('\n','%0A').replace('\r','%0D')[:3000], flush=True)
                 out.flush(); print('-----server log tail-----\n'+log.read_text(errors='replace')[-10000:],file=sys.stderr)
                 raise
             finally:
