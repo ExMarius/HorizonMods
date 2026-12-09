@@ -420,8 +420,8 @@ for part in E:
    part['to'][2]=9.0
    part['origin'][2]=(part['from'][2]+part['to'][2])/2
 # Reposition the two front cushions to the Logan police row-spacing reference.
-# The narrow backrests move less than the cushions so they stay just ahead of
-# the existing centre pillars; neither door seams nor wheel arches are moved.
+# Front cushions move back; the backrests stay just ahead of the centre
+# pillars and will be lowered together with the cushions below.
 for part in E:
  if part['type'] != 'cube': continue
  name=part['name']
@@ -429,13 +429,21 @@ for part in E:
   for key in ('from','to','origin'): part[key][2] -= .98
  elif 'față' in name and name.startswith(('Spătar ', 'Inserție spătar ', 'Susținere spătar ', 'Tetieră ', 'Inserție tetieră ', 'Tijă tetieră ')):
   for key in ('from','to','origin'): part[key][2] -= .1
- # Lower only upholstery, not the backrests, roof or established wheel arches.
+ # Lower cushion upholstery, leaving the floor and wheel arches untouched.
  if name.startswith(('Pernă ', 'Extensie pernă ', 'Inserție pernă ', 'Susținere pernă ', 'Margine față banchetă ')):
   dy = -.8 if 'față' in name and not name.startswith('Margine față banchetă ') else -.5
   for key in ('from','to','origin'): part[key][1] += dy
   if part['from'][1] < 6.0:
    part['from'][1] = 6.0
    part['origin'][1] = (part['from'][1]+part['to'][1])/2
+# Move backs and headrests down with their respective cushions. Include the
+# narrow rear extensions so no gap opens next to the rear wheel arches.
+for part in E:
+ if part['type']!='cube': continue
+ name=part['name']
+ if name.startswith(('Spătar ', 'Extensie spătar ', 'Inserție spătar ', 'Susținere spătar ', 'Tetieră ', 'Inserție tetieră ', 'Tijă tetieră ')):
+  dy = -.8 if 'față' in name else -.5
+  for key in ('from','to','origin'): part[key][1] += dy
 # Extend the dashboard toward the cabin, without moving its hood-side edge.
 for part in E:
  name=part['name']

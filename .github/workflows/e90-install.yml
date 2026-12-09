@@ -2,6 +2,10 @@ name: Install separate BMW E90 (user tests, no restart)
 on:
   workflow_dispatch:
     inputs:
+      backrests:
+        description: Update E90 seat backs only, no restart or server test
+        type: boolean
+        default: false
       interior:
         description: Update E90 interior without server restart or test
         type: boolean
@@ -21,7 +25,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   install:
-    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && inputs.seat_height != true && inputs.interior != true && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Install separate E90'))
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && inputs.seat_height != true && inputs.interior != true && inputs.backrests != true && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Install separate E90'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -96,7 +100,7 @@ jobs:
           }
 
   seat-height:
-    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.seat_height == true && inputs.interior != true
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.seat_height == true && inputs.interior != true && inputs.backrests != true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -140,7 +144,7 @@ jobs:
           }
 
   update:
-    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.interior == true
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.interior == true && inputs.backrests != true
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -202,5 +206,80 @@ jobs:
           set -o pipefail
           python3 paper-vehicles/deploy/falix_update_e90_interior.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/e90-current/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/e90-interior-install.log || {
             python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/e90-interior-install.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
+            exit 1
+          }
+
+  backrests:
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.backrests == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 -m pip install Pillow==11.3.0
+      - name: Verify only backrests and headrests were adjusted
+        run: |
+          python3 - <<'PY'
+          import json,subprocess
+          path='vehicle-plugin-horizon/next-vehicle/city-studio/horizon_bmw_e90_studiu.bbmodel'
+          before=json.loads(subprocess.check_output(['git','show','5f2e9e2d8f1fb144b46b2dacc2a4c6767426bc65:'+path],text=True))
+          after=json.load(open(path))
+          a={x['uuid']:x for x in before['elements']};b={x['uuid']:x for x in after['elements']}
+          if set(a)!=set(b): raise SystemExit('Model elements changed')
+          changed=0
+          for key,old in a.items():
+              new=b[key]
+              if old==new: continue
+              name=old['name']
+              if not name.startswith(('Spătar ', 'Extensie spătar ', 'Inserție spătar ', 'Susținere spătar ', 'Tetieră ', 'Inserție tetieră ', 'Tijă tetieră ')):
+                  raise SystemExit('Unexpected model change: '+name)
+              dy=-.8 if 'față' in name else -.5
+              for field in ('from','to','origin'):
+                  if old[field][0]!=new[field][0] or old[field][2]!=new[field][2] or abs(new[field][1]-old[field][1]-dy)>1e-8: raise SystemExit('Unexpected geometry change: '+name)
+                  old[field]=new[field]
+              if old!=new: raise SystemExit('Unexpected attribute change: '+name)
+              changed+=1
+          if changed<20: raise SystemExit('Backrest parts missing')
+          before['elements']=after['elements']
+          if before!=after: raise SystemExit('Unexpected model metadata change')
+          print('Adjusted backrest/headrest parts:',changed)
+          PY
+          python3 -m unittest discover -s paper-vehicles/tests -p 'test_falix_update_e90_backrests.py' -v
+          cd vehicle-plugin-horizon/next-vehicle/city-studio
+          python3 -m unittest -v test_e90_interior_update test_compile_e90_cuburi test_compile_e90_mesh test_optimize_e90_wheels test_e90_layout test_build_e90_candidate test_build_e90_test_pack test_e90_rig_candidate
+          python3 build_e90_candidate.py /tmp/e90-backrest-candidate
+          python3 integrare-candidat/generate_groups.py /tmp/e90-backrest-candidate/manifest.json /tmp/e90-groups.java
+          cmp /tmp/e90-groups.java ../../paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/E90CandidateGroups.java
+      - name: Build and compare resource packs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/e90-base /tmp/e90-current /tmp/e90-new
+          gh release download horizon-offroader-47102314995 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-base
+          gh release download horizon-offroader-48195055543 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-current
+          python3 vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_test_pack.py /tmp/e90-base/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip --expected-sha1 4bedd7a919cf98afc736b1742d6753b749afad75
+          python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location('backrests','paper-vehicles/deploy/falix_update_e90_backrests.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);m.m.OLD_PACK=m.PACK
+          print('Changed E90 resources:',m.m.validate_pack(Path('/tmp/e90-current/HorizonOffRoader-1.21.4.zip').read_bytes(),Path('/tmp/e90-new/HorizonOffRoader-1.21.4.zip').read_bytes()))
+          PY
+      - name: Publish and verify pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/e90-new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'BMW E90 backrest update' --notes 'E90 resource pack only; no server test or restart.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" -o /tmp/e90-verify.zip
+          cmp /tmp/e90-verify.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip
+      - name: Back up and update pack only, no restart
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_update_e90_backrests.py /tmp/e90-current/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/e90-backrests.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/e90-backrests.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
             exit 1
           }
