@@ -2,6 +2,10 @@ name: Install separate BMW E90 (user tests, no restart)
 on:
   workflow_dispatch:
     inputs:
+      interior:
+        description: Update E90 interior without server restart or test
+        type: boolean
+        default: false
       seat_height:
         description: Update only E90 seat heights (no server test or restart)
         type: boolean
@@ -17,7 +21,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   install:
-    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && inputs.seat_height != true && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Install separate E90'))
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && inputs.seat_height != true && inputs.interior != true && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Install separate E90'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -92,7 +96,7 @@ jobs:
           }
 
   seat-height:
-    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.seat_height == true
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.seat_height == true && inputs.interior != true
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -132,5 +136,71 @@ jobs:
           set -o pipefail
           python3 paper-vehicles/deploy/falix_update_e90_seat_height.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/e90-seat-base/HorizonOffRoader-1.21.4.zip 2>&1 | tee /tmp/e90-seat-install.log || {
             python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/e90-seat-install.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
+            exit 1
+          }
+
+  update:
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.interior == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: python3 -m pip install Pillow==11.3.0
+      - name: Check source scope and offline tests
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          path='vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/vehicle/LandVehicleSpec.java'
+          base=subprocess.check_output(['git','show','1f6ec46cd138923914bec99a60339d6ffd2d8396:'+path],text=True)
+          expected=base.replace('new Point(.4275F, 1.05F, .72F)','new Point(.4275F, 1.05F, .60F)').replace('.1790625F, .279878F)', '.1790625F, .18841225F)').replace('// X/Z remain BMW-specific; player fit requires client validation.', '// Front Z matches police row spacing; player fit requires client validation.')
+          if open(path).read()!=expected: raise SystemExit('Unexpected plugin source difference')
+          paths=subprocess.check_output(['git','diff','--name-only','1f6ec46cd138923914bec99a60339d6ffd2d8396','HEAD','--','vehicle-plugin-horizon/paper-plugin'],text=True).splitlines()
+          if set(paths)!={path,'vehicle-plugin-horizon/paper-plugin/src/test/java/com/mrcrayfish/vehicle/paper/vehicle/E90CandidateSpecTest.java'}: raise SystemExit('Unexpected plugin changes')
+          PY
+          python3 -m unittest discover -s paper-vehicles/tests -p 'test_falix*e90*.py' -v
+          cd vehicle-plugin-horizon/next-vehicle/city-studio
+          python3 -m unittest -v test_e90_interior_update test_compile_e90_cuburi test_compile_e90_mesh test_optimize_e90_wheels test_e90_layout test_build_e90_candidate test_build_e90_test_pack test_e90_rig_candidate
+          python3 build_e90_candidate.py /tmp/e90-new-candidate
+          python3 integrare-candidat/generate_groups.py /tmp/e90-new-candidate/manifest.json /tmp/e90-groups.java
+          cmp /tmp/e90-groups.java ../../paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/E90CandidateGroups.java
+      - name: Compile plugin and test seats
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin test --tests 'com.mrcrayfish.vehicle.paper.vehicle.E90CandidateSpecTest' assemble
+      - name: Build pack from verified SUP base and compare with installed E90 pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/e90-base /tmp/e90-current /tmp/e90-new
+          gh release download horizon-offroader-47102314995 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-base
+          gh release download horizon-offroader-48191425088 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-current
+          python3 vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_test_pack.py /tmp/e90-base/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip --expected-sha1 4bedd7a919cf98afc736b1742d6753b749afad75
+          python3 - <<'PY'
+          import importlib.util
+          spec=importlib.util.spec_from_file_location('update','paper-vehicles/deploy/falix_update_e90_interior.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+          from pathlib import Path
+          print('E90 assets changed:',m.validate_pack(Path('/tmp/e90-current/HorizonOffRoader-1.21.4.zip').read_bytes(),Path('/tmp/e90-new/HorizonOffRoader-1.21.4.zip').read_bytes()))
+          PY
+      - name: Publish and verify matching pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/e90-new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'BMW E90 interior update' --notes 'Separate E90 interior update; in-game testing by user only.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" -o /tmp/e90-verify.zip
+          cmp /tmp/e90-verify.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip
+      - name: Back up and install without restarting
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_update_e90_interior.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/e90-current/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/e90-interior-install.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/e90-interior-install.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
             exit 1
           }
