@@ -111,6 +111,11 @@ jobs:
           paths=subprocess.check_output(['git','diff','--name-only','a1dbb6f7a083fbed01209a86d38290b9e0e44daa','HEAD','--','vehicle-plugin-horizon/paper-plugin'],text=True).splitlines()
           expected={'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/vehicle/LandVehicleSpec.java','vehicle-plugin-horizon/paper-plugin/src/test/java/com/mrcrayfish/vehicle/paper/vehicle/E90CandidateSpecTest.java'}
           if set(paths)!=expected: raise SystemExit('Unexpected plugin changes: '+repr(paths))
+          path='vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/vehicle/LandVehicleSpec.java'
+          old=subprocess.check_output(['git','show','a1dbb6f7a083fbed01209a86d38290b9e0e44daa:'+path],text=True)
+          a=old.index('    /** Experimental separate E90.');b=old.index('    /** User-provided police model',a)
+          part=old[a:b].replace('// Cushions from preview; passenger position must be validated in game.','// Match Logan police source-offset Y: front .1790625, rear .269375.\n            // X/Z remain BMW-specific; player fit requires client validation.').replace('.6907874F - RIDER_HEIGHT_CORRECTION, .279878F','.1790625F, .279878F').replace('.6907874F - RIDER_HEIGHT_CORRECTION, -.759869F','.269375F, -.759869F').replace('.6907874F - RIDER_HEIGHT_CORRECTION, -.782726F','.269375F, -.782726F')
+          if open(path).read()!=old[:a]+part+old[b:]: raise SystemExit('Unexpected source edit outside E90 seat-height adjustment')
           PYCODE
       - name: Compile and verify seat position offline
         run: |

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install only the E90 seat-height plugin change, no pack change or restart.
 
-Before installation every JAR entry except LandVehicleSpec.class must match
+Before installation every JAR entry except LandVehicleSpec and its nested classes must match
 byte-for-byte; the current E90 pack must match the previously installed SHA.
 A verified server-side backup is taken. The user performs all in-game tests.
 """
@@ -36,7 +36,7 @@ def validate_jar_change(old,new):
         if ALLOWED not in aa or 'com/mrcrayfish/vehicle/paper/render/E90CandidateRig.class' not in aa:
             raise ValueError('Installed plugin does not have expected E90')
         for name in aa:
-            if name!=ALLOWED and a.read(name)!=b.read(name):
+            if name!=ALLOWED and not name.startswith(ALLOWED[:-6]+'$') and a.read(name)!=b.read(name):
                 raise ValueError('Unexpected JAR change: '+name)
         if a.read(ALLOWED)==b.read(ALLOWED): raise ValueError('Seat spec did not change')
 
