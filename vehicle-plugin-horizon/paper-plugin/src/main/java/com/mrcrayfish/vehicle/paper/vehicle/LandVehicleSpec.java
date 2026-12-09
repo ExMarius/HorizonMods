@@ -437,13 +437,14 @@ public record LandVehicleSpec(
                     new Wheel(-1, true, -.8514375F, .4544375F, 1.5859756F, 0F, .0106875F, 1F, 1F, 1F),
                     new Wheel(1, false, .8514375F, .4544375F, -1.5859756F, 0F, .0106875F, 1F, 1F, 1F),
                     new Wheel(1, true, .8514375F, .4544375F, 1.5859756F, 0F, .0106875F, 1F, 1F, 1F)),
-            // Cushions from preview; passenger position must be validated in game.
+            // Match Logan police source-offset Y: front .1790625, rear .269375.
+            // X/Z remain BMW-specific; player fit requires client validation.
             List.of(
-                    new Seat(true, new Point(.4275F, .6907874F - RIDER_HEIGHT_CORRECTION, .279878F), 0F),
-                    new Seat(false, new Point(-.4275F, .6907874F - RIDER_HEIGHT_CORRECTION, .279878F), 0F),
-                    new Seat(false, new Point(.58425F, .6907874F - RIDER_HEIGHT_CORRECTION, -.759869F), 0F),
-                    new Seat(false, new Point(0F, .6907874F - RIDER_HEIGHT_CORRECTION, -.782726F), 0F),
-                    new Seat(false, new Point(-.58425F, .6907874F - RIDER_HEIGHT_CORRECTION, -.759869F), 0F)),
+                    new Seat(true, new Point(.4275F, .1790625F, .279878F), 0F),
+                    new Seat(false, new Point(-.4275F, .1790625F, .279878F), 0F),
+                    new Seat(false, new Point(.58425F, .269375F, -.759869F), 0F),
+                    new Seat(false, new Point(0F, .269375F, -.782726F), 0F),
+                    new Seat(false, new Point(-.58425F, .269375F, -.759869F), 0F)),
             false, "tow_bar", new Point(0, 0, 0), new Point(0, 0, 0),
             null, null, List.of(), false
     );

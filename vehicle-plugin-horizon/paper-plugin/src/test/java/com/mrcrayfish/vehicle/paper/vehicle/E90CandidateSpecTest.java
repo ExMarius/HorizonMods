@@ -11,6 +11,11 @@ class E90CandidateSpecTest {
         assertSame(LandVehicleSpec.HORIZON_BMW_E90, e90);
         assertSame(LandVehicleSpec.SPORTS_CAR, LandVehicleSpec.byId("sports_car"));
         assertEquals(5, e90.seats().size());
+        var police = LandVehicleSpec.DACIA_LOGAN_POLICE;
+        for (int i=0; i<e90.seats().size(); i++) {
+            float expected = police.seats().get(i < 2 ? 0 : 2).sourceOffset().y();
+            assertEquals(expected, e90.seats().get(i).sourceOffset().y(), 0.000001F);
+        }
         assertEquals(1, e90.seats().stream().filter(LandVehicleSpec.Seat::driver).count());
         assertEquals(4, e90.wheels().size());
         assertEquals(2, e90.wheels().stream().filter(LandVehicleSpec.Wheel::front).count());
