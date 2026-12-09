@@ -429,7 +429,7 @@ public record LandVehicleSpec(
             16.0F, 35.0F, 1.5859756F, -1.5859756F, 5.0F,
             15_000.0F, .25F, .8F, 1.6F, "vehicle:entity.bumper_car.engine",
             false, new Point(0, 0, 0), null,
-            new Part("sports_car_steering_wheel", new Point(.4275F, 1.05F, .72F),
+            new Part("sports_car_steering_wheel", new Point(.4275F, 1.05F, .60F),
                     .7F, -67.5F, 0F, 0F),
             null, null, List.of(),
             List.of(
@@ -438,10 +438,10 @@ public record LandVehicleSpec(
                     new Wheel(1, false, .8514375F, .4544375F, -1.5859756F, 0F, .0106875F, 1F, 1F, 1F),
                     new Wheel(1, true, .8514375F, .4544375F, 1.5859756F, 0F, .0106875F, 1F, 1F, 1F)),
             // Match Logan police source-offset Y: front .1790625, rear .269375.
-            // X/Z remain BMW-specific; player fit requires client validation.
+            // Front Z matches police row spacing; player fit requires client validation.
             List.of(
-                    new Seat(true, new Point(.4275F, .1790625F, .279878F), 0F),
-                    new Seat(false, new Point(-.4275F, .1790625F, .279878F), 0F),
+                    new Seat(true, new Point(.4275F, .1790625F, .18841225F), 0F),
+                    new Seat(false, new Point(-.4275F, .1790625F, .18841225F), 0F),
                     new Seat(false, new Point(.58425F, .269375F, -.759869F), 0F),
                     new Seat(false, new Point(0F, .269375F, -.782726F), 0F),
                     new Seat(false, new Point(-.58425F, .269375F, -.759869F), 0F)),
