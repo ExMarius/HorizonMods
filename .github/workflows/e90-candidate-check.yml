@@ -1,0 +1,48 @@
+name: Check E90 candidate (no deployment)
+on:
+  push:
+    branches: [arena/fb5f91ff-horizonmods]
+    paths:
+      - '.github/workflows/e90-candidate-check.yml'
+      - 'vehicle-plugin-horizon/next-vehicle/city-studio/compile_e90_*.py'
+      - 'vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_*.py'
+      - 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/E90Candidate*.java'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install model build dependency
+        run: python3 -m pip install Pillow==11.3.0
+      - name: Check geometry and additive candidate pack
+        run: |
+          cd vehicle-plugin-horizon/next-vehicle/city-studio
+          python3 -m unittest -v test_compile_e90_cuburi test_compile_e90_mesh test_optimize_e90_wheels test_e90_layout test_build_e90_candidate test_build_e90_test_pack test_e90_rig_candidate
+          python3 build_e90_candidate.py /tmp/e90-candidate
+      - name: Compile plugin and test separate E90 registration
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin test --tests 'com.mrcrayfish.vehicle.paper.vehicle.E90CandidateSpecTest' assemble
+      - name: Build test pack from the last known SUP pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download horizon-offroader-47102314995 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-base
+          python3 vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_test_pack.py /tmp/e90-base/HorizonOffRoader-1.21.4.zip /tmp/e90-experimental-pack.zip --expected-sha1 4bedd7a919cf98afc736b1742d6753b749afad75
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e90-experimental-pack
+          path: /tmp/e90-experimental-pack.zip
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e90-candidate-not-installable
+          path: /tmp/e90-candidate
+          retention-days: 3

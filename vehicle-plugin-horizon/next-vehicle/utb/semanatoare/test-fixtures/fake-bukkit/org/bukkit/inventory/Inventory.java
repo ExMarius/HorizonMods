@@ -1,0 +1,1 @@
+package org.bukkit.inventory;public class Inventory {public ItemStack[] slots=new ItemStack[27];public int getSize(){return slots.length;}public ItemStack getItem(int i){return slots[i];}public void setItem(int i,ItemStack s){slots[i]=s;}}
