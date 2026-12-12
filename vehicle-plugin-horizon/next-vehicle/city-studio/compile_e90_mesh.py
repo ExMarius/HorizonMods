@@ -157,7 +157,17 @@ def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flat
                     if hi[0]-lo[0]<1e-8 or hi[1]-lo[1]<1e-8: skipped+=1;continue
                     # 64px mask; draw polygon with nearest-neighbor pixel-art edges.
                     points=[((p[0]-lo[0])/(hi[0]-lo[0])*63,(hi[1]-p[1])/(hi[1]-lo[1])*63) for p in xyz]
-                    image=Image.new('RGBA',(64,64),(0,0,0,0));ImageDraw.Draw(image).polygon(points,fill=color)
+                    image=Image.new('RGBA',(64,64),(0,0,0,0))
+                    draw=ImageDraw.Draw(image)
+                    if e['name'] in ('E90 plafon arcuit', 'E90 nou căptușeală plafon'):
+                        # Scoped roof fix: the red skin and the dark headliner
+                        # are two co-planar colour shells. Dilate each baked
+                        # triangle by 2 texels with its own colour so neighbouring
+                        # plates butt seamlessly and the shell behind never
+                        # shows through the seams.
+                        draw.polygon(points,fill=color,outline=color,width=3)
+                    else:
+                        draw.polygon(points,fill=color)
                     raw_bytes=image.tobytes();digest=hashlib.sha256(raw_bytes).hexdigest()[:24]
                     if digest not in texture_cache:
                         filename='e90_mesh_'+digest;image.save(images/(filename+'.png'));texture_cache[digest]=filename
