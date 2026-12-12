@@ -184,6 +184,17 @@ def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flat
                         if hi[2]-lo[2] > AXIS_LIMIT: raise ValueError('Plane precision loss')
                         cluster = batches.setdefault((category, key), {'u': u, 'v': v, 'normal': n, 'elements': [], 'textures': {}})
                     if hi[0]-lo[0]<1e-8 or hi[1]-lo[1]<1e-8: skipped+=1;continue
+                    # Coplanarity fix: all plates of a batch are zero-thickness
+                    # along their normal. Keep every plate exactly coplanar with
+                    # the batch plane; otherwise plates sit at per-triangle
+                    # centroid depths and their transparent edges read as gridlines.
+                    plane_depth = cluster.get('depth')
+                    if plane_depth is None:
+                        plane_depth = sum(p[2] for p in xyz) / len(xyz)
+                        cluster['depth'] = plane_depth
+                    xyz = [(p[0], p[1], plane_depth) for p in xyz]
+                    lo = [lo[0], lo[1], plane_depth]
+                    hi = [hi[0], hi[1], plane_depth]
                     # 64px mask; draw polygon with nearest-neighbor pixel-art edges.
                     points=[((p[0]-lo[0])/(hi[0]-lo[0])*63,(hi[1]-p[1])/(hi[1]-lo[1])*63) for p in xyz]
                     image=Image.new('RGBA',(64,64),(0,0,0,0));ImageDraw.Draw(image).polygon(points,fill=color)
