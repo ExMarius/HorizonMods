@@ -48,6 +48,7 @@ jobs:
           lines = obj.get('lines', []) if isinstance(obj, dict) else []
           ansi = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
           shown = [ansi.sub('', x) for x in lines if isinstance(x, str)]
-          for x in shown[-140:]:
-              print(x[:290], flush=True)
+          for x in shown[-45:]:
+              clean = x.replace('%', '%25').replace('\r', ' ')
+              print('::notice title=console::' + clean[:290], flush=True)
           PY
