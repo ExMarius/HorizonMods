@@ -16,7 +16,7 @@ import json
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw
-from audit_integrare_e90 import MODEL, face_normal
+from audit_integrare_e90 import MODEL
 from compile_e90_cuburi import WIDTH, HEIGHT, LENGTH, WHEEL_RADIUS, PACK_SCALE
 
 
@@ -26,6 +26,47 @@ def normalize(a):
     length = math.sqrt(dot(a, a))
     if length < 1e-9: raise ValueError('zero basis vector')
     return tuple(v/length for v in a)
+
+
+# Plane-batch clustering. Faces are projected onto up to 128-instance textured
+# plates; each plate in a batch shares one (u, v, normal) frame. Body plates
+# are grouped greedily with a small out-of-plane sag tolerance (at most
+# 0.15 model units, about 1 cm end-to-end; sub-pixel at game distance) so
+# near-coplanar neighbours share a display. Wheel
+# batches keep exact matching: the wheels spin constantly and must stay crisp.
+BODY_SAG = 0.15
+AXIS_LIMIT = 0.01
+
+
+def raw_normal(vertices):
+    origin = vertices[0]
+    for a, b in zip(vertices[1:], vertices[2:]):
+        u = [a[i] - origin[i] for i in range(3)]
+        v = [b[i] - origin[i] for i in range(3)]
+        n = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+        length = math.sqrt(sum(t * t for t in n))
+        if length > 1e-8:
+            n = [t / length for t in n]
+            for value in n:
+                if abs(value) > 1e-5:
+                    if value < 0: n = [-t for t in n]
+                    break
+            return tuple(n)
+    return None
+
+
+def frame(n):
+    ref = (0, 1, 0) if abs(n[1]) < .9 else (1, 0, 0)
+    u = normalize(cross(ref, n))
+    v = cross(n, u)
+    return u, v, n
+
+
+def project(tri, u, v, n):
+    xyz = [(dot(p, u), dot(p, v), dot(p, n)) for p in tri]
+    lo = [min(p[i] for p in xyz) for i in range(3)]
+    hi = [max(p[i] for p in xyz) for i in range(3)]
+    return xyz, lo, hi
 
 
 def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flatten_trim=False):
@@ -39,6 +80,7 @@ def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flat
     elements = {e['uuid']:e for e in data['elements']}
     groups = {g['uuid']:g for g in data['groups']}
     batches = collections.OrderedDict()
+    body_clusters = []
     source_faces = triangles = skipped = flattened_edges = flattened_spoke_edges = flattened_trim_edges = 0
     texture_cache = {}
     for node in data['outliner']:
@@ -90,32 +132,53 @@ def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flat
                 # Fan triangulation handles non-planar faces without flattening.
                 for k in range(1,len(pts)-1):
                     tri=[pts[0],pts[k],pts[k+1]]
-                    key=face_normal(tri,(1,1,1))
-                    if key is None: skipped += 1; continue
-                    n=normalize(key);ref=(0,1,0) if abs(n[1])<.9 else (1,0,0)
-                    u=normalize(cross(ref,n));v=cross(n,u)
-                    xyz=[(dot(p,u),dot(p,v),dot(p,n)) for p in tri]
-                    lo=[min(p[i] for p in xyz) for i in range(3)];hi=[max(p[i] for p in xyz) for i in range(3)]
+                    raw=raw_normal(tri)
+                    if raw is None: skipped += 1; continue
+                    if category == 'body':
+                        batch = None
+                        for cluster in body_clusters:
+                            xyz, lo, hi = project(tri, cluster['u'], cluster['v'], cluster['normal'])
+                            if hi[2]-lo[2] <= BODY_SAG:
+                                batch = (cluster, xyz, lo, hi); break
+                        if batch is None:
+                            u, v, n = frame(raw)
+                            cluster = {'u': u, 'v': v, 'normal': n, 'elements': [], 'textures': {}}
+                            body_clusters.append(cluster)
+                            xyz, lo, hi = project(tri, u, v, n)
+                            batch = (cluster, xyz, lo, hi)
+                        cluster, xyz, lo, hi = batch
+                        u, v, n = cluster['u'], cluster['v'], cluster['normal']
+                    else:
+                        key = tuple(round(t, 4) for t in raw)
+                        u, v, n = frame(normalize(key))
+                        xyz, lo, hi = project(tri, u, v, n)
+                        if hi[2]-lo[2] > AXIS_LIMIT: raise ValueError('Plane precision loss')
+                        cluster = batches.setdefault((category, key), {'u': u, 'v': v, 'normal': n, 'elements': [], 'textures': {}})
                     if hi[0]-lo[0]<1e-8 or hi[1]-lo[1]<1e-8: skipped+=1;continue
-                    if hi[2]-lo[2]>.01: raise ValueError('Plane precision loss')
-                    # 64px mask; draw polygon with nearest-neighbor pixel-art edges.
-                    points=[((p[0]-lo[0])/(hi[0]-lo[0])*63,(hi[1]-p[1])/(hi[1]-lo[1])*63) for p in xyz]
-                    image=Image.new('RGBA',(64,64),(0,0,0,0));ImageDraw.Draw(image).polygon(points,fill=color)
-                    raw=image.tobytes();digest=hashlib.sha256(raw).hexdigest()[:24]
+                    # 256px mask, drawn 2x supersampled then downscaled with
+                    # LANCZOS so slanted silhouettes get smooth alpha edges
+                    # instead of nearest-neighbor block steps.
+                    mask_size=256;ss=2;big=mask_size*ss-1
+                    points=[((p[0]-lo[0])/(hi[0]-lo[0])*big,(hi[1]-p[1])/(hi[1]-lo[1])*big) for p in xyz]
+                    image=Image.new('RGBA',(mask_size*ss,mask_size*ss),(0,0,0,0))
+                    ImageDraw.Draw(image).polygon(points,fill=color)
+                    image=image.resize((mask_size,mask_size),Image.LANCZOS)
+                    raw_bytes=image.tobytes();digest=hashlib.sha256(raw_bytes).hexdigest()[:24]
                     if digest not in texture_cache:
                         filename='e90_mesh_'+digest;image.save(images/(filename+'.png'));texture_cache[digest]=filename
                     name=texture_cache[digest]
-                    batch=batches.setdefault((category,key), {'u':u,'v':v,'normal':n,'elements':[], 'textures':{}})
                     mid=sum(p[2] for p in xyz)/3
                     a=[8+PACK_SCALE*lo[0],8+PACK_SCALE*lo[1],8+PACK_SCALE*mid]
                     b=[8+PACK_SCALE*hi[0],8+PACK_SCALE*hi[1],8+PACK_SCALE*mid]
                     if any(not -16<=p<=32 for p in a+b): raise ValueError('Projected face outside vanilla model bounds: '+e['name'])
                     # Both sides render, as Blockbench preview uses double-sided materials.
-                    batch['elements'].append({'from':a,'to':b,'faces':{'south':{'uv':[0,0,16,16],'texture':'#'+name},'north':{'uv':[16,0,0,16],'texture':'#'+name}}})
-                    batch['textures'][name]='horizonvehicles:item/'+name
+                    target = cluster
+                    target['elements'].append({'from':a,'to':b,'faces':{'south':{'uv':[0,0,16,16],'texture':'#'+name},'north':{'uv':[16,0,0,16],'texture':'#'+name}}})
+                    target['textures'][name]='horizonvehicles:item/'+name
                     triangles+=1
     result=[]
-    for (category,key),batch in batches.items():
+    emission = [('body', cluster) for cluster in body_clusters] + [(key[0], batch) for key, batch in batches.items()]
+    for category, batch in emission:
         for start in range(0,len(batch['elements']),128):
             name='e90_experimental_mesh_%03d'%len(result)
             els=batch['elements'][start:start+128]

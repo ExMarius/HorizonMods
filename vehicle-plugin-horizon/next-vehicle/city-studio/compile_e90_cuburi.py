@@ -21,7 +21,7 @@ LENGTH = 79.56 / 53.30
 PACK_SCALE = 0.5
 # y origin in preview units, as used by app.js; multiply by 1/16 for blocks.
 GROUND = .15 * WIDTH - 5.15 * HEIGHT + 5 * WHEEL_RADIUS
-MAX_ELEMENTS = 128
+MAX_ELEMENTS = 512
 
 
 def compile_cubes(data):

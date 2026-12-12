@@ -22,7 +22,7 @@ NAMES = {'config.yml','dealer.yml','gas_pumps.yml','mechanics.yml','trailers.yml
 
 
 def replace_pack(config, url, sha1):
-    if '\n' in url or not re.fullmatch(r'https://github\.com/ExMarius/HorizonMods/releases/download/horizon-offroader-[0-9]+/HorizonOffRoader-1\.21\.4\.zip', url):
+    if '\n' in url or not re.fullmatch(r'https://github\.com/ExMarius/HorizonMods/releases/download/horizon-(offroader|e90-model)-[0-9]+/HorizonOffRoader-1\.21\.4\.zip', url):
         raise ValueError('unexpected candidate URL')
     if not re.fullmatch(r'[0-9a-f]{40}', sha1): raise ValueError('invalid pack hash')
     text = config.decode('utf-8')
