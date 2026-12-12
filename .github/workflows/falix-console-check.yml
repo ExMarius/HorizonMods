@@ -96,6 +96,7 @@ jobs:
                   post = cmds.get('post', {}) if isinstance(cmds, dict) else {}
                   print('::notice title=openapi-cmds::summary=%s tags=%s' % (str(post.get('summary'))[:120], post.get('tags')), flush=True)
                   rb = (post.get('requestBody') or {})
+                  print('::notice title=openapi-raw::%s' % json.dumps(rb)[:600], flush=True)
                   content = rb.get('content') or {}
                   for ctype, cdef in content.items():
                       schema = (cdef or {}).get('schema') or {}
