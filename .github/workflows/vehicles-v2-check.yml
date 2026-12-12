@@ -137,9 +137,13 @@ jobs:
       - name: Download Paper 1.21.4
         run: |
           set -e
-          build=$(curl -fsSL https://api.papermc.io/v2/projects/paper/versions/1.21.4 | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1])')
-          echo "latest 1.21.4 build: $build"
-          curl -fsSL -o paper.jar "https://api.papermc.io/v2/projects/paper/versions/1.21.4/builds/${build}/downloads/paper-1.21.4-${build}.jar"
+          latest=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/1.21.4 | python3 -c 'import json,sys; print(json.load(sys.stdin)["builds"][0])')
+          echo "latest 1.21.4 build: $latest"
+          build_meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/${latest}")
+          url=$(printf '%s' "$build_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["downloads"]["server:default"]["url"])')
+          sha=$(printf '%s' "$build_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["downloads"]["server:default"]["checksums"]["sha256"])')
+          curl -fsSL -o paper.jar "$url"
+          echo "$sha  paper.jar" | sha256sum -c -
       - name: Download BetterModel 2.2.0
         run: |
           set -e
