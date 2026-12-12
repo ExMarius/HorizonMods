@@ -44,6 +44,15 @@ jobs:
           prefix = base + '/servers/3500167'
           status = req(prefix + '/console/status', headers=headers).get('data', {}).get('status')
           print('::notice title=status::%s' % status, flush=True)
+          obj = req(prefix + '/console/log?lines=400', headers=headers).get('data', {})
+          lines = obj.get('lines', []) if isinstance(obj, dict) else []
+          import re as _re
+          ansi = _re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+          keep = _re.compile(r'HorizonVehiclesV2|Renderer|sedan v0|v2_sedan|BetterModel.*(load|model|sedan)|enabled', _re.IGNORECASE)
+          shown = [ansi.sub('', x) for x in lines if isinstance(x, str) and keep.search(x)]
+          for x in shown[-6:]:
+              clean = x.replace('%', '%25').replace('\r', ' ')
+              print('::notice title=boot::' + clean[:200], flush=True)
           props = req(prefix + '/properties', headers=headers)
           entries = props.get('data', props) if isinstance(props, dict) else []
           entries = entries.get('data', entries) if isinstance(entries, dict) else entries
