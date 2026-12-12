@@ -1,5 +1,8 @@
 name: Deploy vehicles-v2 test build (user tests in game)
 on:
+  push:
+    branches: [arena/fb5f91ff-horizonmods]
+    paths: ['.github/workflows/vehicles-v2-deploy.yml']
   workflow_dispatch:
 
 # Installs the vehicles-v2 test build on the authorized Falix server:
@@ -20,19 +23,24 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Deploy vehicles-v2 test build'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      - name: Verify CI is green for this commit
+      - name: Verify CI is green for this commit (waits for the check suite)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          v2=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name=="v2")][0].conclusion')
-          smoke=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name=="Paper 1.21.4 + BetterModel boot smoke test")][0].conclusion')
-          echo "HEAD=$GITHUB_SHA v2=$v2 smoke=$smoke"
+          for i in $(seq 1 80); do
+            v2=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name=="v2")][0].conclusion // "pending"')
+            smoke=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name=="Paper 1.21.4 + BetterModel boot smoke test")][0].conclusion // "pending"')
+            echo "HEAD=$GITHUB_SHA v2=$v2 smoke=$smoke (poll $i)"
+            if [ "$v2" != "pending" ] && [ "$smoke" != "pending" ]; then break; fi
+            sleep 15
+          done
           test "$v2" = "success" && test "$smoke" = "success"
 
       - name: Download vehicles-v2 CI artifact (exact tested jar)
