@@ -312,21 +312,13 @@ jobs:
           cmp /tmp/e90-groups.java ../../paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/E90CandidateGroups.java
       - name: Compile plugin and test E90 spec
         run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin test --tests 'com.mrcrayfish.vehicle.paper.vehicle.E90CandidateSpecTest' assemble
-      - name: Build pack from verified base, compare with installed E90 pack
+      - name: Build refreshed pack from verified base
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p /tmp/e90-base /tmp/e90-current /tmp/e90-new
+          mkdir -p /tmp/e90-base /tmp/e90-new
           gh release download horizon-offroader-47102314995 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-base
-          gh release download horizon-offroader-48195055543 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-current
           python3 vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_test_pack.py /tmp/e90-base/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip --expected-sha1 4bedd7a919cf98afc736b1742d6753b749afad75
-          python3 - <<'PY'
-          import importlib.util
-          from pathlib import Path
-          spec=importlib.util.spec_from_file_location('interior','paper-vehicles/deploy/falix_update_e90_interior.py')
-          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);m.OLD_PACK='46f9373734dc774ed7f9f62eca1635bb21aaef09'
-          print('E90 assets changed vs installed pack:',len(m.validate_pack(Path('/tmp/e90-current/HorizonOffRoader-1.21.4.zip').read_bytes(),Path('/tmp/e90-new/HorizonOffRoader-1.21.4.zip').read_bytes())))
-          PY
       - name: Publish and verify refreshed pack
         env:
           GH_TOKEN: ${{ github.token }}
@@ -340,7 +332,7 @@ jobs:
       - name: Back up and install JAR and pack, no restart
         run: |
           set -o pipefail
-          python3 paper-vehicles/deploy/falix_update_e90_model.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/e90-current/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/e90-model-install.log || {
+          python3 paper-vehicles/deploy/falix_update_e90_model.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/e90-new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/e90-model-install.log || {
             python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/e90-model-install.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
             exit 1
           }

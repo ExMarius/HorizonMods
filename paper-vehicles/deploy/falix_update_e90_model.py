@@ -5,8 +5,12 @@ The E90 model was rebuilt from the verified Blockbench source (header strips
 removed, pillar tops flush with the headliner, mirror raised, candidate
 groups regenerated). This installs both files together: the plugin JAR and
 the resource pack whose every rig-referenced model is validated to exist.
-The backup is live best-effort; the script never stops or restarts the
-server. The user restarts the Falix panel after installation to load it.
+
+The currently served pack is verified dynamically: its URL and SHA-1 are
+read from the live server properties and the bytes behind that URL must
+hash to the advertised checksum before anything is changed. The backup is
+live best-effort; the script never stops or restarts the server. The user
+restarts the Falix panel after installation to load it.
 """
 import hashlib
 import importlib.util
@@ -14,21 +18,47 @@ import io
 import os
 import re
 import sys
+import urllib.parse
+import urllib.request
 import uuid
 import zipfile
 from pathlib import Path
 
 GROUPS = str(Path(__file__).resolve().parents[2] / 'vehicle-plugin-horizon/paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/E90CandidateGroups.java')
-PACK = '46f9373734dc774ed7f9f62eca1635bb21aaef09'
-URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-48195055543/HorizonOffRoader-1.21.4.zip'
 CONFIG_DIR = '/plugins/MrCrayfishVehiclePlugin'
 CONFIG = CONFIG_DIR + '/config.yml'
+PACK_URL = re.compile(r'https://github\.com/ExMarius/HorizonMods/releases/download/horizon-(offroader|e90-model)-[0-9]+/HorizonOffRoader-1\.21\.4\.zip')
 
 spec = importlib.util.spec_from_file_location('e90_interior', Path(__file__).with_name('falix_update_e90_interior.py'))
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 old = m.old          # falix_install_e90 module
 f = old.f            # falix_auto_update module
 KEYS = old.KEYS
+
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'HorizonMods-CI'})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        data = r.read(f.MAX_FILE + 1)
+    if len(data) > f.MAX_FILE:
+        raise ValueError('Pack exceeds safety limit')
+    return data
+
+
+def live_pack(api):
+    props = old.installer.properties(api)
+    if any(k not in props for k in KEYS):
+        raise ValueError('Server is missing resource pack settings')
+    url = old.normalized('resource-pack', props['resource-pack'])
+    sha1 = props['resource-pack-sha1'].lower()
+    if not PACK_URL.fullmatch(url):
+        raise ValueError('Server does not serve the expected E90 release pack')
+    if props.get('require-resource-pack', '').lower() != 'true':
+        raise ValueError('Resource pack is not required by the server')
+    data = fetch(url)
+    if hashlib.sha1(data).hexdigest() != sha1:
+        raise ValueError('Live pack does not match the checksum in server properties')
+    return url, sha1, data, props
 
 
 def validate_jar(jar_bytes, pack_bytes):
@@ -51,31 +81,29 @@ def validate_jar(jar_bytes, pack_bytes):
     return len(models)
 
 
-def deploy(api, jar, before, after, url, run):
+def deploy(api, jar, after, url, run):
     if not run.isdecimal() or not re.fullmatch(r'https://github\.com/ExMarius/HorizonMods/releases/download/horizon-e90-model-[0-9]+/HorizonOffRoader-1\.21\.4\.zip', url):
         raise ValueError('Invalid release or run')
-    m.OLD_PACK = PACK
-    changed = m.validate_pack(before, after)
     state = api.status()
     if state not in ('running', 'offline', 'sleeping'):
         raise ValueError('Server is transitioning')
-    versions = api.api('/files?' + __import__('urllib.parse', fromlist=['urlencode']).urlencode({'directory': '/versions', 'limit': 100}))
+    versions = api.api('/files?' + urllib.parse.urlencode({'directory': '/versions', 'limit': 100}))
     if not any(x.get('name') == '1.21.4' for x in versions if isinstance(x, dict)):
         raise ValueError('Server version 1.21.4 not confirmed')
     config = api.download(CONFIG)
     current_jar = api.download('/plugins/' + f.NAME)
-    props = old.installer.properties(api)
-    if any(k not in props for k in KEYS) or props['resource-pack-sha1'].lower() != PACK or old.normalized('resource-pack', props['resource-pack']) != URL:
-        raise ValueError('Installed pack differs from expected E90 baseline')
+    live_url, live_sha1, before, props = live_pack(api)
+    m.OLD_PACK = live_sha1
+    changed = m.validate_pack(before, after)
     count = validate_jar(jar, after)
     old.backup.EXPECTED_JAR = f.sha(current_jar)
-    old.backup.EXPECTED_PACK = PACK
+    old.backup.EXPECTED_PACK = live_sha1
     old.backup.backup(api, before, 'pre-e90-model-' + state, run)
     if api.download('/plugins/' + f.NAME) != current_jar or api.download(CONFIG) != config or \
             any(old.normalized(k, old.installer.properties(api).get(k, '')) != old.normalized(k, props[k]) for k in KEYS):
         raise ValueError('Server changed during backup; no update')
-    old.installer.OLD_PACK = PACK
-    old.installer.OLD_CONFIG_SUFFIX = URL
+    old.installer.OLD_PACK = live_sha1
+    old.installer.OLD_CONFIG_SUFFIX = live_url
     digest = hashlib.sha1(after).hexdigest()
     newconfig = old.installer.replace_pack(config, url, digest)
     newprops = {'resource-pack': url, 'resource-pack-sha1': digest,
@@ -111,11 +139,11 @@ def deploy(api, jar, before, after, url, run):
 
 
 def main():
-    if len(sys.argv) != 5:
-        raise ValueError('Expected new JAR, current pack, updated pack, published URL')
+    if len(sys.argv) != 4:
+        raise ValueError('Expected new JAR, updated pack, published URL')
     jar = f.verify_jar(Path(sys.argv[1]))
-    deploy(f.Falix(f.login()), jar, Path(sys.argv[2]).read_bytes(),
-           Path(sys.argv[3]).read_bytes(), sys.argv[4], os.environ.get('GITHUB_RUN_ID', ''))
+    deploy(f.Falix(f.login()), jar, Path(sys.argv[2]).read_bytes(), sys.argv[3],
+           os.environ.get('GITHUB_RUN_ID', ''))
 
 
 if __name__ == '__main__':
