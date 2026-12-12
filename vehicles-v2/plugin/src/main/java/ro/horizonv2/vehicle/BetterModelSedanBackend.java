@@ -6,9 +6,9 @@ import java.util.UUID;
 
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
+import kr.toxicity.model.api.bone.RenderedBone;
 import kr.toxicity.model.api.data.renderer.ModelRenderer;
 import kr.toxicity.model.api.tracker.EntityTracker;
-import kr.toxicity.model.api.util.function.BonePredicate;
 
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -78,10 +78,12 @@ public final class BetterModelSedanBackend implements SedanBackend {
     }
 
     private void applyWheel(EntityTracker tracker, HorizonSedan car, String bone, boolean steered) {
-        boolean matched = tracker.pipeline().addRotationModifier(BonePredicate.name(bone).notSet(),
-                q -> new Quaternionf().rotateY(steered ? car.steerRadians : 0.0F).rotateX(car.wheelSpin));
-        if (!matched) {
+        RenderedBone rendered = tracker.bone(b -> b.name().name().equalsIgnoreCase(bone));
+        if (rendered == null) {
             plugin.getLogger().warning("BetterModel: bone '" + bone + "' not found in v2_sedan");
+            return;
         }
+        rendered.addRotationModifier(b -> true,
+                q -> new Quaternionf().rotateY(steered ? car.steerRadians : 0.0F).rotateX(car.wheelSpin));
     }
 }
