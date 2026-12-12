@@ -12,6 +12,9 @@ repositories {
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT")
+    // Optional at runtime (softdepend in plugin.yml); present at build time so the
+    // BetterModel backend compiles against the real API.
+    compileOnly("io.github.toxicity188:bettermodel-bukkit-api:2.2.0")
 }
 
 java {

@@ -4,7 +4,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -19,11 +18,18 @@ import org.bukkit.scheduler.BukkitTask;
 /** Owns all spawned sedans and drives the fixed-tick physics loop. */
 public final class VehicleRegistry {
     private final JavaPlugin plugin;
+    private final SedanBackend backend;
+    private final SedanBackend displayBackend = new DisplaySedanBackend();
     private final Map<UUID, HorizonSedan> cars = new HashMap<>();
     private BukkitTask task;
 
-    public VehicleRegistry(JavaPlugin plugin) {
+    public VehicleRegistry(JavaPlugin plugin, SedanBackend backend) {
         this.plugin = plugin;
+        this.backend = backend;
+    }
+
+    public String backendName() {
+        return backend.name();
     }
 
     public void start() {
@@ -37,14 +43,24 @@ public final class VehicleRegistry {
             task = null;
         }
         for (HorizonSedan car : cars.values()) {
-            SedanFactory.remove(car);
+            backendFor(car).remove(car);
         }
         cars.clear();
     }
 
     public HorizonSedan spawn(World world, Location location, UUID owner) {
         Location spawnAt = groundLocation(world, location.getX(), location.getZ(), location.getYaw());
-        HorizonSedan car = SedanFactory.spawn(world, spawnAt, owner);
+        HorizonSedan car;
+        try {
+            car = backend.spawn(world, spawnAt, owner);
+        } catch (Throwable t) {
+            if (backend == displayBackend) {
+                throw t;
+            }
+            plugin.getLogger().severe("Backend '" + backend.name() + "' failed to spawn the sedan (" + t
+                    + "); falling back to the display renderer for this vehicle.");
+            car = displayBackend.spawn(world, spawnAt, owner);
+        }
         cars.put(car.id, car);
         return car;
     }
@@ -65,11 +81,16 @@ public final class VehicleRegistry {
                     || car.anchor.getLocation().distanceSquared(origin) > radius * radius)) {
                 continue;
             }
-            SedanFactory.remove(car);
+            backendFor(car).remove(car);
             it.remove();
             removed++;
         }
         return removed;
+    }
+
+    /** The backend that produced this car (a spawn may have fallen back to display). */
+    private SedanBackend backendFor(HorizonSedan car) {
+        return "display".equals(car.renderer) ? displayBackend : backend;
     }
 
     public static Location groundLocation(World world, double x, double z, float yaw) {
@@ -81,6 +102,7 @@ public final class VehicleRegistry {
         for (Iterator<HorizonSedan> it = cars.values().iterator(); it.hasNext(); ) {
             HorizonSedan car = it.next();
             if (car.removed || !car.anchor.isValid()) {
+                backendFor(car).remove(car);
                 it.remove();
                 continue;
             }
@@ -154,7 +176,7 @@ public final class VehicleRegistry {
         car.anchor.teleport(next);
 
         // Visuals: spin wheels with distance, steer the front axle.
-        car.wheelSpin += (float) (car.speed * dt / SedanFactory.WHEEL_RADIUS);
-        SedanGeometry.placeAll(car, (float) (steer * 0.42D));
+        car.wheelSpin += (float) (car.speed * dt / SedanRigging.WHEEL_RADIUS);
+        backendFor(car).place(car, (float) (steer * 0.42D));
     }
 }

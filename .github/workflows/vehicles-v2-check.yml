@@ -29,6 +29,36 @@ jobs:
           cd vehicles-v2/tools
           python3 gen_sedan.py
           python3 make_pack_zip.py
+          python3 gen_bbmodel.py
+      - name: Verify bbmodel structure
+        run: |
+          python3 - <<'PY'
+          import json, uuid
+          m = json.load(open('vehicles-v2/models/v2_sedan.bbmodel'))
+          assert m['meta']['format_version'].startswith('5'), m['meta']
+          elems = m['elements']
+          names = [e['name'] for e in elems]
+          assert len(elems) >= 30, len(elems)
+          assert all(e['type'] == 'cube' for e in elems)
+          for n in ('wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'):
+              assert n in names, names
+          ids = set()
+          for e in elems:
+              uuid.UUID(e['uuid'])
+              ids.add(e['uuid'])
+              assert e['from'] != e['to']
+              assert set(e['faces']) == {'north', 'south', 'east', 'west', 'up', 'down'}
+              for f in e['faces'].values():
+                  assert len(f['uv']) == 4 and isinstance(f['texture'], int)
+          bones = {g['name'] for g in m['outliner']}
+          assert {'body', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'} <= bones, bones
+          for g in m['outliner']:
+              for c in g['children']:
+                  assert c in ids
+          tex = m['textures'][0]
+          assert tex['source'].startswith('data:image/png;base64,')
+          print('bbmodel OK:', len(elems), 'elements,', len(m['outliner']), 'bones')
+          PY
       - name: Verify pack structure and IDs
         run: |
           cd vehicles-v2/pack/build
@@ -71,3 +101,79 @@ jobs:
           name: vehicles-v2-plugin
           path: vehicles-v2/plugin/build/libs/*.jar
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vehicles-v2-bbmodel
+          path: vehicles-v2/models/v2_sedan.bbmodel
+          retention-days: 7
+  smoke:
+    name: Paper 1.21.4 + BetterModel boot smoke test
+    needs: v2
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vehicles-v2-plugin
+          path: dist
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download Paper 1.21.4
+        run: |
+          set -e
+          build=$(curl -fsSL https://api.papermc.io/v2/projects/paper/versions/1.21.4 | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["builds"][-1])')
+          echo "latest 1.21.4 build: $build"
+          curl -fsSL -o paper.jar "https://api.papermc.io/v2/projects/paper/versions/1.21.4/builds/${build}/downloads/paper-1.21.4-${build}.jar"
+      - name: Download BetterModel 2.2.0
+        run: |
+          set -e
+          gh release download 2.2.0 --repo toxicity188/BetterModel --pattern '*-paper.jar' --dir bettermodel-dl
+          ls bettermodel-dl
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Prepare server
+        run: |
+          set -e
+          mkdir -p server/plugins/BetterModel/models
+          cp paper.jar server/
+          cp dist/*.jar server/plugins/
+          cp bettermodel-dl/*-paper.jar server/plugins/
+          cp vehicles-v2/models/v2_sedan.bbmodel server/plugins/BetterModel/models/
+          cd server
+          echo eula=true > eula.txt
+          printf 'online-mode=false\nspawn-protection=0\ndifficulty=peaceful\n' > server.properties
+          ls -laR plugins
+      - name: Boot server and verify plugins load
+        run: |
+          set -e
+          cd server
+          mkfifo server-in
+          nohup java -jar paper.jar --nogui < server-in > server.log 2>&1 &
+          echo $! > server.pid
+          exec 3> server-in
+          for i in $(seq 1 150); do
+            grep -q 'Done (' server.log && break
+            if ! kill -0 "$(cat server.pid)" 2>/dev/null; then echo 'server exited early'; tail -80 server.log; exit 1; fi
+            sleep 2
+          done
+          grep -q 'Done (' server.log || { echo 'server did not finish booting'; tail -80 server.log; exit 1; }
+          printf 'stop\n' >&3
+          exec 3>&-
+          for i in $(seq 1 60); do ! kill -0 "$(cat server.pid)" 2>/dev/null && break; sleep 2; done
+          echo '===== server.log (key lines)'
+          grep -E 'BetterModel|HorizonVehiclesV2|horizon|ERROR|SEVERE|Exception' server.log || true
+          echo '===== assertions'
+          grep -q 'HorizonVehiclesV2 enabled' server.log
+          grep -q 'Renderer: bettermodel' server.log
+          grep -qi 'BetterModel' server.log
+          if grep -E 'Failed to load model|Unable to load this asset|JsonParseException|UnsupportedOperationException|NoClassDefFoundError' server.log; then
+            echo 'BetterModel failed to load the model (see above)'; exit 1
+          fi
+          if grep -E 'ERROR|SEVERE' server.log; then
+            echo 'server logged errors (see above)'; exit 1
+          fi
+          find . -path '*BetterModel*build*.zip' -o -path '*BetterModel*build*' -name '*.zip' | grep -q . || { echo 'BetterModel pack zip not found'; find . -name '*.zip' | head; exit 1; }
+          echo 'SMOKE OK: paper 1.21.4 + bettermodel 2.2.0 + horizonv2 booted clean'

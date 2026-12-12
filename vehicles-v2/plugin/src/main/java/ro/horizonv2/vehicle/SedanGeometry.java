@@ -45,12 +45,12 @@ public final class SedanGeometry {
         bodyAt.setYaw(yaw);
         car.body.teleport(bodyAt);
 
-        double wheelY = SedanFactory.WHEEL_RADIUS;
+        double wheelY = SedanRigging.WHEEL_RADIUS;
         List<double[]> offsets = List.of(
-                new double[] {-SedanFactory.TRACK_HALF, SedanFactory.WHEEL_Z},
-                new double[] { SedanFactory.TRACK_HALF, SedanFactory.WHEEL_Z},
-                new double[] {-SedanFactory.TRACK_HALF, -SedanFactory.WHEEL_Z},
-                new double[] { SedanFactory.TRACK_HALF, -SedanFactory.WHEEL_Z});
+                new double[] {-SedanRigging.TRACK_HALF, SedanRigging.WHEEL_Z},
+                new double[] { SedanRigging.TRACK_HALF, SedanRigging.WHEEL_Z},
+                new double[] {-SedanRigging.TRACK_HALF, -SedanRigging.WHEEL_Z},
+                new double[] { SedanRigging.TRACK_HALF, -SedanRigging.WHEEL_Z});
         List<ItemDisplay> wheels = List.of(car.wheelFrontLeft, car.wheelFrontRight,
                 car.wheelRearLeft, car.wheelRearRight);
         boolean[] front = {true, true, false, false};

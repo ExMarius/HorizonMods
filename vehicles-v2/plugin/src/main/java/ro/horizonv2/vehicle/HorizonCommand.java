@@ -10,7 +10,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 public final class HorizonCommand implements CommandExecutor, TabCompleter {
-    private static final List<String> SUBCOMMANDS = List.of("give", "spawn", "despawn", "pack", "list");
+    private static final List<String> SUBCOMMANDS = List.of("give", "spawn", "despawn", "pack", "list", "info");
 
     private final HorizonV2Plugin plugin;
     private final VehicleRegistry registry;
@@ -23,7 +23,7 @@ public final class HorizonCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 0) {
-            sender.sendMessage("/v2 give | spawn | despawn | pack | list");
+            sender.sendMessage("/v2 give | spawn | despawn | pack | list | info");
             return true;
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
@@ -68,7 +68,8 @@ public final class HorizonCommand implements CommandExecutor, TabCompleter {
                         : "<yellow>Pack neconfigurat (resource-pack.url lipsește).</yellow>");
             }
             case "list" -> sender.sendRichMessage("<gray>Vehicule v2 active: " + registry.all().size() + "</gray>");
-            default -> sender.sendMessage("/v2 give | spawn | despawn | pack | list");
+            case "info" -> sender.sendRichMessage("<gray>Renderer: " + registry.backendName() + " | Vehicule: " + registry.all().size() + "</gray>");
+            default -> sender.sendMessage("/v2 give | spawn | despawn | pack | list | info");
         }
         return true;
     }
