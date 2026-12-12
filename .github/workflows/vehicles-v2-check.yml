@@ -96,7 +96,7 @@ jobs:
       - name: Report build failure tail
         if: failure()
         run: |
-          tail -40 build.log | while IFS= read -r line; do
+          { grep -i -E -m 8 -B1 -A6 'what went wrong|could not|caused by|failed to|exception:|unsupported|noclassdef|cannot find' build.log || true; echo ---STACKTAIL---; tail -5 build.log; } | while IFS= read -r line; do
             # strip CR, escape % and \r and : for workflow commands
             clean=$(printf '%s' "$line" | tr -d '\r')
             clean=${clean//%/%25}
