@@ -16,7 +16,7 @@ class MeshCompilerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             out = Path(temp) / 'candidate'
             result = c.compile_meshes(out, json.loads(c.MODEL.read_text()))
-            self.assertEqual(result['source_faces'], 936)
+            self.assertEqual(result['source_faces'], 1088)
             self.assertGreater(result['triangles'], 925)
             self.assertGreater(len(result['parts']), 1)
             self.assertFalse((out / 'pack.mcmeta').exists())
