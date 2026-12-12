@@ -1,13 +1,9 @@
 package ro.horizonv2.vehicle;
 
-import java.util.List;
-import java.util.Locale;
 
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Pig;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -65,7 +61,6 @@ public final class HorizonListener implements Listener {
         at.setYaw(player.getLocation().getYaw());
         HorizonSedan car = registry.spawn(at.getWorld(), at, player.getUniqueId());
         player.startRiding(car.seat);
-        player.setSneaking(false);
         event.setCancelled(true);
         player.sendRichMessage("<green>Sedan spawnat.</green> <gray>Nv2 despawn înte vehiculul tău din apropiere.</gray>");
     }

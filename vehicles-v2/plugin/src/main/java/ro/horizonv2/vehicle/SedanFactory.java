@@ -10,7 +10,6 @@ import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Interaction;
 import org.bukkit.entity.ItemDisplay;
-import org.bukkit.entity.ItemStack;
 import org.bukkit.entity.Pig;
 import org.bukkit.persistence.PersistentDataType;
 

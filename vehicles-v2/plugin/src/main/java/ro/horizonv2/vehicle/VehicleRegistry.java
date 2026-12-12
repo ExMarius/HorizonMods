@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -74,7 +73,7 @@ public final class VehicleRegistry {
     }
 
     public static Location groundLocation(World world, double x, double z, float yaw) {
-        int y = world.getHighestBlockYAt((int) Math.floor(x), (int) Math.floor(z), HeightMap.MOTION_BLOCKING);
+        int y = world.getHighestBlockYAt((int) Math.floor(x), (int) Math.floor(z));
         return new Location(world, x, y + 0.001D, z, yaw, 0.0F);
     }
 
@@ -151,7 +150,7 @@ public final class VehicleRegistry {
         Vector forwardVec = new Vector(-Math.sin(yaw), 0.0D, Math.cos(yaw));
         double nx = current.getX() + forwardVec.getX() * car.speed * dt;
         double nz = current.getZ() + forwardVec.getZ() * car.speed * dt;
-        Location next = SedanFactory.groundLocation(current.getWorld(), nx, nz, car.yawDegrees);
+        Location next = groundLocation(current.getWorld(), nx, nz, car.yawDegrees);
         car.anchor.teleport(next);
 
         // Visuals: spin wheels with distance, steer the front axle.
