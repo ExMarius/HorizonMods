@@ -1,0 +1,18 @@
+name: HorizonVehiclesV2
+version: '0.1.0-SNAPSHOT'
+main: ro.horizonv2.vehicle.HorizonV2Plugin
+api-version: '1.21'
+description: Minimal custom-object vehicle system (v2). Sedan first.
+authors: [Horizon]
+commands:
+  v2:
+    description: Horizon Vehicles v2 commands
+    usage: |-
+      /v2 give    - primiți item-ul de spawn
+      /v2 spawn   - spawnați un sedan la poziția voastră
+      /v2 despawn - ștergeți sedan-urile voastre din apropiere
+      /v2 pack    - retrimite resource pack-ul
+permissions:
+  horizonv2.admin:
+    description: Admin commands (/v2 give)
+    default: op

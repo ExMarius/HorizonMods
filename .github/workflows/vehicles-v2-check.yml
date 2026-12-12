@@ -1,0 +1,68 @@
+name: Vehicles V2 check (no deployment)
+on:
+  push:
+    branches: [arena/fb5f91ff-horizonmods]
+    paths:
+      - '.github/workflows/vehicles-v2-check.yml'
+      - 'vehicles-v2/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install generator dependency
+        run: python3 -m pip install Pillow==11.3.0
+      - name: Generate sedan atlas, models and pack
+        run: |
+          cd vehicles-v2/tools
+          python3 gen_sedan.py
+          python3 make_pack_zip.py
+      - name: Verify pack structure and IDs
+        run: |
+          cd vehicles-v2/pack/build
+          test -f pack.mcmeta
+          test -f assets/horizonv2/models/item/v2_sedan_body.json
+          test -f assets/horizonv2/models/item/v2_sedan_wheel.json
+          test -f assets/horizonv2/items/v2_sedan_body.json
+          test -f assets/horizonv2/items/v2_sedan_wheel.json
+          test -f assets/horizonv2/textures/item/v2_sedan_atlas.png
+          python3 - <<'PY'
+          import json
+          meta = json.load(open('pack.mcmeta'))
+          assert meta['pack']['pack_format'] == 46, meta
+          body = json.load(open('assets/horizonv2/models/item/v2_sedan_body.json'))
+          assert len(body['elements']) >= 25, len(body['elements'])
+          assert all('from' in e and 'to' in e and 'faces' in e for e in body['elements'])
+          for e in body['elements']:
+              if 'rotation' in e:
+                  angle = e['rotation']['angle']
+                  assert angle % 22.5 == 0, e['name']
+          Items = [json.load(open(f'assets/horizonv2/items/{n}.json')) for n in ('v2_sedan_body', 'v2_sedan_wheel')]
+          for d in Items:
+              assert d['model']['type'] == 'minecraft:model'
+          print('pack structure OK:', len(body['elements']), 'body elements')
+          PY
+      - name: Build plugin
+        run: ./vehicles-v2/plugin/gradlew -p vehicles-v2/plugin assemble --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vehicles-v2-pack
+          path: vehicles-v2/pack/build/horizon-v2-pack-1.21.4.zip
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vehicles-v2-plugin
+          path: vehicles-v2/plugin/build/libs/*.jar
+          retention-days: 7
