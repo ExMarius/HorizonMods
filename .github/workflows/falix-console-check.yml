@@ -48,9 +48,9 @@ jobs:
           lines = obj.get('lines', []) if isinstance(obj, dict) else []
           ansi = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
           import re as _re
-          keep = _re.compile(r'18:59:4[3-9]|19:0[0-9]|HorizonVehiclesV2|BetterModel|v2_sedan|ERROR|SEVERE|Exception|fall|spawn', _re.IGNORECASE)
+          keep = _re.compile(r'19:(0[6-9]|1[0-9])|20:0[0-9]|HorizonVehiclesV2|BetterModel|v2_sedan|ERROR|SEVERE|Exception|reload', _re.IGNORECASE)
           shown = [ansi.sub('', x) for x in lines if isinstance(x, str) and keep.search(x)]
-          for x in shown[:3]:
+          for x in shown[-8:]:
               clean = x.replace('%', '%25').replace('\r', ' ')
               print('::notice title=console::' + clean[:290], flush=True)
           def build_zip_check():
@@ -73,8 +73,14 @@ jobs:
                       names = z.namelist()
                       bm = [n for n in names if 'bettermodel' in n]
                       v2m = [n for n in names if 'v2_sedan' in n]
-                      print('::notice title=buildzip::entries=%d bettermodel=%d v2_sedan=%d sample=%s' % (
-                          len(names), len(bm), len(v2m), v2m[:4]), flush=True)
+                      bw = [n for n in names if 'blue_wizard' in n]
+                      dk = [n for n in names if 'demon_knight' in n]
+                      sedan_all = [n for n in names if 'sedan' in n.lower()]
+                      print('::notice title=buildzip::entries=%d bettermodel=%d v2_sedan=%d blue_wizard=%d demon_knight=%d sedan=%d' % (
+                          len(names), len(bm), len(v2m), len(bw), len(dk), len(sedan_all)), flush=True)
+                      for x in (bw[:1] + sedan_all[:2] + [n for n in names if '/models/' in n][:3]):
+                          clean = x.replace('%', '%25')
+                          print('::notice title=buildzip-entry::' + clean[:200], flush=True)
               except zipfile.BadZipFile:
                   print('::notice title=buildzip::downloaded %d bytes, not a zip' % len(data), flush=True)
           def openapi_probe():
