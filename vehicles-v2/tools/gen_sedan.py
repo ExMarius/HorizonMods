@@ -43,7 +43,7 @@ P = dict(
     roof_x=10.1,
     deck_z_rear=-38.0,
     wheel_radius=5.2, wheel_width=2.8,
-    wheel_z=24.5, track_half=12.2,
+    wheel_z=24.5, track_half=12.9,
 )
 
 def f(region, uv=None):
@@ -102,6 +102,13 @@ def build_body():
     els.append(box('side_r', 12.6, hb, -L, 14.0, ht, L,
                    {'east': 'side', 'west': 'interior', 'north': 'side', 'south': 'side',
                     'up': 'side', 'down': 'trim'}))
+    # --- rocker chrome blades ---
+    els.append(box('rocker_chrome_l', -14.3, 5.75, -19.0, -13.95, 6.35, 18.0,
+                   {'west': 'chrome', 'east': 'chrome', 'north': 'chrome', 'south': 'chrome',
+                    'up': 'chrome', 'down': 'chrome'}))
+    els.append(box('rocker_chrome_r', 13.95, 5.75, -19.0, 14.3, 6.35, 18.0,
+                   {'east': 'chrome', 'west': 'chrome', 'north': 'chrome', 'south': 'chrome',
+                    'up': 'chrome', 'down': 'chrome'}))
     # --- nose clip (front structure) ---
     els.append(box('nose', -13.9, hb, 30.0, 13.9, ht, L,
                    {'north': 'paint', 'south': 'paint', 'east': 'paint', 'west': 'paint',
@@ -114,6 +121,13 @@ def build_body():
     els.append(box('hood_bulge', -5.5, 13.2, 12.0, 5.5, 13.9, 26.0,
                    {'up': 'paint_light', 'north': 'paint_light', 'south': 'paint_light',
                     'east': 'paint_light', 'west': 'paint_light', 'down': 'paint'}))
+    # --- hood chrome shut lines (panel gaps) ---
+    for sx in (-1, 1):
+        els.append(box('hood_shut_%s' % ('l' if sx < 0 else 'r'),
+                       sx * 13.15 - (0.4 if sx < 0 else 0), 13.18, 9.0,
+                       sx * 13.15 + (0.4 if sx > 0 else 0), 13.33, 30.0,
+                       {'up': 'chrome', 'down': 'chrome', 'north': 'chrome', 'south': 'chrome',
+                        'east': 'chrome', 'west': 'chrome'}))
     # --- rear clip (trunk structure) ---
     els.append(box('rear_clip', -13.9, hb, -L, 13.9, ht, -21.0,
                    {'south': 'paint', 'north': 'paint', 'east': 'paint', 'west': 'paint',
@@ -131,7 +145,18 @@ def build_body():
     ry = p['ws_top_y']
     els.append(box('roof', -p['roof_x'], ry, rz0, p['roof_x'], ry + p['roof_thickness'], rz1,
                    {'up': 'paint_roof', 'north': 'paint_roof', 'south': 'paint_roof',
-                    'east': 'paint_roof', 'west': 'paint_roof', 'down': 'paint_dark'}))
+                    'east': 'paint_roof', 'west': 'paint_roof', 'down': 'headliner'}))
+    # --- windshield header beam (red; ties the A-pillar tops across) ---
+    els.append(box('header', -10.9, 16.15, 1.2, 10.9, 17.9, 3.4,
+                   {'north': 'paint_dark', 'south': 'paint_roof', 'east': 'paint_roof',
+                    'west': 'paint_roof', 'up': 'paint_roof', 'down': 'paint_roof'}))
+    # --- chrome drip rails along the roof edges ---
+    for sx in (-1, 1):
+        els.append(box('driprail_%s' % ('l' if sx < 0 else 'r'),
+                       sx * 10.15 - (0.6 if sx < 0 else 0), 17.35, rz0 - 0.1,
+                       sx * 10.15 + (0.6 if sx >= 0 else 0) + (0.0 if sx > 0 else 0.0), 18.35, rz1 + 0.1,
+                       {'up': 'chrome', 'down': 'chrome', 'north': 'chrome', 'south': 'chrome',
+                        'east': 'chrome', 'west': 'chrome'}))
     # --- A-pillars: rotated slabs parallel to the windshield aperture ---
     def extended_segment(y0, z0, y1, z1, ext_start, ext_end):
         length = math.hypot(y1 - y0, z1 - z0)
@@ -140,9 +165,9 @@ def build_body():
     for sx in (-1, 1):
         a, b = extended_segment(p['ws_base_y'], p['ws_base_z'], p['ws_top_y'], p['ws_top_z'], 1.9, 1.1)
         slab = slope_slab('apillar_l' if sx < 0 else 'apillar_r', 1.3, 1.5, a, b,
-                          {'north': 'paint_dark', 'south': 'paint_dark',
-                           'east': 'paint_dark', 'west': 'paint_dark',
-                           'up': 'paint_dark', 'down': 'paint_dark'}, 'paint_dark')
+                          {'north': 'paint', 'south': 'paint',
+                           'east': 'paint', 'west': 'paint',
+                           'up': 'paint', 'down': 'paint'}, 'paint')
         cx = sx * 11.05
         slab['from'] = [slab['from'][0] + cx, slab['from'][1], slab['from'][2]]
         slab['to'] = [slab['to'][0] + cx, slab['to'][1], slab['to'][2]]
@@ -150,18 +175,18 @@ def build_body():
         els.append(slab)
     # --- B-pillars (updated: inside the roof zone, lapped by the roof slab) ---
     els.append(box('bpillar_l', -12.95, 5.6, -2.9, -11.4, ry + 0.7, -1.3,
-                   {'west': 'paint_dark', 'east': 'paint_dark', 'north': 'paint_dark',
-                    'south': 'paint_dark', 'up': 'paint_dark', 'down': 'paint_dark'}))
+                   {'west': 'paint', 'east': 'paint', 'north': 'paint',
+                    'south': 'paint', 'up': 'paint', 'down': 'paint'}))
     els.append(box('bpillar_r', 11.4, 5.6, -2.9, 12.95, ry + 0.7, -1.3,
-                   {'east': 'paint_dark', 'west': 'paint_dark', 'north': 'paint_dark',
-                    'south': 'paint_dark', 'up': 'paint_dark', 'down': 'paint_dark'}))
+                   {'east': 'paint', 'west': 'paint', 'north': 'paint',
+                    'south': 'paint', 'up': 'paint', 'down': 'paint'}))
     # --- C-pillars: rotated slabs parallel to the rear aperture ---
     for sx in (-1, 1):
         a, b = extended_segment(p['rw_base_y'], p['rw_base_z'], p['rw_top_y'], p['rw_top_z'], 1.2, 2.6)
         slab = slope_slab('cpillar_l' if sx < 0 else 'cpillar_r', 1.45, 1.5, a, b,
-                          {'north': 'paint_dark', 'south': 'paint_dark',
-                           'east': 'paint_dark', 'west': 'paint_dark',
-                           'up': 'paint_dark', 'down': 'paint_dark'}, 'paint_dark')
+                          {'north': 'paint', 'south': 'paint',
+                           'east': 'paint', 'west': 'paint',
+                           'up': 'paint', 'down': 'paint'}, 'paint')
         cx = sx * 11.05
         slab['from'] = [slab['from'][0] + cx, slab['from'][1], slab['from'][2]]
         slab['to'] = [slab['to'][0] + cx, slab['to'][1], slab['to'][2]]
@@ -174,12 +199,15 @@ def build_body():
                     'east': 'carpet', 'west': 'carpet'}))
     # --- transmission tunnel ---
     els.append(box('tunnel', -2.2, 6.1, -8.5, 2.2, 8.3, 8.5,
-                   {'up': 'interior', 'down': 'interior', 'north': 'interior',
-                    'south': 'interior', 'east': 'interior', 'west': 'interior'}))
+                   {'up': 'console', 'down': 'console', 'north': 'console',
+                    'south': 'console', 'east': 'console', 'west': 'console'}))
     # --- centre console with armrest top ---
     els.append(box('console', -2.0, 8.3, -5.6, 2.0, 10.1, 5.0,
                    {'up': 'console', 'down': 'console', 'north': 'console', 'south': 'console',
                     'east': 'console', 'west': 'console'}))
+    els.append(box('console_lid', -1.85, 10.1, -5.45, 1.85, 10.34, 4.85,
+                   {'up': 'wood', 'down': 'wood', 'north': 'wood', 'south': 'wood',
+                    'east': 'wood', 'west': 'wood'}))
     # --- gear stick + knob (ahead of the console) ---
     els.append(box('gear_stick', -0.32, 8.3, 5.7, 0.32, 9.8, 6.3,
                    {'up': 'trim', 'down': 'trim', 'north': 'trim', 'south': 'trim',
@@ -197,8 +225,15 @@ def build_body():
                     'south': 'dash_dark', 'east': 'dash_dark', 'west': 'dash_dark'}))
     # --- glovebox lid (passenger side) ---
     els.append(box('glovebox', 3.6, 10.55, 6.45, 12.0, 11.95, 6.7,
-                   {'up': 'dash_dark', 'down': 'dash_dark', 'north': 'dash_dark',
-                    'south': 'dash_dark', 'east': 'dash_dark', 'west': 'dash_dark'}))
+                   {'up': 'wood', 'down': 'wood', 'north': 'wood',
+                    'south': 'wood', 'east': 'wood', 'west': 'wood'}))
+    # --- wood + chrome double strip across the dash face ---
+    els.append(box('dash_wood', -12.5, 11.15, 6.44, 12.5, 11.6, 6.62,
+                   {'south': 'wood', 'north': 'wood', 'east': 'wood', 'west': 'wood',
+                    'up': 'wood', 'down': 'wood'}))
+    els.append(box('dash_chrome', -12.5, 11.72, 6.46, 12.5, 12.0, 6.6,
+                   {'south': 'chrome', 'north': 'chrome', 'east': 'chrome', 'west': 'chrome',
+                    'up': 'chrome', 'down': 'chrome'}))
     # --- steering column (tilted slab, offset to the LHD driver side) ---
     col = slope_slab('steer_column', 1.0, 0.7, (9.3, 6.35), (10.9, 4.75),
                      {'north': 'dash_dark', 'south': 'dash_dark',
@@ -218,8 +253,8 @@ def build_body():
     rim['rotation']['origin'] = [-5.6, rim['rotation']['origin'][1], rim['rotation']['origin'][2]]
     els.append(rim)
     els.append(box('steer_hub', -6.35, 10.35, 4.6, -4.85, 11.15, 5.2,
-                   {'up': 'dash_dark', 'down': 'dash_dark', 'north': 'dash_dark',
-                    'south': 'dash_dark', 'east': 'dash_dark', 'west': 'dash_dark'}))
+                   {'up': 'chrome', 'down': 'chrome', 'north': 'chrome',
+                    'south': 'chrome', 'east': 'chrome', 'west': 'chrome'}))
     # --- front bucket seats (2) ---
     for sx in (-1, 1):
         x0, x1 = (sx * 4.5, sx * 9.9) if sx > 0 else (-9.9, -4.5)
@@ -257,11 +292,19 @@ def build_body():
     els.append(box('rear_bumper', -W - 0.3, 5.6, -L - 1.6, W + 0.3, 8.4, -L + 0.9,
                    {'north': 'trim', 'south': 'trim', 'east': 'trim', 'west': 'trim',
                     'up': 'trim', 'down': 'trim'}))
+    # --- rear diffuser fins ---
+    for fx in (-6.0, 0.0, 6.0):
+        els.append(box('diffuser_fin_%s' % int(fx + 100), fx - 0.45, 3.0, -L - 0.2, fx + 0.45, 5.15, -L + 1.45,
+                       {'north': 'trim', 'south': 'trim', 'east': 'trim', 'west': 'trim',
+                        'up': 'trim', 'down': 'trim'}))
     # --- front splitter ---
     els.append(box('splitter', -W + 1.0, hb - 1.4, L - 0.4, W - 1.0, hb - 0.2, L + 1.8,
                    {'north': 'trim', 'south': 'trim', 'east': 'trim', 'west': 'trim',
                     'up': 'trim', 'down': 'trim'}))
-    # --- grille + intake ---
+    # --- grille + intake (chrome surround panel sits behind, border shows) ---
+    els.append(box('grille_frame', -11.1, 8.35, L + 0.30, 11.1, 11.85, L + 0.44,
+                   {'north': 'chrome', 'south': 'chrome', 'east': 'chrome', 'west': 'chrome',
+                    'up': 'chrome', 'down': 'chrome'}))
     els.append(box('grille', -10.6, 8.6, L + 0.4, 10.6, 11.6, L + 1.35,
                    {'north': 'grille', 'south': 'grille', 'east': 'grille', 'west': 'grille',
                     'up': 'trim', 'down': 'trim'}))
@@ -275,6 +318,12 @@ def build_body():
     els.append(box('headlamp_r', 7.9, 8.9, L - 0.5, W - 0.35, 12.0, L + 1.0,
                    {'north': 'lamp', 'south': 'lamp', 'east': 'lamp', 'west': 'lamp',
                     'up': 'lamp', 'down': 'lamp'}))
+    els.append(box('brow_lamp_l', -W - 0.05, 11.95, L - 0.6, -7.9 + 0.05, 12.5, L + 1.05,
+                   {'up': 'chrome', 'down': 'chrome', 'north': 'chrome', 'south': 'chrome',
+                    'east': 'chrome', 'west': 'chrome'}))
+    els.append(box('brow_lamp_r', 7.9 - 0.05, 11.95, L - 0.6, W + 0.05, 12.5, L + 1.05,
+                   {'up': 'chrome', 'down': 'chrome', 'north': 'chrome', 'south': 'chrome',
+                    'east': 'chrome', 'west': 'chrome'}))
     # --- taillights ---
     els.append(box('tail_l', -W + 0.35, 8.9, -L - 1.0, -6.9, 12.0, -L + 0.5,
                    {'south': 'tail', 'north': 'tail', 'east': 'tail', 'west': 'tail',
@@ -287,13 +336,13 @@ def build_body():
                    {'north': 'plate', 'south': 'plate', 'east': 'plate', 'west': 'plate',
                     'up': 'plate', 'down': 'plate'}))
     els.append(box('plate_r', -4.3, 6.35, -L - 2.4, 4.3, 8.15, -L - 1.62,
-                   {'south': 'plate', 'north': 'plate', 'east': 'plate', 'west': 'plate',
+                   {'south': f_flipu('plate'), 'north': 'plate', 'east': 'plate', 'west': 'plate',
                     'up': 'plate', 'down': 'plate'}))
     # --- side sills ---
-    els.append(box('sill_l', -W - 0.35, hb - 0.9, -29.0, -W + 0.55, hb + 0.7, 29.0,
+    els.append(box('sill_l', -W - 0.35, hb - 0.9, -19.0, -W + 0.55, hb + 0.7, 18.0,
                    {'west': 'trim', 'east': 'trim', 'north': 'trim', 'south': 'trim',
                     'up': 'trim', 'down': 'trim'}))
-    els.append(box('sill_r', W - 0.55, hb - 0.9, -29.0, W + 0.35, hb + 0.7, 29.0,
+    els.append(box('sill_r', W - 0.55, hb - 0.9, -19.0, W + 0.35, hb + 0.7, 18.0,
                    {'east': 'trim', 'west': 'trim', 'north': 'trim', 'south': 'trim',
                     'up': 'trim', 'down': 'trim'}))
     # --- mirrors ---
@@ -304,7 +353,10 @@ def build_body():
                    {'east': 'paint_roof', 'north': 'paint_roof', 'south': 'paint_roof',
                     'west': 'paint_roof', 'up': 'paint_roof', 'down': 'paint_dark'}))
     # --- exhaust ---
-    els.append(box('exhaust', -9.0, 3.3, -L - 1.1, -7.8, 4.3, -L + 1.5,
+    els.append(box('exhaust_l', -9.4, 3.3, -L - 1.1, -8.2, 4.3, -L + 1.5,
+                   {'south': 'chrome', 'north': 'chrome', 'east': 'chrome', 'west': 'chrome',
+                    'up': 'chrome', 'down': 'chrome'}))
+    els.append(box('exhaust_r', 8.2, 3.3, -L - 1.1, 9.4, 4.3, -L + 1.5,
                    {'south': 'chrome', 'north': 'chrome', 'east': 'chrome', 'west': 'chrome',
                     'up': 'chrome', 'down': 'chrome'}))
     # --- trunk lid panel (breaks up the rear deck) ---
@@ -315,6 +367,10 @@ def build_body():
     els.append(box('trunk_shut', -12.7, ht, -22.5, 12.7, ht + 0.18, -21.9,
                    {'up': 'trim', 'north': 'trim', 'south': 'trim',
                     'east': 'trim', 'west': 'trim', 'down': 'trim'}))
+    # --- chrome trunk badge ---
+    els.append(box('badge', -0.7, 13.32, -22.05, 0.7, 13.72, -21.5,
+                   {'up': 'chrome', 'down': 'chrome', 'north': 'chrome', 'south': 'chrome',
+                    'east': 'chrome', 'west': 'chrome'}))
     # --- antenna (roof rear, right side) ---
     els.append(box('antenna', 7.0, ry + p['roof_thickness'], -14.9, 7.6, 21.3, -14.3,
                    {'up': 'trim', 'down': 'trim', 'north': 'trim', 'south': 'trim',

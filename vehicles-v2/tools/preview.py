@@ -26,7 +26,8 @@ FACE_NORMALS = {
     'east':  (1, 0, 0),  'west':  (-1, 0, 0),
     'up':    (0, 1, 0),  'down':  (0, -1, 0),
 }
-SHADE = {'north': 0.82, 'south': 1.06, 'east': 1.00, 'west': 0.88, 'up': 1.16, 'down': 0.60}
+# Minecraft flat entity lighting: no azimuth, pure axis shading.
+SHADE = {'north': 0.80, 'south': 0.80, 'east': 0.60, 'west': 0.60, 'up': 1.00, 'down': 0.50}
 
 def load(name):
     model = json.loads((BUILD / 'assets/horizonv2/models/item' / f'{name}.json').read_text())
@@ -132,7 +133,7 @@ def paste_face(layer, atlas, pts, uv, shade):
     ImageDraw.Draw(mask).polygon(dst, fill=255)
     layer.paste(warped, (x0, y0), mask)
 
-WHEEL_OFFSET = (12.2, 5.2, 24.5)   # matches P in gen_sedan.py
+WHEEL_OFFSET = (12.9, 5.2, 24.5)   # matches P in gen_sedan.py
 
 def render(eye, target, out, w=1100, h=760, zoom=1.0, with_wheels=True):
     model, atlas = load('v2_sedan_body')

@@ -24,7 +24,7 @@ public final class SedanRigging {
     // SCALE attribute, so the seat must stay at 1.0 or the sedan renders tiny.
     public static final double SEAT_SCALE = 1.0D;
 
-    public static final double TRACK_HALF = 12.2 / 16.0;
+    public static final double TRACK_HALF = 12.9 / 16.0;
     public static final double WHEEL_Z = 24.5 / 16.0;
     public static final double WHEEL_RADIUS = 5.2 / 16.0;
 
