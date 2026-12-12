@@ -50,7 +50,7 @@ jobs:
           import re as _re
           keep = _re.compile(r'18:59:4[3-9]|19:0[0-9]|HorizonVehiclesV2|BetterModel|v2_sedan|ERROR|SEVERE|Exception|fall|spawn', _re.IGNORECASE)
           shown = [ansi.sub('', x) for x in lines if isinstance(x, str) and keep.search(x)]
-          for x in shown[:10]:
+          for x in shown[:4]:
               clean = x.replace('%', '%25').replace('\r', ' ')
               print('::notice title=console::' + clean[:290], flush=True)
           for directory in ('/plugins', '/plugins/BetterModel', '/plugins/BetterModel/models'):
