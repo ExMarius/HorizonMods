@@ -85,6 +85,8 @@ def validate_merged(path):
             raise ValueError('merged pack lacks bettermodel assets')
         if not any('v2_sedan' in n for n in names):
             raise ValueError('merged pack lacks v2_sedan assets')
+        if not any(n.startswith('assets/horizonv2/') for n in names):
+            raise ValueError('merged pack lacks horizonv2 assets (display fallback)')
         meta = json.loads(z.read('pack.mcmeta'))
         if not isinstance(meta['pack']['pack_format'], int):
             raise ValueError('merged pack pack_format is not an integer')

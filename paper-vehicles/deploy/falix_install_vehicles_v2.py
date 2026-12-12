@@ -200,7 +200,7 @@ def main():
     if any(x.get('name') == 'v2_sedan.bbmodel' for x in bm_models):
         backup(api, BBMODEL_PATH, run)
 
-    # Install jars.
+    # Install jars (idempotent: re-uploading identical bytes is fine).
     api.upload('/plugins', v2_name, v2_jar)
     if f.sha(api.download('/plugins/' + v2_name)) != f.sha(v2_jar):
         raise ValueError('v2 JAR upload verification failed')
@@ -210,20 +210,23 @@ def main():
         raise ValueError('BetterModel JAR upload verification failed')
     f.notice('Install', 'Uploaded %s (SHA-256 %s)' % (bm_name, f.sha(bm_jar)))
 
-    restart(api, state)
-
-    # BetterModel auto-creates plugins/BetterModel/models on first boot.
-    models = None
-    for _ in range(24):
-        models = try_listing(api, MODELS_DIR)
-        if models is not None:
-            break
-        time.sleep(5)
+    # If BetterModel already booted once (models dir exists), upload the model
+    # directly - no restart needed before the file lands on disk.
+    models = try_listing(api, MODELS_DIR)
     if models is None:
-        for line in console_lines(api):
-            if re.search(r'BetterModel|SEVERE|ERROR|Exception', line, re.IGNORECASE):
-                print('::error title=console::' + line[:300], flush=True)
-        raise ValueError('BetterModel did not create its models folder; model NOT installed')
+        restart(api, state)
+        deadline = time.time() + 180
+        while time.time() < deadline and models is None:
+            models = try_listing(api, MODELS_DIR)
+            if models is None:
+                time.sleep(5)
+        if models is None:
+            for line in console_lines(api):
+                if re.search(r'BetterModel|SEVERE|ERROR|Exception', line, re.IGNORECASE):
+                    print('::error title=console::' + line[:300], flush=True)
+            raise ValueError('BetterModel did not create its models folder; model NOT installed')
+    else:
+        f.notice('Install', 'BetterModel already booted; uploading model without a first restart')
     api.upload(MODELS_DIR, 'v2_sedan.bbmodel', bbmodel)
     if f.sha(api.download(BBMODEL_PATH)) != f.sha(bbmodel):
         raise ValueError('v2_sedan.bbmodel upload verification failed')

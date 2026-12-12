@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""Merge the live Horizon vehicle pack with the BetterModel-generated pack.
+"""Merge the live Horizon vehicle pack with add-on packs.
 
 The server serves ONE pack today (the HorizonOffRoader-*.zip referenced by
 server.properties). BetterModel 2.x generates its own assets pack into
-plugins/BetterModel/build.zip, which no client would ever receive. This tool
-builds a superset pack:
+plugins/BetterModel/build.zip, which no client would ever receive, and the
+vehicles-v2 display renderer ships its item models in a separate pack
+(CI artifact vehicles-v2-pack). This tool builds a superset pack:
 
-  * every entry of the CURRENT pack is preserved byte-for-byte,
-  * BetterModel entries are added under their own namespaces
-    (assets/bettermodel/**, assets/bm_models/**, bm item definitions),
-  * the current pack.mcmeta wins (pack_format untouched),
+  * every entry of the CURRENT (live) pack is preserved byte-for-byte,
+  * add-on entries are added under their own namespaces
+    (assets/bettermodel/**, assets/bm_models/**, assets/horizonv2/**, ...),
+  * the live pack's pack.mcmeta wins (pack_format untouched),
   * any path collision is a hard error, never a silent overwrite.
 
-Usage: merge_resource_packs.py <current_pack.zip> <bettermodel_build.zip> <out.zip>
+Usage: merge_resource_packs.py <current_pack.zip> <out.zip> [addon.zip ...]
 
 Prints a one-line JSON summary. Offline tool; no server access.
 """
@@ -38,14 +39,9 @@ def _read_pack(data, label):
     return entries, zf
 
 
-def merge(current_bytes, bettermodel_bytes):
+def merge_all(current_bytes, addons):
+    """addons: list of (label, bytes). Returns (merged_bytes, summary)."""
     current, cur_zf = _read_pack(current_bytes, 'Current')
-    bettermodel, bm_zf = _read_pack(bettermodel_bytes, 'BetterModel')
-    bm_names = [i.filename for i, _ in bettermodel]
-    if not any('bettermodel' in n for n in bm_names):
-        raise ValueError('BetterModel pack lacks bettermodel assets; refusing to merge')
-    if not any('v2_sedan' in n for n in bm_names):
-        raise ValueError('BetterModel pack lacks v2_sedan assets; model was not loaded')
     try:
         pack_format = json.loads(cur_zf.read('pack.mcmeta'))['pack']['pack_format']
     except Exception as exc:
@@ -55,39 +51,56 @@ def merge(current_bytes, bettermodel_bytes):
 
     merged = list(current)
     have = {i.filename for i, _ in current}
-    added = 0
-    for info, data in bettermodel:
-        if info.filename == 'pack.mcmeta':
-            continue  # keep the current (known-good for the served Minecraft version)
-        if info.filename in have:
-            raise ValueError('pack entry collision: ' + info.filename)
-        merged.append((info, data))
-        have.add(info.filename)
-        added += 1
+    summary = {'pack_format': pack_format, 'current_entries': len(current), 'addons': []}
+    for label, addon_bytes in addons:
+        entries, _ = _read_pack(addon_bytes, label)
+        names = [i.filename for i, _ in entries]
+        added = 0
+        for info, data in entries:
+            if info.filename == 'pack.mcmeta':
+                continue  # keep the live pack's mcmeta
+            if info.filename in have:
+                raise ValueError('pack entry collision (%s): %s' % (label, info.filename))
+            merged.append((info, data))
+            have.add(info.filename)
+            added += 1
+        summary['addons'].append({'label': label, 'entries': len(entries), 'added': added})
+    summary['total_entries'] = len(merged)
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
         for info, data in merged:
             zf.writestr(info.filename, data)
-    summary = {
-        'pack_format': pack_format,
-        'current_entries': len(current),
-        'bettermodel_added': added,
-        'total_entries': len(merged),
-    }
     return buf.getvalue(), summary
 
 
+def merge(current_bytes, bettermodel_bytes):
+    """Backward-compatible single-add-on merge."""
+    bm_entries, _ = _read_pack(bettermodel_bytes, 'BetterModel')
+    bm_names = [i.filename for i, _ in bm_entries]
+    if not any('bettermodel' in n for n in bm_names):
+        raise ValueError('BetterModel pack lacks bettermodel assets; refusing to merge')
+    if not any('v2_sedan' in n for n in bm_names):
+        raise ValueError('BetterModel pack lacks v2_sedan assets; model was not loaded')
+    return merge_all(current_bytes, [('BetterModel', bettermodel_bytes)])
+
+
 def main(argv):
-    if len(argv) != 4:
+    if len(argv) < 4:
         print(__doc__)
         raise SystemExit(2)
     current = pathlib_read(argv[1])
-    bettermodel = pathlib_read(argv[2])
-    merged, summary = merge(current, bettermodel)
-    with open(argv[3], 'wb') as fh:
+    out_path = argv[2]
+    addons = [(Path_label(p), pathlib_read(p)) for p in argv[3:]]
+    merged, summary = merge_all(current, addons)
+    with open(out_path, 'wb') as fh:
         fh.write(merged)
     print(json.dumps(summary))
+
+
+def Path_label(p):
+    import os
+    return os.path.basename(p)
 
 
 def pathlib_read(path):

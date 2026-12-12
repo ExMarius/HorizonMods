@@ -37,9 +37,9 @@ class MergeTests(unittest.TestCase):
             meta = json.loads(zf.read('pack.mcmeta'))
             self.assertEqual(meta['pack']['pack_format'], 46)
         self.assertEqual(summary['current_entries'], 2)   # mcmeta + 1 asset
-        self.assertEqual(summary['bettermodel_added'], 3)
         self.assertEqual(summary['total_entries'], 5)
         self.assertEqual(summary['pack_format'], 46)
+        self.assertEqual(summary['addons'][0]['added'], 3)
 
     def test_current_pack_keeps_bettermodel_mcmeta_out(self):
         bm = make_pack(63, {'assets/bettermodel/models/item/v2_sedan.json': b'{}'})
@@ -62,6 +62,25 @@ class MergeTests(unittest.TestCase):
         bm = make_pack(46, {'assets/bm_models/items/something_else.json': b'{}'})
         with self.assertRaisesRegex(ValueError, 'bettermodel|v2_sedan'):
             merge_resource_packs.merge(CURRENT, bm)
+
+    def test_merge_all_with_v2_addon(self):
+        v2 = make_pack(46, {'assets/horizonv2/items/v2_sedan_body.json': b'{"model":"horizonv2:item/v2_sedan_body"}',
+                            'assets/horizonv2/textures/item/v2_sedan_atlas.png': b'\x89PNG-fake-atlas'})
+        merged, summary = merge_resource_packs.merge_all(CURRENT, [('bettermodel', BETTERMODEL), ('vehicles-v2', v2)])
+        with zipfile.ZipFile(io.BytesIO(merged)) as zf:
+            names = set(zf.namelist())
+            self.assertIn('assets/horizonvehicles/items/off_roader_body_part_00.json', names)
+            self.assertIn('assets/bettermodel/models/item/v2_sedan.json', names)
+            self.assertIn('assets/horizonv2/items/v2_sedan_body.json', names)
+            self.assertEqual(json.loads(zf.read('pack.mcmeta'))['pack']['pack_format'], 46)
+        self.assertEqual(summary['total_entries'], 2 + 3 + 2)
+        self.assertEqual([a['label'] for a in summary['addons']], ['bettermodel', 'vehicles-v2'])
+
+    def test_merge_all_collision_between_addons_rejected(self):
+        bm = make_pack(46, {'assets/bettermodel/models/item/v2_sedan.json': b'{}'})
+        v2 = make_pack(46, {'assets/bettermodel/models/item/v2_sedan.json': b'duplicate'})
+        with self.assertRaisesRegex(ValueError, 'collision'):
+            merge_resource_packs.merge_all(CURRENT, [('bettermodel', bm), ('vehicles-v2', v2)])
 
 
 if __name__ == '__main__':

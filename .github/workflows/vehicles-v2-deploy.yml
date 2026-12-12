@@ -63,6 +63,15 @@ jobs:
           gh release download 2.2.0 --repo toxicity188/BetterModel --pattern '*-paper.jar' --dir bettermodel
           ls -la bettermodel
 
+      - name: Download vehicles-v2 pack (display-fallback item models)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vehicles-v2-check.yml/runs?head_sha=$GITHUB_SHA" --jq '[.workflow_runs[] | select(.conclusion=="success")][0].id')
+          gh run download "$run_id" --name vehicles-v2-pack --dir dist-pack
+          ls -la dist-pack
+
       - name: Unit tests (pack merge tool)
         run: python3 -m unittest paper-vehicles/tests/test_v2_pack_merge.py -v
 
@@ -80,7 +89,7 @@ jobs:
         run: |
           set -e -o pipefail
           mkdir -p /tmp/v2
-          python3 paper-vehicles/deploy/falix_pack_merge_v2.py /tmp/v2/HorizonV2-1.21.4.zip 2>&1 | tee /tmp/v2b.log || {
+          python3 paper-vehicles/deploy/falix_pack_merge_v2.py /tmp/v2/HorizonV2-1.21.4.zip dist-pack/horizon-v2-pack-1.21.4.zip 2>&1 | tee /tmp/v2b.log || {
             python3 -c "import pathlib; print('::error::'+' | '.join(pathlib.Path('/tmp/v2b.log').read_text().splitlines()[-12:]).replace('%','%25')[:5000])"
             exit 1
           }

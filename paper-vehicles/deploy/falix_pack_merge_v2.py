@@ -14,11 +14,12 @@ Guarantees:
     byte-for-byte (see merge_resource_packs.py),
   * the merge is rejected on any path collision.
 
-Usage: falix_pack_merge_v2.py <out.zip>
+Usage: falix_pack_merge_v2.py <out.zip> <v2_pack.zip>
 Prints a one-line JSON summary. Does not change the server.
 """
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -92,9 +93,16 @@ def try_listing(api, directory):
 
 
 def main():
-    if len(sys.argv) != 2:
-        raise SystemExit('usage: falix_pack_merge_v2.py <out.zip>')
+    if len(sys.argv) != 3:
+        raise SystemExit('usage: falix_pack_merge_v2.py <out.zip> <v2_pack.zip>')
     out_path = sys.argv[1]
+    v2_pack_path = sys.argv[2]
+    v2_pack = Path(v2_pack_path).read_bytes()
+    with zipfile.ZipFile(io.BytesIO(v2_pack)) as z:
+        if z.testzip():
+            raise SystemExit('vehicles-v2 pack zip failed integrity check: ' + v2_pack_path)
+        if not any(n.startswith('assets/horizonv2/') and 'v2_sedan_body.json' in n for n in z.namelist()):
+            raise SystemExit('vehicles-v2 pack lacks horizonv2 v2_sedan_body item models')
     api = f.Falix(f.login())
     state = api.status()
     if state not in ('running', 'offline', 'sleeping'):
@@ -109,7 +117,13 @@ def main():
         raise ValueError('BetterModel build zip not found in /plugins/BetterModel; found: %s. '
                          'BetterModel must boot once with v2_sedan.bbmodel present.' % [x.get('name') for x in bm_dir])
     build_zip = api.download('/plugins/BetterModel/' + build_name)
-    merged, summary = merge_tool.merge(current, build_zip)
+    with zipfile.ZipFile(io.BytesIO(build_zip)) as z:
+        names = z.namelist()
+        if not any('bettermodel' in n for n in names):
+            raise ValueError('BetterModel build zip lacks bettermodel assets; model was not loaded')
+        if not any('v2_sedan' in n for n in names):
+            raise ValueError('BetterModel build zip lacks v2_sedan; model was not imported at boot')
+    merged, summary = merge_tool.merge_all(current, [('BetterModel', build_zip), ('vehicles-v2', v2_pack)])
     with open(out_path, 'wb') as fh:
         fh.write(merged)
     print('::notice::Merged pack: %s (SHA-1 %s)' % (out_path, hashlib.sha1(merged).hexdigest()), flush=True)
