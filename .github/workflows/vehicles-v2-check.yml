@@ -90,7 +90,20 @@ jobs:
           ls -la vehicles-v2/plugin/gradlew vehicles-v2/plugin/gradle/wrapper/
           ./vehicles-v2/plugin/gradlew --version --console=plain
       - name: Build plugin
-        run: ./vehicles-v2/plugin/gradlew -p vehicles-v2/plugin assemble --console=plain --stacktrace
+        run: |
+          set -o pipefail
+          ./vehicles-v2/plugin/gradlew -p vehicles-v2/plugin assemble --console=plain --stacktrace 2>&1 | tee build.log
+      - name: Report build failure tail
+        if: failure()
+        run: |
+          tail -40 build.log | while IFS= read -r line; do
+            # strip CR, escape % and \r and : for workflow commands
+            clean=$(printf '%s' "$line" | tr -d '\r')
+            clean=${clean//%/%25}
+            clean=${clean//\/\\}
+            clean=${clean//:/\:}
+            echo "::error title=gradle::$clean"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: vehicles-v2-pack
