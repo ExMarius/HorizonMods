@@ -44,6 +44,20 @@ jobs:
           prefix = base + '/servers/3500167'
           status = req(prefix + '/console/status', headers=headers).get('data', {}).get('status')
           print('::notice title=status::%s' % status, flush=True)
+          props = req(prefix + '/properties', headers=headers)
+          entries = props.get('data', props) if isinstance(props, dict) else []
+          entries = entries.get('data', entries) if isinstance(entries, dict) else entries
+          if isinstance(entries, dict):
+              entries = [{'key': k, 'value': v} for k, v in entries.items()]
+          for e in entries if isinstance(entries, list) else []:
+              if isinstance(e, dict) and str(e.get('key', '')).startswith('resource-pack'):
+                  v = str(e.get('value', ''))
+                  if 'url' in e.get('key', ''):
+                      import re as _re2
+                      m = _re2.search(r'download/([^/]+)/', v)
+                      v = '.../download/' + (m.group(1) if m else '?') + '/HorizonV2-1.21.4.zip sha-note' if 'v2' in v else v[:120]
+                  print('::notice title=properties::%s=%s' % (e.get('key'), v[:160]), flush=True)
+
           def build_zip_check():
               import io, zipfile
               try:
