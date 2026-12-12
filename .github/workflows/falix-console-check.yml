@@ -50,9 +50,34 @@ jobs:
           import re as _re
           keep = _re.compile(r'18:59:4[3-9]|19:0[0-9]|HorizonVehiclesV2|BetterModel|v2_sedan|ERROR|SEVERE|Exception|fall|spawn', _re.IGNORECASE)
           shown = [ansi.sub('', x) for x in lines if isinstance(x, str) and keep.search(x)]
-          for x in shown[:4]:
+          for x in shown[:3]:
               clean = x.replace('%', '%25').replace('\r', ' ')
               print('::notice title=console::' + clean[:290], flush=True)
+          def build_zip_check():
+              import io, zipfile
+              try:
+                  signed = req(prefix + '/files/download', data=json.dumps({'path': '/plugins/BetterModel/build.zip'}).encode(),
+                               headers={**headers, 'Content-Type': 'application/json'})
+              except SystemExit:
+                  print('::notice title=buildzip::download-url request failed', flush=True)
+                  return
+              url = signed.get('url') if isinstance(signed, dict) else None
+              if isinstance(signed, dict) and 'data' in signed and isinstance(signed['data'], dict):
+                  url = signed['data'].get('url', url)
+              if not url:
+                  print('::notice title=buildzip::no signed url in response: %s' % str(signed)[:200], flush=True)
+                  return
+              data = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'HorizonMods-CI'}), timeout=120).read(32 * 1024 * 1024 + 1)
+              try:
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      names = z.namelist()
+                      bm = [n for n in names if 'bettermodel' in n]
+                      v2m = [n for n in names if 'v2_sedan' in n]
+                      print('::notice title=buildzip::entries=%d bettermodel=%d v2_sedan=%d sample=%s' % (
+                          len(names), len(bm), len(v2m), v2m[:4]), flush=True)
+              except zipfile.BadZipFile:
+                  print('::notice title=buildzip::downloaded %d bytes, not a zip' % len(data), flush=True)
+          build_zip_check()
           for directory in ('/plugins', '/plugins/BetterModel', '/plugins/BetterModel/models'):
               try:
                   listing = req(prefix + '/files?' + urllib.parse.urlencode({'directory': directory, 'limit': 100}), headers=headers).get('data', [])
