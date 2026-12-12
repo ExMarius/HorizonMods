@@ -72,16 +72,33 @@ def power(api, signal):
     api.api('/power', {'signal': signal}, 'POST')
 
 
-def restart(api, state):
-    if state in ('offline', 'sleeping'):
-        f.notice('Falix power', 'Server not running; sending start')
-        power(api, 'start')
-    else:
-        f.notice('Falix power', 'Sending restart')
-        power(api, 'restart')
+def restart(api, state, optional=False):
+    """Try to (re)start the server via the Falix API.
+
+    Falix free-plan frequently rejects power actions with HTTP 403
+    verification_required (human confirmation in the panel). When ``optional``
+    is set we degrade to a loud warning instead of aborting the deploy.
+    """
+    try:
+        if state in ('offline', 'sleeping'):
+            f.notice('Falix power', 'Server not running; sending start')
+            power(api, 'start')
+        else:
+            f.notice('Falix power', 'Sending restart')
+            power(api, 'restart')
+    except SystemExit as exc:
+        if optional:
+            f.notice('Falix power', '::warning::Power action rejected (likely Falix panel verification): %s. '
+                                     'Restart the server manually in the Falix panel to load the model into BetterModel.' % exc)
+            return False
+        raise
     if not wait_running(api):
+        if optional:
+            f.notice('Falix power', '::warning::Server did not reach running state; restart manually in the Falix panel.')
+            return False
         raise ValueError('Server did not return to running state')
     f.notice('Falix power', 'Server is running')
+    return True
 
 
 def console_lines(api, lines=150):
@@ -211,20 +228,23 @@ def main():
     f.notice('Install', 'Uploaded %s (SHA-256 %s)' % (bm_name, f.sha(bm_jar)))
 
     # If BetterModel already booted once (models dir exists), upload the model
-    # directly - no restart needed before the file lands on disk.
+    # directly - no restart needed before the file lands on disk. Otherwise,
+    # try to boot BetterModel so it creates plugins/BetterModel/models.
     models = try_listing(api, MODELS_DIR)
     if models is None:
-        restart(api, state)
+        restart(api, state, optional=True)
         deadline = time.time() + 180
-        while time.time() < deadline and models is None:
+        while time.time() < deadline:
             models = try_listing(api, MODELS_DIR)
-            if models is None:
-                time.sleep(5)
+            if models is not None:
+                break
+            time.sleep(5)
         if models is None:
             for line in console_lines(api):
                 if re.search(r'BetterModel|SEVERE|ERROR|Exception', line, re.IGNORECASE):
                     print('::error title=console::' + line[:300], flush=True)
-            raise ValueError('BetterModel did not create its models folder; model NOT installed')
+            raise ValueError('BetterModel did not create its models folder; model NOT installed. '
+                             'Start the server in the Falix panel and re-run the deploy.')
     else:
         f.notice('Install', 'BetterModel already booted; uploading model without a first restart')
     api.upload(MODELS_DIR, 'v2_sedan.bbmodel', bbmodel)
@@ -232,8 +252,12 @@ def main():
         raise ValueError('v2_sedan.bbmodel upload verification failed')
     f.notice('Install', 'Uploaded v2_sedan.bbmodel to %s (SHA-256 %s)' % (MODELS_DIR, f.sha(bbmodel)))
 
-    restart(api, 'running')
-    verify_boot(api, 'HorizonVehiclesV2 enabled', 'Boot check')
+    restarted = restart(api, 'running', optional=True)
+    if restarted:
+        verify_boot(api, 'HorizonVehiclesV2 enabled', 'Boot check')
+    else:
+        f.notice('Boot check', 'Skipped - Falix blocked the restart; restart manually in the panel '
+                                'so BetterModel imports v2_sedan and regenerates its pack.')
 
 
 if __name__ == '__main__':

@@ -115,14 +115,17 @@ def main():
     build_name = next((x.get('name') for x in bm_dir if str(x.get('name', '')).endswith('.zip')), None)
     if not build_name:
         raise ValueError('BetterModel build zip not found in /plugins/BetterModel; found: %s. '
-                         'BetterModel must boot once with v2_sedan.bbmodel present.' % [x.get('name') for x in bm_dir])
+                         'BetterModel must boot once with v2_sedan.bbmodel present; restart the server '
+                         'in the Falix panel and re-run the deploy.' % [x.get('name') for x in bm_dir])
     build_zip = api.download('/plugins/BetterModel/' + build_name)
     with zipfile.ZipFile(io.BytesIO(build_zip)) as z:
         names = z.namelist()
         if not any('bettermodel' in n for n in names):
             raise ValueError('BetterModel build zip lacks bettermodel assets; model was not loaded')
         if not any('v2_sedan' in n for n in names):
-            raise ValueError('BetterModel build zip lacks v2_sedan; model was not imported at boot')
+            raise ValueError('BetterModel build zip lacks v2_sedan; the model was not imported yet. '
+                         'Restart the server in the Falix panel (or run /bettermodel reload in game), '
+                         'then re-run the deploy.')
     merged, summary = merge_tool.merge_all(current, [('BetterModel', build_zip), ('vehicles-v2', v2_pack)])
     with open(out_path, 'wb') as fh:
         fh.write(merged)

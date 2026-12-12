@@ -227,12 +227,20 @@ def main():
     f.notice('Installed', 'Pack settings switched to %s (SHA-1 %s)' % (pack_url, digest))
 
     if state in ('offline', 'sleeping'):
-        f.notice('Restart', 'Server not running; pack applies at next start')
+        f.notice('Restart', 'Server not running; the merged pack applies at the next start')
         return
-    api.api('/power', {'signal': 'restart'}, 'POST')
-    f.notice('Restart', 'Restart accepted; waiting for state transition')
+    try:
+        api.api('/power', {'signal': 'restart'}, 'POST')
+        f.notice('Restart', 'Restart accepted; waiting for state transition')
+    except SystemExit as exc:
+        f.notice('Restart', '::warning::Falix blocked the restart (likely panel verification required): %s. '
+                             'Pack settings ARE ALREADY APPLIED AND VERIFIED; restart the server in the Falix '
+                             'panel so players receive the merged pack at login.' % exc)
+        return
     if not wait_running(api):
-        raise ValueError('Server did not return to running state; check the Falix panel')
+        f.notice('Restart', '::warning::Server did not reach running state; check the Falix panel. '
+                             'Pack settings ARE ALREADY APPLIED AND VERIFIED.')
+        return
     # Console check: the v2 plugin must have enabled and the merged pack must be live.
     deadline = time.time() + 150
     while time.time() < deadline:
