@@ -43,6 +43,12 @@ import re
 import sys
 import zipfile
 
+ADDON_REFRESH_ROOTS = ('assets/horizonv2/', 'bettermodel_legacy/', 'bettermodel_modern/',
+                       'assets/bettermodel/', 'assets/bm_models/')
+"""Path prefixes our own add-ons ship (vehicles-v2, BetterModel). Only add-on
+entries under these roots may ever be refreshed on re-deploy; everything else
+in the live pack byte-compared strict. The add-on packs never ship paths
+outside these prefixes, so widening past what they ship has no effect."""
 RESERVED_ROOTS = {'assets', 'data', 'pack.mcmeta', 'pack.png', 'resourcepacks'}
 OVERLAY_DIR = re.compile(r'[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*')
 

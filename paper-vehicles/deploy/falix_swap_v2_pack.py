@@ -44,6 +44,7 @@ def load(name, filename):
 
 auto = load('falix_auto_update_mod', 'falix_auto_update.py')
 f = auto
+mtool = load('merge_resource_packs', 'merge_resource_packs.py')
 
 
 def properties(api):
@@ -102,10 +103,18 @@ def fetch(url):
 
 
 def assert_superset(live_bytes, merged_bytes):
-    """Every asset the client gets today must survive the swap unchanged."""
+    """Every user-pack asset the client gets today must survive the swap unchanged.
+
+    Add-on-owned refresh roots (our vehicles-v2 and BetterModel namespaces,
+    see merge_resource_packs.ADDON_REFRESH_ROOTS) may intentionally change on
+    a re-deploy — those entries in the live pack are our own previous deploy's
+    artifacts. Everything else, in particular the user's Horizon pack, must be
+    byte-for-byte identical; a single difference aborts the swap before any
+    server file is touched.
+    """
     with zipfile.ZipFile(io.BytesIO(live_bytes)) as zl, zipfile.ZipFile(io.BytesIO(merged_bytes)) as zm:
         merged_entries = {i.filename: zm.read(i.filename) for i in zm.infolist()}
-        missing, changed = [], []
+        missing, changed, refreshed = [], [], []
         for info in zl.infolist():
             if info.filename == 'pack.mcmeta':
                 continue  # intentionally preserved from the live pack
@@ -114,7 +123,12 @@ def assert_superset(live_bytes, merged_bytes):
             if other is None:
                 missing.append(info.filename)
             elif other != data:
-                changed.append(info.filename)
+                if info.filename.startswith(mtool.ADDON_REFRESH_ROOTS):
+                    refreshed.append(info.filename)
+                else:
+                    changed.append(info.filename)
+    if refreshed:
+        f.notice('Superset', 'Add-on-owned entries refreshed by this deploy (live pack had our previous bytes): %s' % ', '.join(sorted(refreshed)))
     if missing or changed:
         raise ValueError('Merged pack loses live assets; missing=%s changed=%s' % (missing[:5], changed[:5]))
 

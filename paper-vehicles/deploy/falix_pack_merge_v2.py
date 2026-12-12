@@ -146,10 +146,9 @@ def main():
     # this pipeline itself merged and published, so its add-on entries are our
     # own artifacts from the previous deploy. Everything outside these roots
     # stays a hard error so the user's Horizon pack assets are never touched.
-    bm_roots = ('bettermodel_legacy/', 'bettermodel_modern/', 'assets/bettermodel/', 'assets/bm_models/')
-    v2_roots = ('assets/horizonv2/',)
-    merged, summary = merge_tool.merge_all(current, [('BetterModel', build_zip, bm_roots),
-                                                     ('vehicles-v2', v2_pack, v2_roots)])
+    roots = merge_tool.ADDON_REFRESH_ROOTS
+    merged, summary = merge_tool.merge_all(current, [('BetterModel', build_zip, roots),
+                                                     ('vehicles-v2', v2_pack, roots)])
     with open(out_path, 'wb') as fh:
         fh.write(merged)
     print('::notice::Merged pack: %s (SHA-1 %s)' % (out_path, hashlib.sha1(merged).hexdigest()), flush=True)
