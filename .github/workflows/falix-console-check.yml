@@ -76,6 +76,26 @@ jobs:
                           print('::notice title=entry::' + x.replace('%', '%25')[:150], flush=True)
               except zipfile.BadZipFile:
                   print('::notice title=buildzip::downloaded %d bytes, not a zip' % len(data), flush=True)
+                  return
+              import zipfile as _z
+              with _z.ZipFile(io.BytesIO(data)) as z:
+                  names = z.namelist()
+                  for cand in ('pack.mcmeta', 'bettermodel_modern/pack.mcmeta', 'bettermodel_legacy/pack.mcmeta'):
+                      try:
+                          raw = z.read(cand)
+                          print('::notice title=mcmeta::%s -> %s' % (cand, raw.decode('utf-8', 'replace').replace('\n', ' ')[:250]), flush=True)
+                      except KeyError:
+                          print('::notice title=mcmeta::%s -> MISSING' % cand, flush=True)
+                  from collections import Counter as _C
+                  modern = [n for n in names if n.startswith('bettermodel_modern/')]
+                  lvl4 = _C('/'.join(n.split('/')[:4]) for n in modern)
+                  print('::notice title=modern::%s' % str(dict(lvl4.most_common(8)))[:280], flush=True)
+                  tex = [n for n in modern if n.endswith('.png')][:2]
+                  mdl = [n for n in modern if '/models/' in n][:2]
+                  anim = [n for n in modern if 'animation' in n.lower()][:2]
+                  for tag, xs in (('tex', tex), ('mdl', mdl), ('anim', anim)):
+                      for x in xs:
+                          print('::notice title=%s::%s' % (tag, x.replace('%', '%25')[:200]), flush=True)
           build_zip_check()
           def download_text(path):
               signed = req(prefix + '/files/download', data=json.dumps({'path': path}).encode(),
@@ -96,11 +116,4 @@ jobs:
                       print('::notice title=config::' + clean[:180], flush=True)
                       printed += 1
           download_text('/plugins/BetterModel/config.yml')
-          for directory in ('/plugins', '/plugins/BetterModel', '/plugins/BetterModel/models'):
-              try:
-                  listing = req(prefix + '/files?' + urllib.parse.urlencode({'directory': directory, 'limit': 100}), headers=headers).get('data', [])
-                  names = sorted(str(x.get('name')) for x in listing if isinstance(x, dict))
-                  print('::notice title=files::%s -> %s' % (directory, names), flush=True)
-              except SystemExit as e:
-                  print('::notice title=files::%s -> unavailable (%s)' % (directory, e), flush=True)
           PY
