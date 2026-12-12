@@ -107,7 +107,8 @@ def build_body():
     # --- roof ---
     rz0, rz1 = p['roof_z_rear'], p['roof_z_front']
     ry = p['ws_top_y']
-    els.append(box('roof', -p['cabin_x'], ry, rz0, p['cabin_x'], ry + p['roof_thickness'], rz1,
+    roof_x = p['cabin_x'] * 0.88   # roof tapers inboard of the beltline
+    els.append(box('roof', -roof_x, ry, rz0, roof_x, ry + p['roof_thickness'], rz1,
                    {'up': 'paint_roof', 'north': 'paint_roof', 'south': 'paint_roof',
                     'east': 'paint_roof', 'west': 'paint_roof', 'down': 'paint_dark'}))
     # --- rear glass slab ---

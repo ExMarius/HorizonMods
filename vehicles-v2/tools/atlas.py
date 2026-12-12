@@ -89,12 +89,16 @@ def side(img, box, top=(187, 46, 51), bottom=(125, 21, 27), seed=17):
     for frac in (0.335, 0.62):
         sx = x0 + int(w * frac)
         d.line([(sx, y0 + int(h * 0.06)), (sx, y0 + int(h * 0.96))], fill=seam, width=2)
+    d.rounded_rectangle([x0 + 182, y0 + int(h * 0.40), x0 + 198, y0 + int(h * 0.46)], 2, fill=(216, 138, 22))   # front side indicator (amber)
     # door handles
     hx = [x0 + int(w * f) for f in (0.28, 0.555)]
     hy = y0 + int(h * 0.38)
     for x in hx:
         d.rounded_rectangle([x - 10, hy - 4, x + 10, hy + 4], 3, fill=(38, 13, 16))
         d.rounded_rectangle([x - 10, hy - 4, x + 10, hy], 3, fill=(126, 58, 63))
+    # waist chrome strip (beltline trim under the windows)
+    d.rectangle([x0, y0 + 1, x1, y0 + 5], fill=(171, 178, 192))
+    d.rectangle([x0, y0 + 1, x1, y0 + 2], fill=(240, 244, 250))
     # lower rocker shadow
     for yy in range(y0 + int(h * 0.86), y1):
         bg = _blend(top, bottom, (yy - y0) / max(1, h - 1))
@@ -185,6 +189,10 @@ def alloy(img, box):
         right = (cx + int(r_rim * 0.30 * math.cos(a + 0.42)), cy + int(r_rim * 0.30 * math.sin(a + 0.42)))
         d.polygon([left, tip, right], fill=(228, 232, 240))
         d.line([left, tip], fill=(140, 146, 160), width=1)
+    # brake disc + caliper (behind spokes, offset to one side so spin reads visually)
+    disc_r = int(r_rim * 0.62)
+    d.ellipse([cx - disc_r, cy - disc_r, cx + disc_r, cy + disc_r], outline=(105, 108, 118), width=2)
+    d.ellipse([cx + int(r_rim * 0.28), cy - 7, cx + int(r_rim * 0.58), cy + 7], fill=(198, 158, 32))   # yellow caliper
     hub = int(r_rim * 0.34)
     d.ellipse([cx - hub, cy - hub, cx + hub, cy + hub], fill=(60, 64, 74))
     d.ellipse([cx - hub//2, cy - hub//2, cx + hub//2, cy + hub//2], fill=(188, 193, 204))
@@ -211,7 +219,7 @@ def plate(img, box):
         font = ImageFont.truetype('DejaVuSans-Bold.ttf', 26)
     except OSError:
         font = ImageFont.load_default()
-    d.text((x0 + 22, y0 + 18), 'HZN 2', fill=(24, 24, 24), font=font)
+    d.text((x0 + 22, y0 + 18), 'HZN V2', fill=(24, 24, 24), font=font)
 
 def shadow(img, box):
     _grad(img, box, (5, 6, 10), (2, 2, 4))
