@@ -190,3 +190,18 @@ jobs:
           fi
           find . -path '*BetterModel*build*.zip' -o -path '*BetterModel*build*' -name '*.zip' | grep -q . || { echo 'BetterModel pack zip not found'; find . -name '*.zip' | head; exit 1; }
           echo 'SMOKE OK: paper 1.21.4 + bettermodel 2.2.0 + horizonv2 booted clean'
+      - name: Report smoke failure
+        if: failure()
+        run: |
+          cd server || exit 0
+          if [ -f server.log ]; then
+            { grep -i -E -m 12 -B2 -A5 'error|severe|exception|failed|bettermodel|horizon|Done \(' server.log || true; echo ---TAIL---; tail -20 server.log; } | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr -d '\r')
+              clean=${clean//%/%25}
+              clean=${clean//\/\\}
+              clean=${clean//:/\:}
+              echo "::error title=smoke::$clean"
+            done
+          else
+            echo '::error title=smoke::server.log missing (boot step died before server start)'
+          fi
