@@ -20,6 +20,10 @@ public final class SedanRigging {
     }
 
     // Wheel/track layout: 16 units = 1 block, matches gen_sedan.py (P) exactly.
+    // The invisible Pig is the BetterModel anchor; BetterModel inherits the
+    // SCALE attribute, so the seat must stay at 1.0 or the sedan renders tiny.
+    public static final double SEAT_SCALE = 1.0D;
+
     public static final double TRACK_HALF = 12.2 / 16.0;
     public static final double WHEEL_Z = 24.5 / 16.0;
     public static final double WHEEL_RADIUS = 5.2 / 16.0;
@@ -53,7 +57,7 @@ public final class SedanRigging {
             pig.setRemoveWhenFarAway(false);
             var scale = pig.getAttribute(Attribute.SCALE);
             if (scale != null) {
-                scale.setBaseValue(0.5D);
+                scale.setBaseValue(SEAT_SCALE);
             }
             var health = pig.getAttribute(Attribute.MAX_HEALTH);
             if (health != null) {

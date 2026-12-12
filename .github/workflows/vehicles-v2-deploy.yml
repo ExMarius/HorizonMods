@@ -18,6 +18,8 @@ on:
 #   5. swaps server.properties + both plugin pack configs to the merged pack
 #      (with verified backups and automatic rollback on failure),
 #   6. restarts the server and verifies the console.
+#   - seat scale: BetterModel inherits the anchor Pig's SCALE attribute; the
+#     invisible seat stays at 1.0 (a 0.5 seat rendered the sedan tiny).
 # Everything pre-existing is backed up with a mcv-v2-<run>- prefix on the
 # server root. The user performs all in-game tests.
 permissions:
