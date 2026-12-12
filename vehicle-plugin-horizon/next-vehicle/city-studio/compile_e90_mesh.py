@@ -164,8 +164,12 @@ def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flat
                         # are two co-planar colour shells. Dilate each baked
                         # triangle by 2 texels with its own colour so neighbouring
                         # plates butt seamlessly and the shell behind never
-                        # shows through the seams.
-                        draw.polygon(points,fill=color,outline=color,width=3)
+                        # shows through the seams. ImageDraw ignores polygon
+                        # outline width on this Pillow, so draw shifted copies.
+                        offsets = [(dx, dy) for dx in (-2, -1, 0, 1, 2)
+                                     for dy in (-2, -1, 0, 1, 2) if dx*dx + dy*dy <= 4]
+                        for dx, dy in offsets:
+                            draw.polygon([(x + dx, y + dy) for x, y in points], fill=color)
                     else:
                         draw.polygon(points,fill=color)
                     raw_bytes=image.tobytes();digest=hashlib.sha256(raw_bytes).hexdigest()[:24]
