@@ -2,6 +2,11 @@ name: Falix BetterModel reload (one console command)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - arena/fb5f91ff-horizonmods
+    paths:
+      - .github/workflows/falix-bettermodel-reload.yml
 
 permissions:
   id-token: write
