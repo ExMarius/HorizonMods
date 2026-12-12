@@ -155,9 +155,14 @@ def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flat
                         if hi[2]-lo[2] > AXIS_LIMIT: raise ValueError('Plane precision loss')
                         cluster = batches.setdefault((category, key), {'u': u, 'v': v, 'normal': n, 'elements': [], 'textures': {}})
                     if hi[0]-lo[0]<1e-8 or hi[1]-lo[1]<1e-8: skipped+=1;continue
-                    # 64px mask; draw polygon with nearest-neighbor pixel-art edges.
-                    points=[((p[0]-lo[0])/(hi[0]-lo[0])*63,(hi[1]-p[1])/(hi[1]-lo[1])*63) for p in xyz]
-                    image=Image.new('RGBA',(64,64),(0,0,0,0));ImageDraw.Draw(image).polygon(points,fill=color)
+                    # 256px mask, drawn 2x supersampled then downscaled with
+                    # LANCZOS so slanted silhouettes get smooth alpha edges
+                    # instead of nearest-neighbor block steps.
+                    mask_size=256;ss=2;big=mask_size*ss-1
+                    points=[((p[0]-lo[0])/(hi[0]-lo[0])*big,(hi[1]-p[1])/(hi[1]-lo[1])*big) for p in xyz]
+                    image=Image.new('RGBA',(mask_size*ss,mask_size*ss),(0,0,0,0))
+                    ImageDraw.Draw(image).polygon(points,fill=color)
+                    image=image.resize((mask_size,mask_size),Image.LANCZOS)
                     raw_bytes=image.tobytes();digest=hashlib.sha256(raw_bytes).hexdigest()[:24]
                     if digest not in texture_cache:
                         filename='e90_mesh_'+digest;image.save(images/(filename+'.png'));texture_cache[digest]=filename
