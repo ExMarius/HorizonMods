@@ -9,7 +9,11 @@ on:
 # Installs the vehicles-v2 test build on the authorized Falix server:
 #   1. verifies CI (v2 + Paper/BetterModel smoke) is green for THIS commit,
 #   2. installs HorizonVehiclesV2 + BetterModel 2.2.0 + v2_sedan.bbmodel,
-#   3. merges the live Horizon pack with the BetterModel-generated pack,
+#   3. merges the live Horizon pack with the BetterModel-generated pack
+#      (BetterModel overlay declarations are carried into the merged
+#      pack.mcmeta; the live pack keeps its own pack_format and pack.png;
+#      BetterModel names are obfuscated, so pack contents are verified
+#      structurally),
 #   4. publishes the merged pack as a prerelease,
 #   5. swaps server.properties + both plugin pack configs to the merged pack
 #      (with verified backups and automatic rollback on failure),
