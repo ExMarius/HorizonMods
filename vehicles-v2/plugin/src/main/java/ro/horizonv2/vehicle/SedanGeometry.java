@@ -64,7 +64,8 @@ public final class SedanGeometry {
                     ? new Quaternionf().rotateY(steerRadians).mul(spin)
                     : spin;
             wheels.get(i).setTransformation(new Transformation(
-                    new Vector3f(0.0F, 0.0F, 0.0F), rotation, new Vector3f(1.0F, 1.0F, 1.0F)));
+                    new Vector3f(0.0F, 0.0F, 0.0F), rotation, new Vector3f(1.0F, 1.0F, 1.0F),
+                    new Quaternionf()));
         }
     }
 }

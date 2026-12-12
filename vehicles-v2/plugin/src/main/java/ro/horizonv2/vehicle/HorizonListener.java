@@ -60,7 +60,7 @@ public final class HorizonListener implements Listener {
         at.setZ(at.getZ() + Math.cos(yaw) * 3.0D);
         at.setYaw(player.getLocation().getYaw());
         HorizonSedan car = registry.spawn(at.getWorld(), at, player.getUniqueId());
-        player.startRiding(car.seat);
+        car.seat.addPassenger(player);
         event.setCancelled(true);
         player.sendRichMessage("<green>Sedan spawnat.</green> <gray>Nv2 despawn înte vehiculul tău din apropiere.</gray>");
     }
@@ -75,6 +75,6 @@ public final class HorizonListener implements Listener {
             return;
         }
         event.setCancelled(true);
-        event.getPlayer().startRiding(pig);
+        pig.addPassenger(event.getPlayer());
     }
 }

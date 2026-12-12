@@ -37,7 +37,6 @@ public final class SedanFactory {
             entity.setPersistent(false);
             entity.setGravity(false);
             entity.setSilent(true);
-            entity.setCollidable(false);
             tag(entity, tag, id, owner);
         });
 

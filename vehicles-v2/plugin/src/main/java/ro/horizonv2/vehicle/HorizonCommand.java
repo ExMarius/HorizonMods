@@ -46,7 +46,7 @@ public final class HorizonCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 HorizonSedan car = registry.spawn(player.getWorld(), player.getLocation(), player.getUniqueId());
-                player.startRiding(car.seat);
+                car.seat.addPassenger(player);
                 player.sendRichMessage("<green>Sedan spawnat.</green>");
             }
             case "despawn" -> {
