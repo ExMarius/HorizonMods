@@ -4,6 +4,7 @@ on:
     branches: [arena/fb5f91ff-horizonmods]
     paths:
       - '.github/workflows/vehicles-v2-check.yml'
+      - '.github/workflows/vehicles-v2-deploy.yml'
       - 'vehicles-v2/**'
   workflow_dispatch:
 permissions:
