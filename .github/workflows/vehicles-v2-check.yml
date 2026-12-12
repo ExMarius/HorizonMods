@@ -54,8 +54,13 @@ jobs:
               assert d['model']['type'] == 'minecraft:model'
           print('pack structure OK:', len(body['elements']), 'body elements')
           PY
+      - name: Show JDK and wrapper version
+        run: |
+          java -version
+          ls -la vehicles-v2/plugin/gradlew vehicles-v2/plugin/gradle/wrapper/
+          ./vehicles-v2/plugin/gradlew --version --console=plain
       - name: Build plugin
-        run: ./vehicles-v2/plugin/gradlew -p vehicles-v2/plugin assemble --console=plain
+        run: ./vehicles-v2/plugin/gradlew -p vehicles-v2/plugin assemble --console=plain --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: vehicles-v2-pack
