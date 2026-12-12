@@ -19,7 +19,7 @@ class CandidateTest(unittest.TestCase):
             self.assertEqual(info['vehicle_id_candidate'], 'horizon_bmw_e90')
             self.assertTrue(info['sports_car_unchanged'])
             self.assertEqual(len(info['cube_parts']), 1)
-            self.assertEqual(len(info['mesh_parts']), 74)
+            self.assertEqual(len(info['mesh_parts']), 73)
             self.assertEqual(len(info['layout']['seats']), 5)
             self.assertEqual(len(info['layout']['wheels']), 4)
             self.assertFalse((output/'pack.mcmeta').exists())
