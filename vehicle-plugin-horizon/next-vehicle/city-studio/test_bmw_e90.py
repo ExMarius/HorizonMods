@@ -1,7 +1,31 @@
-import json, unittest
+import json, math, unittest
 from pathlib import Path
-from test_city_nou import NewCity as CityGeometry
-class E90Study(CityGeometry):
+
+class CityGeometry:
+ """Generic model-validity checks shared with the city-nou study.
+
+ Vendored here so the E90 test module is self-contained (the city_nou study
+ is not part of this branch).
+ """
+ def test_structure_and_materials(self):
+  ids=[e['uuid'] for e in self.es];self.assertEqual(len(set(ids)),len(ids));self.assertEqual(set(ids),{x for g in self.d['outliner'] for x in g['children']})
+  self.assertFalse(any('glass' in t['name'] or 'geam' in t['name'] for t in self.d['textures']))
+  for e in self.es:
+   if e['type']=='cube':self.assertTrue(all(a<b for a,b in zip(e['from'],e['to'])),e['name'])
+   for f in e['faces'].values():self.assertTrue(0<=f['texture']<len(self.d['textures']))
+ def test_arch_clearance_and_liners(self):
+  for e in self.es:
+   if not e['name'].startswith('Aripă ') or e['type']!='cube':continue
+   a,b=e['from'],e['to']
+   for zc in (-17,17):
+    near=0 if a[2]<=zc<=b[2] else min(abs(a[2]-zc),abs(b[2]-zc))
+    if near<5:self.assertGreaterEqual(a[1]+1e-7,5.15+math.sqrt(25-near*near))
+  for e in self.es:
+   if e['name'].startswith('Pasaj interior'):
+    xs=[v[0] for v in e['vertices'].values()] if e['type']=='mesh' else [e['from'][0],e['to'][0]]
+    self.assertLessEqual(max(abs(x) for x in xs),10.050001)
+
+class E90Study(CityGeometry, unittest.TestCase):
  @classmethod
  def setUpClass(cls):
   cls.d=json.loads((Path(__file__).parent/'horizon_bmw_e90_studiu.bbmodel').read_text());cls.es=cls.d['elements']
