@@ -16,35 +16,6 @@ import json
 import math
 from pathlib import Path
 from PIL import Image, ImageDraw
-
-
-def dilate_edges(image, iterations=4):
-    """Bleed opaque colors into transparent texels, keeping alpha=0.
-
-    ItemDisplay textures are sampled with filtering at distance; without this,
-    the RGB held by transparent texels (black) bleeds across plate borders and
-    draws visible gridlines over large flat paint surfaces.
-    """
-    pixels = image.load()
-    width, height = image.size
-    for _ in range(iterations):
-        updates = []
-        for y in range(height):
-            for x in range(width):
-                if pixels[x, y][3] != 0:
-                    continue
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                    nx, ny = x + dx, y + dy
-                    if 0 <= nx < width and 0 <= ny < height and pixels[nx, ny][3] > 0:
-                        r, g, b = pixels[nx, ny][:3]
-                        updates.append((x, y, r, g, b))
-                        break
-        if not updates:
-            break
-        for x, y, r, g, b in updates:
-            pixels[x, y] = (r, g, b, 0)
-    return image
-
 from audit_integrare_e90 import MODEL
 from compile_e90_cuburi import WIDTH, HEIGHT, LENGTH, WHEEL_RADIUS, PACK_SCALE
 
@@ -187,7 +158,6 @@ def compile_meshes(output, data, flatten_discs=False, flatten_spokes=False, flat
                     # 64px mask; draw polygon with nearest-neighbor pixel-art edges.
                     points=[((p[0]-lo[0])/(hi[0]-lo[0])*63,(hi[1]-p[1])/(hi[1]-lo[1])*63) for p in xyz]
                     image=Image.new('RGBA',(64,64),(0,0,0,0));ImageDraw.Draw(image).polygon(points,fill=color)
-                    image=dilate_edges(image);
                     raw_bytes=image.tobytes();digest=hashlib.sha256(raw_bytes).hexdigest()[:24]
                     if digest not in texture_cache:
                         filename='e90_mesh_'+digest;image.save(images/(filename+'.png'));texture_cache[digest]=filename
