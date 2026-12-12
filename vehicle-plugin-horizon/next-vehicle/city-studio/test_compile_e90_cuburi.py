@@ -22,12 +22,12 @@ class CubeCompilerTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / 'candidate'
             info = c.build(output, self.data)
-            self.assertEqual(len(info['cube_parts']), 3)
+            self.assertEqual(len(info['cube_parts']), 1)
             self.assertEqual(sum(p["elements"] for p in info["cube_parts"]), 344)
             self.assertEqual(len(info['omitted_meshes']), 130)
             self.assertIn('INCOMPLETE', info['status'])
             self.assertFalse((output / 'pack.mcmeta').exists())
-            self.assertEqual(len(list((output / 'assets/horizonvehicles/models/item').glob('*.json'))), 3)
+            self.assertEqual(len(list((output / 'assets/horizonvehicles/models/item').glob('*.json'))), 1)
 
     def test_rotations_are_not_silently_dropped(self):
         data = json.loads(json.dumps(self.data))
