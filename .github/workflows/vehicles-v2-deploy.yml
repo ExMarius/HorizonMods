@@ -5,6 +5,7 @@ on:
     paths: ['.github/workflows/vehicles-v2-deploy.yml']
   workflow_dispatch:
 
+# Trigger: push touching this file (or manual dispatch after merge).
 # Installs the vehicles-v2 test build on the authorized Falix server:
 #   1. verifies CI (v2 + Paper/BetterModel smoke) is green for THIS commit,
 #   2. installs HorizonVehiclesV2 + BetterModel 2.2.0 + v2_sedan.bbmodel,
