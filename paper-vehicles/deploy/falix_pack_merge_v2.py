@@ -119,13 +119,29 @@ def main():
                          'in the Falix panel and re-run the deploy.' % [x.get('name') for x in bm_dir])
     build_zip = api.download('/plugins/BetterModel/' + build_name)
     with zipfile.ZipFile(io.BytesIO(build_zip)) as z:
+        if z.testzip():
+            raise ValueError('BetterModel build zip failed integrity check: ' + build_name)
         names = z.namelist()
-        if not any('bettermodel' in n for n in names):
-            raise ValueError('BetterModel build zip lacks bettermodel assets; model was not loaded')
-        if not any('v2_sedan' in n for n in names):
-            raise ValueError('BetterModel build zip lacks v2_sedan; the model was not imported yet. '
-                         'Restart the server in the Falix panel (or run /bettermodel reload in game), '
-                         'then re-run the deploy.')
+        bm_like = [n for n in names if n.startswith(('bettermodel_modern/', 'bettermodel_legacy/',
+                                                     'assets/bettermodel/', 'assets/bm_models/'))]
+        # BetterModel obfuscates model and texture names, so content-name
+        # checks (v2_sedan, blue_wizard, ...) are meaningless by design.
+        if not bm_like:
+            raise ValueError('BetterModel build zip contains no BetterModel assets (%d entries); '
+                             'the model pack was not generated. Run /bettermodel reload in game '
+                             '(or restart in the Falix panel) and re-run the deploy.' % len(names))
+        try:
+            meta = json.loads(z.read('pack.mcmeta'))
+            fmt = meta.get('pack', {}).get('pack_format')
+            overlays = [e.get('directory') for e in (meta.get('overlays') or {}).get('entries', [])
+                        if isinstance(e, dict)]
+        except Exception as exc:
+            raise ValueError('BetterModel build zip pack.mcmeta is invalid: %s' % exc)
+        print('::notice::BetterModel build zip: %d entries, pack_format=%s, overlays=%s' % (
+            len(names), fmt, overlays), flush=True)
+        if len(names) < 100:
+            raise ValueError('BetterModel build zip looks stale (%d entries); run /bettermodel reload '
+                             'in game (or restart in the Falix panel) and re-run the deploy.' % len(names))
     merged, summary = merge_tool.merge_all(current, [('BetterModel', build_zip), ('vehicles-v2', v2_pack)])
     with open(out_path, 'wb') as fh:
         fh.write(merged)

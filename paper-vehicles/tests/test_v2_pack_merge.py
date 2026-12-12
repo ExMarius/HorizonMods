@@ -20,7 +20,22 @@ def make_pack(pack_format, entries):
     return buf.getvalue()
 
 
-CURRENT = make_pack(46, {'assets/horizonvehicles/items/off_roader_body_part_00.json': b'{"model":"horizonvehicles:item/off_roader_body_part_00"}'})
+CURRENT_JSON = b'{"model":"horizonvehicles:item/off_roader_body_part_00"}'
+CURRENT = make_pack(46, {'assets/horizonvehicles/items/off_roader_body_part_00.json': CURRENT_JSON})
+
+
+def make_overlay_pack(pack_format, overlay_directory, overlay_entries, assets):
+    buf = io.BytesIO()
+    mcmeta = {'pack': {'pack_format': pack_format, 'description': 'addon'},
+              'overlays': {'entries': [{'formats': [pack_format, 75], 'directory': overlay_directory,
+                                        'min_format': pack_format, 'max_format': 75}]}}
+    with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr('pack.mcmeta', json.dumps(mcmeta))
+        for rel in overlay_entries:
+            zf.writestr(overlay_directory + '/' + rel, b'overlay-bytes')
+        for name, data in assets.items():
+            zf.writestr(name, data)
+    return buf.getvalue()
 BETTERMODEL = make_pack(46, {'assets/bettermodel/models/item/v2_sedan.json': b'{"parent":"minecraft:item/generated"}',
                              'assets/bm_models/items/v2_sedan.json': b'{"model":{"type":"minecraft:model","model":"bettermodel:item/v2_sedan"}}',
                              'assets/bettermodel/textures/entity/v2_sedan.png': b'\x89PNG-fake'})
@@ -54,14 +69,18 @@ class MergeTests(unittest.TestCase):
             merge_resource_packs.merge(CURRENT, bm)
 
     def test_missing_bettermodel_assets_rejected(self):
-        bm = make_pack(46, {'assets/bettermodel/models/item/unrelated.json': b'{}'})
-        with self.assertRaisesRegex(ValueError, 'v2_sedan'):
+        bm = make_pack(46, {'assets/otherpack/models/item/unrelated.json': b'{}'})
+        with self.assertRaisesRegex(ValueError, 'BetterModel'):
             merge_resource_packs.merge(CURRENT, bm)
 
-    def test_missing_v2_sedan_rejected(self):
-        bm = make_pack(46, {'assets/bm_models/items/something_else.json': b'{}'})
-        with self.assertRaisesRegex(ValueError, 'bettermodel|v2_sedan'):
-            merge_resource_packs.merge(CURRENT, bm)
+    def test_identical_bytes_are_skipped_idempotently(self):
+        same = make_pack(46, {'assets/horizonvehicles/items/off_roader_body_part_00.json':
+                              CURRENT_JSON,
+                              'assets/bettermodel/models/item/x.json': b'{}'})
+        merged, summary = merge_resource_packs.merge_all(CURRENT, [('bettermodel', same)])
+        self.assertEqual(summary['addons'][0]['kept'], 1)
+        self.assertEqual(summary['addons'][0]['added'], 1)
+        self.assertEqual(summary['total_entries'], 3)
 
     def test_merge_all_with_v2_addon(self):
         v2 = make_pack(46, {'assets/horizonv2/items/v2_sedan_body.json': b'{"model":"horizonv2:item/v2_sedan_body"}',
@@ -85,3 +104,75 @@ class MergeTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class OverlayMergeTests(unittest.TestCase):
+    def test_overlay_declaration_is_carried_into_merged_mcmeta(self):
+        addon = make_overlay_pack(63, 'test_addon_overlay',
+                                  ['assets/testpack/models/x.json'],
+                                  {'assets/testpack/root_only.png': b'root'})
+        merged, summary = merge_resource_packs.merge_all(CURRENT, [('addon', addon)])
+        with zipfile.ZipFile(io.BytesIO(merged)) as zf:
+            meta = json.loads(zf.read('pack.mcmeta'))
+            names = set(zf.namelist())
+        self.assertEqual(meta['pack']['pack_format'], 46)  # live format wins
+        dirs = [e['directory'] for e in meta['overlays']['entries']]
+        self.assertEqual(dirs, ['test_addon_overlay'])
+        self.assertIn('test_addon_overlay/assets/testpack/models/x.json', names)
+        self.assertIn('assets/testpack/root_only.png', names)
+
+    def test_overlay_without_entries_is_rejected(self):
+        buf = io.BytesIO()
+        mcmeta = {'pack': {'pack_format': 63},
+                  'overlays': {'entries': [{'formats': [46, 75], 'directory': 'ghost_overlay'}]}}
+        with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
+            zf.writestr('pack.mcmeta', json.dumps(mcmeta))
+            zf.writestr('assets/testpack/x.png', b'root')
+        with self.assertRaisesRegex(ValueError, 'overlay'):
+            merge_resource_packs.merge_all(CURRENT, [('addon', buf.getvalue())])
+
+    def test_overlay_shadowing_reserved_root_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, 'reserved root'):
+            make_addon = make_overlay_pack(63, 'assets', ['testpack/x.json'], {})
+            merge_resource_packs.merge_all(CURRENT, [('addon', make_addon)])
+
+    def test_same_overlay_redeclared_on_redeploy_is_idempotent(self):
+        addon = make_overlay_pack(63, 'test_addon_overlay',
+                                  ['assets/testpack/models/x.json'],
+                                  {'assets/testpack/root_only.png': b'root'})
+        once, _ = merge_resource_packs.merge_all(CURRENT, [('addon', addon)])
+        twice, summary = merge_resource_packs.merge_all(once, [('addon', addon)])
+        with zipfile.ZipFile(io.BytesIO(twice)) as zf:
+            meta = json.loads(zf.read('pack.mcmeta'))
+        dirs = [e['directory'] for e in meta['overlays']['entries']]
+        self.assertEqual(dirs, ['test_addon_overlay'])
+        self.assertEqual(summary['addons'][0]['kept'], 2)
+
+    def test_conflicting_bytes_on_redeploy_still_rejected(self):
+        addon = make_overlay_pack(63, 'test_addon_overlay',
+                                  ['assets/testpack/models/x.json'],
+                                  {'assets/testpack/root_only.png': b'root'})
+        once, _ = merge_resource_packs.merge_all(CURRENT, [('addon', addon)])
+        tampered = make_overlay_pack(63, 'test_addon_overlay',
+                                     ['assets/testpack/models/x.json'],
+                                     {'assets/testpack/root_only.png': b'TAMPERED'})
+        with self.assertRaisesRegex(ValueError, 'collision'):
+            merge_resource_packs.merge_all(once, [('addon', tampered)])
+
+
+class PackPngTests(unittest.TestCase):
+    def test_addon_pack_png_is_dropped_when_live_has_one(self):
+        live = make_pack(46, {'assets/horizonvehicles/items/off_roader_body_part_00.json': CURRENT_JSON,
+                              'pack.png': b'live-icon'})
+        addon = make_pack(63, {'assets/bettermodel/x.json': b'{}', 'pack.png': b'addon-icon'})
+        merged, summary = merge_resource_packs.merge_all(live, [('addon', addon)])
+        with zipfile.ZipFile(io.BytesIO(merged)) as zf:
+            self.assertEqual(zf.read('pack.png'), b'live-icon')
+        self.assertEqual(summary['addons'][0]['kept'], 1)
+        self.assertEqual(summary['addons'][0]['added'], 1)
+
+    def test_addon_pack_png_used_when_live_has_none(self):
+        addon = make_pack(63, {'assets/bettermodel/x.json': b'{}', 'pack.png': b'addon-icon'})
+        merged, summary = merge_resource_packs.merge_all(CURRENT, [('addon', addon)])
+        with zipfile.ZipFile(io.BytesIO(merged)) as zf:
+            self.assertEqual(zf.read('pack.png'), b'addon-icon')

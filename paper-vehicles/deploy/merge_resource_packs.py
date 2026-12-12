@@ -2,25 +2,40 @@
 """Merge the live Horizon vehicle pack with add-on packs.
 
 The server serves ONE pack today (the HorizonOffRoader-*.zip referenced by
-server.properties). BetterModel 2.x generates its own assets pack into
-plugins/BetterModel/build.zip, which no client would ever receive, and the
+server.properties). BetterModel 2.x generates its own pack into
+plugins/BetterModel/build.zip (pack_format 46, optional overlay directories
+such as bettermodel_modern/ and bettermodel_legacy/ next to the root
+assets/, with the overlays declared in the addon's pack.mcmeta). The
 vehicles-v2 display renderer ships its item models in a separate pack
 (CI artifact vehicles-v2-pack). This tool builds a superset pack:
 
-  * every entry of the CURRENT (live) pack is preserved byte-for-byte,
-  * add-on entries are added under their own namespaces
-    (assets/bettermodel/**, assets/bm_models/**, assets/horizonv2/**, ...),
-  * the live pack's pack.mcmeta wins (pack_format untouched),
-  * any path collision is a hard error, never a silent overwrite.
+  * every entry of the CURRENT (live) pack is preserved byte-for-byte
+    (the only rewritten file is pack.mcmeta, see below),
+  * add-on entries are added under their own namespaces and overlay
+    directories,
+  * the live pack's pack.mcmeta wins for all pack/format settings; overlay
+    declarations from add-on pack.mcmetas are carried over into the merged
+    pack.mcmeta (vanilla only applies overlays that are declared),
+    duplicate overlay directory declarations are skipped, and overlay
+    directories that reference no merged entries are rejected,
+  * an identical path with identical bytes is skipped (idempotent
+    re-deploys); an identical path with different bytes is a hard error,
+    never a silent overwrite, except pack.png (a cosmetic icon: the live
+    pack's own icon always wins).
 
 Usage: merge_resource_packs.py <current_pack.zip> <out.zip> [addon.zip ...]
 
 Prints a one-line JSON summary. Offline tool; no server access.
 """
+import hashlib
 import io
 import json
+import re
 import sys
 import zipfile
+
+RESERVED_ROOTS = {'assets', 'data', 'pack.mcmeta', 'pack.png', 'resourcepacks'}
+OVERLAY_DIR = re.compile(r'[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*')
 
 
 def _read_pack(data, label):
@@ -39,49 +54,127 @@ def _read_pack(data, label):
     return entries, zf
 
 
+def _mcmeta(entries_by_name, label, required):
+    raw = entries_by_name.get('pack.mcmeta')
+    if raw is None:
+        if required:
+            raise ValueError(f'Cannot read pack.mcmeta from {label} pack: missing')
+        return None
+    try:
+        meta = json.loads(raw)
+    except Exception as exc:
+        raise ValueError(f'{label} pack.mcmeta is not valid JSON: {exc}')
+    if not isinstance(meta, dict) or not isinstance(meta.get('pack'), dict):
+        raise ValueError(f'{label} pack.mcmeta lacks a pack section')
+    return meta
+
+
+def _overlay_entries(meta, label):
+    if not meta:
+        return []
+    overlays = meta.get('overlays')
+    if not overlays:
+        return []
+    if not isinstance(overlays, dict) or not isinstance(overlays.get('entries'), list):
+        raise ValueError(f'{label} pack.mcmeta has a malformed overlays section')
+    out = []
+    for e in overlays['entries']:
+        if not isinstance(e, dict):
+            raise ValueError(f'{label} overlay entry is not an object')
+        directory = e.get('directory')
+        if not isinstance(directory, str) or not directory:
+            raise ValueError(f'{label} overlay entry lacks a directory')
+        if OVERLAY_DIR.fullmatch(directory) is None:
+            raise ValueError(f'{label} overlay directory is unsafe: {directory!r}')
+        if directory.split('/')[0] in RESERVED_ROOTS:
+            raise ValueError(f'{label} overlay directory shadows a reserved root: {directory!r}')
+        out.append(e)
+    return out
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
 def merge_all(current_bytes, addons):
     """addons: list of (label, bytes). Returns (merged_bytes, summary)."""
     current, cur_zf = _read_pack(current_bytes, 'Current')
-    try:
-        pack_format = json.loads(cur_zf.read('pack.mcmeta'))['pack']['pack_format']
-    except Exception as exc:
-        raise ValueError(f'Cannot read pack.mcmeta from current pack: {exc}')
+    current_map = {i.filename: d for i, d in current}
+    cur_meta = _mcmeta(current_map, 'Current', required=True)
+    pack_format = cur_meta['pack'].get('pack_format')
     if not isinstance(pack_format, int):
         raise ValueError('pack.mcmeta pack_format is not an integer')
 
     merged = list(current)
-    have = {i.filename for i, _ in current}
+    have = set(current_map)
+    have_sha = {name: _sha(d) for name, d in current_map.items()}
+    overlays = list(_overlay_entries(cur_meta, 'Current'))
+    overlay_dirs = {e['directory'] for e in overlays}
+
+    def overlay_backed(directory, names):
+        prefix = directory + '/'
+        return any(n.startswith(prefix) or n == directory for n in names)
+
+    for directory in overlay_dirs:
+        if not overlay_backed(directory, have):
+            raise ValueError('Current pack overlay %r references no entries in the pack' % directory)
+
     summary = {'pack_format': pack_format, 'current_entries': len(current), 'addons': []}
     for label, addon_bytes in addons:
         entries, _ = _read_pack(addon_bytes, label)
-        names = [i.filename for i, _ in entries]
-        added = 0
+        addon_map = {i.filename: d for i, d in entries}
+        addon_meta = _mcmeta(addon_map, label, required=False)
+        added = kept = 0
         for info, data in entries:
             if info.filename == 'pack.mcmeta':
-                continue  # keep the live pack's mcmeta
+                continue  # declarations are carried over, bytes are not
+            if info.filename == 'pack.png' and 'pack.png' in have:
+                kept += 1  # cosmetic icon: the live pack keeps its own
+                continue
             if info.filename in have:
+                if have_sha[info.filename] == _sha(data):
+                    kept += 1
+                    continue
                 raise ValueError('pack entry collision (%s): %s' % (label, info.filename))
             merged.append((info, data))
             have.add(info.filename)
+            have_sha[info.filename] = _sha(data)
             added += 1
-        summary['addons'].append({'label': label, 'entries': len(entries), 'added': added})
+        for e in _overlay_entries(addon_meta, label):
+            directory = e['directory']
+            if directory in overlay_dirs:
+                continue  # same overlay re-declared (idempotent re-deploy)
+            if not overlay_backed(directory, have):
+                raise ValueError('%s overlay %r references no entries in the merged pack' % (label, directory))
+            overlays.append(e)
+            overlay_dirs.add(directory)
+        summary['addons'].append({'label': label, 'entries': len(entries), 'added': added, 'kept': kept})
     summary['total_entries'] = len(merged)
+
+    final_meta = json.loads(json.dumps(cur_meta))
+    if overlays:
+        final_meta['overlays'] = {'entries': overlays}
+    final_mcmeta = json.dumps(final_meta, separators=(',', ':')).encode('utf-8')
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as zf:
         for info, data in merged:
-            zf.writestr(info.filename, data)
+            if info.filename == 'pack.mcmeta':
+                zf.writestr('pack.mcmeta', final_mcmeta)
+            else:
+                zf.writestr(info.filename, data)
     return buf.getvalue(), summary
 
 
 def merge(current_bytes, bettermodel_bytes):
-    """Backward-compatible single-add-on merge."""
+    """Backward-compatible single-add-on merge (structural check only)."""
     bm_entries, _ = _read_pack(bettermodel_bytes, 'BetterModel')
     bm_names = [i.filename for i, _ in bm_entries]
-    if not any('bettermodel' in n for n in bm_names):
-        raise ValueError('BetterModel pack lacks bettermodel assets; refusing to merge')
-    if not any('v2_sedan' in n for n in bm_names):
-        raise ValueError('BetterModel pack lacks v2_sedan assets; model was not loaded')
+    # BetterModel obfuscates model/texture names, so no content-name check is
+    # possible; verify the pack instead carries bettermodel assets/overlays.
+    if not any(n.startswith(('bettermodel_modern/', 'bettermodel_legacy/', 'assets/bettermodel/', 'assets/bm_models/'))
+               for n in bm_names):
+        raise ValueError('BetterModel pack lacks BetterModel assets; refusing to merge')
     return merge_all(current_bytes, [('BetterModel', bettermodel_bytes)])
 
 

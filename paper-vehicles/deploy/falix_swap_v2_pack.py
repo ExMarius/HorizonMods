@@ -81,10 +81,9 @@ def validate_merged(path):
         if z.testzip():
             raise ValueError('merged pack failed zip integrity check')
         names = z.namelist()
-        if not any('bettermodel' in n for n in names):
-            raise ValueError('merged pack lacks bettermodel assets')
-        if not any('v2_sedan' in n for n in names):
-            raise ValueError('merged pack lacks v2_sedan assets')
+        if not any(n.startswith(('bettermodel_modern/', 'bettermodel_legacy/',
+                                 'assets/bettermodel/', 'assets/bm_models/')) for n in names):
+            raise ValueError('merged pack lacks BetterModel assets')
         if not any(n.startswith('assets/horizonv2/') for n in names):
             raise ValueError('merged pack lacks horizonv2 assets (display fallback)')
         meta = json.loads(z.read('pack.mcmeta'))
