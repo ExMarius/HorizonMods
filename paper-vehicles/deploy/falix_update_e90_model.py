@@ -52,7 +52,7 @@ def validate_jar(jar_bytes, pack_bytes):
 
 
 def deploy(api, jar, before, after, url, run):
-    if not run.isdecimal() or not re.fullmatch(r'https://github\.com/ExMarius/HorizonMods/releases/download/horizon-offroader-[0-9]+/HorizonOffRoader-1\.21\.4\.zip', url):
+    if not run.isdecimal() or not re.fullmatch(r'https://github\.com/ExMarius/HorizonMods/releases/download/horizon-e90-model-[0-9]+/HorizonOffRoader-1\.21\.4\.zip', url):
         raise ValueError('Invalid release or run')
     m.OLD_PACK = PACK
     changed = m.validate_pack(before, after)

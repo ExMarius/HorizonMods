@@ -67,7 +67,7 @@ class API:
 
 
 class Tests(unittest.TestCase):
-    URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-offroader-123/HorizonOffRoader-1.21.4.zip'
+    URL = 'https://github.com/ExMarius/HorizonMods/releases/download/horizon-e90-model-123/HorizonOffRoader-1.21.4.zip'
 
     def execute(self, api, after):
         with patch.object(m.m, 'validate_pack'), patch.object(m.old.backup, 'backup') as backup, \

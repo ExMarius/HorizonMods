@@ -29,7 +29,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   install:
-    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && inputs.seat_height != true && inputs.interior != true && inputs.backrests != true && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Install separate E90'))
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && inputs.seat_height != true && inputs.interior != true && inputs.backrests != true && inputs.model_update != true && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Install separate E90'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -332,7 +332,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          tag="horizon-e90-model-${GITHUB_RUN_ID}"
           gh release create "$tag" /tmp/e90-new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'BMW E90 model refresh' --notes 'Refreshed E90 model and rig; existing pack entries preserved; rig/pack model set validated; user restarts the server and tests in game.'
           echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
           curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" -o /tmp/e90-verify.zip
