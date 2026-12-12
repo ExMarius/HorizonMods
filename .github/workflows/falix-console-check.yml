@@ -50,7 +50,7 @@ jobs:
           import re as _re
           keep = _re.compile(r'19:(0[6-9]|1[0-9])|20:0[0-9]|HorizonVehiclesV2|BetterModel|v2_sedan|ERROR|SEVERE|Exception|reload', _re.IGNORECASE)
           shown = [ansi.sub('', x) for x in lines if isinstance(x, str) and keep.search(x)]
-          for x in shown[-8:]:
+          for x in shown[-2:]:
               clean = x.replace('%', '%25').replace('\r', ' ')
               print('::notice title=console::' + clean[:290], flush=True)
           def build_zip_check():
@@ -83,38 +83,6 @@ jobs:
                           print('::notice title=buildzip-entry::' + clean[:200], flush=True)
               except zipfile.BadZipFile:
                   print('::notice title=buildzip::downloaded %d bytes, not a zip' % len(data), flush=True)
-          def openapi_probe():
-              for path in ('/openapi.json', '/api/v2/openapi.json', '/docs/json', '/swagger.json'):
-                  url = path if path.startswith('http') else base + path
-                  try:
-                      req = urllib.request.Request(url, headers={'User-Agent': 'HorizonMods-CI'})
-                      with urllib.request.urlopen(req, timeout=20) as r:
-                          doc = json.loads(r.read())
-                  except Exception as e:
-                      print('::notice title=openapi::%s -> %s' % (path, type(e).__name__), flush=True)
-                      continue
-                  paths = doc.get('paths', {}) if isinstance(doc, dict) else {}
-                  hits = sorted('%s %s' % (m.upper(), p2) for p2, ops in paths.items()
-                                for m in (ops if isinstance(ops, dict) else {})
-                                if 'command' in p2.lower() or 'console' in p2.lower() or 'power' in p2.lower())
-                  print('::notice title=openapi::%s -> %s' % (path, '; '.join(hits)[:280] or 'no command/console/power paths'), flush=True)
-                  cmds = paths.get('/servers/{server_id}/commands', {})
-                  post = cmds.get('post', {}) if isinstance(cmds, dict) else {}
-                  print('::notice title=openapi-cmds::summary=%s tags=%s' % (str(post.get('summary'))[:120], post.get('tags')), flush=True)
-                  rb = (post.get('requestBody') or {})
-                  comps = doc.get('components', {}).get('schemas', {}) if isinstance(doc, dict) else {}
-                  print('::notice title=openapi-raw::%s' % json.dumps(comps.get('ConsoleCommandRequest'))[:600], flush=True)
-                  content = rb.get('content') or {}
-                  for ctype, cdef in content.items():
-                      schema = (cdef or {}).get('schema') or {}
-                      props = schema.get('properties') or {}
-                      simple = {k: (v.get('type') if isinstance(v, dict) else None) for k, v in props.items()}
-                      print('::notice title=openapi-cmds::ctype=%s required=%s props=%s' % (ctype, schema.get('required'), simple), flush=True)
-                      example = cdef.get('example') or schema.get('example')
-                      if example is not None:
-                          print('::notice title=openapi-cmds::example=%s' % str(example)[:200], flush=True)
-                  return
-          openapi_probe()
           build_zip_check()
           for directory in ('/plugins', '/plugins/BetterModel', '/plugins/BetterModel/models'):
               try:
