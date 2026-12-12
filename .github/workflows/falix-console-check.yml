@@ -1,0 +1,54 @@
+name: Falix console read-only check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - arena/fb5f91ff-horizonmods
+    paths:
+      - .github/workflows/falix-console-check.yml
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read console status and log (no changes)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, sys, urllib.error, urllib.parse, urllib.request, re
+          base = 'https://client.falixnodes.net/api/v2'
+          oidc = os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'] + '&' + urllib.parse.urlencode({'audience': base})
+          def req(url, data=None, headers=None):
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers or {}), timeout=30) as r:
+                      return json.load(r)
+              except urllib.error.HTTPError as e:
+                  sys.exit('HTTP %d' % e.code)
+              except (urllib.error.URLError, TimeoutError, ValueError) as e:
+                  sys.exit('request failed: ' + type(e).__name__)
+          jwt = req(oidc, headers={'Authorization': 'bearer ' + os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']})['value']
+          print('::add-mask::' + jwt, flush=True)
+          form = urllib.parse.urlencode({'grant_type': 'urn:ietf:params:oauth:grant-type:token-exchange',
+              'subject_token_type': 'urn:ietf:params:oauth:token-type:id_token',
+              'connection': 'reg_541k4oqt2cDg61pRuQcRzOQie7', 'subject_token': jwt}).encode()
+          token = req(base + '/oauth2/token', data=form)['access_token']
+          print('::add-mask::' + token, flush=True)
+          headers = {'Authorization': 'Bearer ' + token}
+          prefix = base + '/servers/3500167'
+          status = req(prefix + '/console/status', headers=headers).get('data', {}).get('status')
+          print('::notice title=status::%s' % status, flush=True)
+          obj = req(prefix + '/console/log?lines=120', headers=headers).get('data', {})
+          lines = obj.get('lines', []) if isinstance(obj, dict) else []
+          keep = re.compile(r'BetterModel|v2|HorizonVehiclesV2|ERROR|SEVERE|Exception|reload|build\.zip|Loading|enabled', re.IGNORECASE)
+          ansi = re.compile(r'\x1b\[[0-9;]*[A-Za-z]')
+          shown = [ansi.sub('', x) for x in lines if isinstance(x, str) and keep.search(x)]
+          for x in shown[-60:]:
+              print('::notice title=console::' + x[:290], flush=True)
+          PY
