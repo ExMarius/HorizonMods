@@ -143,12 +143,25 @@ def verify_bm_jar(path):
     content = Path(path).read_bytes()
     if len(content) > auto.MAX_FILE:
         raise ValueError('BetterModel JAR too large')
+    if not zipfile.is_zipfile(str(path)):
+        raise ValueError('BetterModel JAR is not a zip (possible truncated download)')
     with zipfile.ZipFile(str(path)) as z:
-        if 'plugin.yml' not in z.namelist():
-            raise ValueError('BetterModel JAR has no plugin.yml')
-        text = z.read('plugin.yml').decode()
-        if 'BetterModel' not in text:
-            raise ValueError('Not the BetterModel plugin: ' + path)
+        if z.testzip():
+            raise ValueError('BetterModel JAR failed zip integrity check')
+        names = z.namelist()
+        # BetterModel 2.x may ship paper-plugin.yml (Paper plugin loader) instead of plugin.yml.
+        meta = None
+        for candidate in ('plugin.yml', 'paper-plugin.yml'):
+            if candidate in names:
+                meta = z.read(candidate).decode('utf-8', errors='replace')
+                break
+        if meta is not None:
+            if 'BetterModel' not in meta:
+                raise ValueError('Plugin meta present but not BetterModel: ' + path)
+            return content
+        # Fallback: BetterModel's own classes must be inside.
+        if not any(n.startswith('kr/toxicity/model/') for n in names):
+            raise ValueError('BetterModel classes not found in JAR: ' + path)
     return content
 
 

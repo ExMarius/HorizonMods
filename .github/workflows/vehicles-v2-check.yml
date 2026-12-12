@@ -5,6 +5,11 @@ on:
     paths:
       - '.github/workflows/vehicles-v2-check.yml'
       - '.github/workflows/vehicles-v2-deploy.yml'
+      - 'paper-vehicles/deploy/falix_install_vehicles_v2.py'
+      - 'paper-vehicles/deploy/falix_pack_merge_v2.py'
+      - 'paper-vehicles/deploy/falix_swap_v2_pack.py'
+      - 'paper-vehicles/deploy/merge_resource_packs.py'
+      - 'paper-vehicles/tests/test_v2_pack_merge.py'
       - 'vehicles-v2/**'
   workflow_dispatch:
 permissions:
