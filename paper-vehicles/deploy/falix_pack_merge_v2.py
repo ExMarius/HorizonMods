@@ -142,7 +142,14 @@ def main():
         if len(names) < 100:
             raise ValueError('BetterModel build zip looks stale (%d entries); run /bettermodel reload '
                              'in game (or restart in the Falix panel) and re-run the deploy.' % len(names))
-    merged, summary = merge_tool.merge_all(current, [('BetterModel', build_zip), ('vehicles-v2', v2_pack)])
+    # Add-on-owned roots may be refreshed in place: the live pack is the one
+    # this pipeline itself merged and published, so its add-on entries are our
+    # own artifacts from the previous deploy. Everything outside these roots
+    # stays a hard error so the user's Horizon pack assets are never touched.
+    bm_roots = ('bettermodel_legacy/', 'bettermodel_modern/', 'assets/bettermodel/', 'assets/bm_models/')
+    v2_roots = ('assets/horizonv2/',)
+    merged, summary = merge_tool.merge_all(current, [('BetterModel', build_zip, bm_roots),
+                                                     ('vehicles-v2', v2_pack, v2_roots)])
     with open(out_path, 'wb') as fh:
         fh.write(merged)
     print('::notice::Merged pack: %s (SHA-1 %s)' % (out_path, hashlib.sha1(merged).hexdigest()), flush=True)

@@ -21,7 +21,16 @@ vehicles-v2 display renderer ships its item models in a separate pack
   * an identical path with identical bytes is skipped (idempotent
     re-deploys); an identical path with different bytes is a hard error,
     never a silent overwrite, except pack.png (a cosmetic icon: the live
-    pack's own icon always wins).
+    pack's own icon always wins) and except add-on-owned refresh roots
+    (see below).
+
+Each add-on may declare `refresh_roots`, a tuple of path prefixes the
+add-on itself owns (e.g. our vehicles-v2 add-on owns assets/horizonv2/,
+BetterModel owns bettermodel_*/ and assets/bettermodel|bm_models/). On a
+re-deploy the add-on's bytes may replace a live entry under those roots —
+those entries came from our own previous deploy, not from the user's pack.
+Everywhere else a byte conflict stays a hard error, so the user's pack is
+never silently overwritten.
 
 Usage: merge_resource_packs.py <current_pack.zip> <out.zip> [addon.zip ...]
 
@@ -120,11 +129,19 @@ def merge_all(current_bytes, addons):
             raise ValueError('Current pack overlay %r references no entries in the pack' % directory)
 
     summary = {'pack_format': pack_format, 'current_entries': len(current), 'addons': []}
-    for label, addon_bytes in addons:
+    for addon_spec in addons:
+        if len(addon_spec) == 2:
+            label, addon_bytes = addon_spec
+            refresh_roots = ()
+        elif len(addon_spec) == 3:
+            label, addon_bytes, refresh_roots = addon_spec
+            refresh_roots = tuple(refresh_roots)
+        else:
+            raise ValueError('add-on spec must be (label, bytes) or (label, bytes, refresh_roots)')
         entries, _ = _read_pack(addon_bytes, label)
         addon_map = {i.filename: d for i, d in entries}
         addon_meta = _mcmeta(addon_map, label, required=False)
-        added = kept = 0
+        added = kept = overridden = 0
         for info, data in entries:
             if info.filename == 'pack.mcmeta':
                 continue  # declarations are carried over, bytes are not
@@ -134,6 +151,14 @@ def merge_all(current_bytes, addons):
             if info.filename in have:
                 if have_sha[info.filename] == _sha(data):
                     kept += 1
+                    continue
+                if refresh_roots and info.filename.startswith(refresh_roots):
+                    for idx, (inf, _d) in enumerate(merged):
+                        if inf.filename == info.filename:
+                            merged[idx] = (info, data)
+                            break
+                    have_sha[info.filename] = _sha(data)
+                    overridden += 1
                     continue
                 raise ValueError('pack entry collision (%s): %s' % (label, info.filename))
             merged.append((info, data))
@@ -148,7 +173,8 @@ def merge_all(current_bytes, addons):
                 raise ValueError('%s overlay %r references no entries in the merged pack' % (label, directory))
             overlays.append(e)
             overlay_dirs.add(directory)
-        summary['addons'].append({'label': label, 'entries': len(entries), 'added': added, 'kept': kept})
+        summary['addons'].append({'label': label, 'entries': len(entries),
+                                  'added': added, 'kept': kept, 'overridden': overridden})
     summary['total_entries'] = len(merged)
 
     final_meta = json.loads(json.dumps(cur_meta))

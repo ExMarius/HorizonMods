@@ -95,6 +95,38 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(summary['total_entries'], 2 + 3 + 2)
         self.assertEqual([a['label'] for a in summary['addons']], ['bettermodel', 'vehicles-v2'])
 
+    def test_addon_refresh_roots_replace_previous_deploy_bytes(self):
+        first_v2 = make_pack(46, {'assets/horizonv2/models/item/v2_sedan_body.json': b'{"v":1}'})
+        once, _ = merge_resource_packs.merge_all(CURRENT, [('vehicles-v2', first_v2, ('assets/horizonv2/',))])
+        redesigned = make_pack(46, {'assets/horizonv2/models/item/v2_sedan_body.json': b'{"v":2}'})
+        merged, summary = merge_resource_packs.merge_all(once, [('vehicles-v2', redesigned, ('assets/horizonv2/',))])
+        with zipfile.ZipFile(io.BytesIO(merged)) as zf:
+            self.assertEqual(zf.read('assets/horizonv2/models/item/v2_sedan_body.json'), b'{"v":2}')
+        self.assertEqual(summary['addons'][0]['overridden'], 1)
+        self.assertEqual(summary['addons'][0]['added'], 0)
+
+    def test_refresh_roots_do_not_touch_the_user_pack(self):
+        first_v2 = make_pack(46, {'assets/horizonv2/models/item/v2_sedan_body.json': b'{"v":1}'})
+        once, _ = merge_resource_packs.merge_all(CURRENT, [('vehicles-v2', first_v2, ('assets/horizonv2/',))])
+        # a tampered entry OUTSIDE the refresh root must still be a hard error
+        tampered = make_pack(46, {'assets/horizonvehicles/items/off_roader_body_part_00.json': b'tampered'})
+        with self.assertRaisesRegex(ValueError, 'collision'):
+            merge_resource_packs.merge_all(once, [('vehicles-v2', tampered, ('assets/horizonv2/',))])
+
+    def test_conflict_outside_refresh_roots_still_rejected(self):
+        bm = make_pack(46, {'assets/horizonvehicles/items/off_roader_body_part_00.json': b'tampered'})
+        with self.assertRaisesRegex(ValueError, 'collision'):
+            merge_resource_packs.merge_all(CURRENT, [('BetterModel', bm,
+                                                      ('bettermodel_legacy/', 'bettermodel_modern/',
+                                                       'assets/bettermodel/', 'assets/bm_models/'))])
+
+    def test_two_addon_spec_stays_strict(self):
+        first_v2 = make_pack(46, {'assets/horizonv2/models/item/v2_sedan_body.json': b'{"v":1}'})
+        once, _ = merge_resource_packs.merge_all(CURRENT, [('vehicles-v2', first_v2)])
+        redesigned = make_pack(46, {'assets/horizonv2/models/item/v2_sedan_body.json': b'{"v":2}'})
+        with self.assertRaisesRegex(ValueError, 'collision'):
+            merge_resource_packs.merge_all(once, [('vehicles-v2', redesigned)])
+
     def test_merge_all_collision_between_addons_rejected(self):
         bm = make_pack(46, {'assets/bettermodel/models/item/v2_sedan.json': b'{}'})
         v2 = make_pack(46, {'assets/bettermodel/models/item/v2_sedan.json': b'duplicate'})
