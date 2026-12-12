@@ -2,14 +2,18 @@
 """Generate the v2 sedan (body + wheel) as vanilla model JSONs + item definitions.
 
 Real-world scale: 16 units = 1 block. Front of car is +z.
-All axis-aligned cuboids except the glass slabs, which are single-axis
-22.5° rotated elements (the only rotation step 1.21.4 allows).
-Everything is deterministic; no bbmodel, no manual editing.
+No glass anywhere: the glasshouse is an OPEN frame (A/B/C pillars + roof), so the
+detailed interior is visible from outside - like the Horizon OffRoader.
+Interior: 5 seats (2 buckets + rear bench), dash, cluster hump, centre console,
+steering wheel, gear stick, carpet, door cards.
+Single-axis rotations only, snapped to the 22.5 deg grid the game allows.
+All faces are explicit; junctions are butt joints or hidden interpenetration -
+no visible coplanar overlaps.
 
 Layout (units):
   length  -38..38   (76u = 4.75 blocks)   width +/-14 (28u = 1.75 blocks)
-  hull    y 4.6..13.2 (body side 8.6u ~ 0.54 block)
-  beltline y=13.2   roof top y~18.6 (1.16 blocks)
+  hull    y 4.6..13.2 (body side 8.6u ~ 0.54 block)   beltline y=13.2
+  roof    y 17.9..19.4   |   antenna up to 21.3
   wheelbase z=+24.5 / -24.5 (3.06 blocks) wheel radius 5.2 (10.4u = 0.65 block)
 """
 import json
@@ -25,21 +29,19 @@ NS = 'horizonv2'
 BODY_ID = 'v2_sedan_body'
 WHEEL_ID = 'v2_sedan_wheel'
 
-# ---------------- parameters (E90 will override these) ----------------
 P = dict(
-    length=76.0,                # overall hull length
-    width=28.0,                 # overall hull width
+    length=76.0,
+    width=28.0,
     hull_bottom=4.6, hull_top=13.2,
     chassis_bottom=2.6, chassis_top=5.0,
-    cabin_width=23.0,           # glasshouse width
-    cabin_x=11.5,               # cabin half width
     beltline=13.2,
-    ws_base_y=13.2, ws_base_z=9.0,   # windshield slab from here...
-    ws_top_y=17.9,  ws_top_z=-2.2,   # ...to here (dx/dz = tan 22.5 deg)
-    roof_z_front=-2.2, roof_z_rear=-17.6, roof_thickness=1.5,
-    rw_base_y=17.35, rw_base_z=-17.1,  # rear glass tucks under the roof overhang...
+    roof_z_front=0.2, roof_z_rear=-17.6, roof_thickness=1.5,
+    ws_base_y=13.2, ws_base_z=9.0,   # A-pillar slope from here (windshield aperture)
+    ws_top_y=17.9,  ws_top_z=-2.2,   # ...to here
+    rw_base_y=17.35, rw_base_z=-17.1,  # C-pillar slope from here (rear aperture)
     rw_top_y=14.2,  rw_top_z=-25.5,   # ...down to here
-    deck_z_rear=-38.0,          # trunk rear edge
+    roof_x=10.1,
+    deck_z_rear=-38.0,
     wheel_radius=5.2, wheel_width=2.8,
     wheel_z=24.5, track_half=12.2,
 )
@@ -80,7 +82,6 @@ def slope_slab(name, width, thickness, p_from, p_to, faces, n_tex):
     el = box(name, -hx, cy - ht, cz - hl, hx, cy + ht, cz + hl, faces)
     el['rotation'] = {'origin': [0, round(cy, 3), round(cz, 3)], 'axis': 'x', 'angle': angle}
     return el
-
 def build_body():
     els = []
     p = P
@@ -90,73 +91,161 @@ def build_body():
     els.append(box('chassis', -W + 0.6, p['chassis_bottom'], -L + 1.0, W - 0.6, p['chassis_top'], L - 1.0,
                    {'north': 'trim', 'south': 'trim', 'east': 'trim', 'west': 'trim',
                     'up': 'trim', 'down': 'trim'}))
-    # --- main hull ---
-    els.append(box('hull', -W, hb, -L, W, ht, L,
-                   {'east': 'side', 'west': 'side', 'north': 'paint', 'south': 'paint',
+    # --- floor pan (replaces a solid hull) ---
+    els.append(box('floor', -12.9, hb, -L + 0.8, 12.9, 5.6, L - 0.8,
+                   {'up': 'carpet', 'down': 'shadow', 'north': 'trim', 'south': 'trim',
+                    'east': 'trim', 'west': 'trim'}))
+    # --- side skins (full length; flanks for fenders/doors/quarters) ---
+    els.append(box('side_l', -14.0, hb, -L, -12.6, ht, L,
+                   {'west': 'side', 'east': 'interior', 'north': 'side', 'south': 'side',
+                    'up': 'side', 'down': 'trim'}))
+    els.append(box('side_r', 12.6, hb, -L, 14.0, ht, L,
+                   {'east': 'side', 'west': 'interior', 'north': 'side', 'south': 'side',
+                    'up': 'side', 'down': 'trim'}))
+    # --- nose clip (front structure) ---
+    els.append(box('nose', -13.9, hb, 30.0, 13.9, ht, L,
+                   {'north': 'paint', 'south': 'paint', 'east': 'paint', 'west': 'paint',
                     'up': 'paint', 'down': 'shadow'}))
-    # --- hood power bulge (subtle) ---
-    els.append(box('hood_bulge', -5.5, ht, 12.0, 5.5, ht + 0.7, 26.0,
+    # --- hood panel over the engine bay ---
+    els.append(box('hood', -13.6, 12.4, 9.0, 13.6, 13.2, 30.0,
+                   {'up': 'paint', 'down': 'trim', 'north': 'paint', 'south': 'paint',
+                    'east': 'trim', 'west': 'trim'}))
+    # --- hood power bulge ---
+    els.append(box('hood_bulge', -5.5, 13.2, 12.0, 5.5, 13.9, 26.0,
                    {'up': 'paint_light', 'north': 'paint_light', 'south': 'paint_light',
                     'east': 'paint_light', 'west': 'paint_light', 'down': 'paint'}))
-    # --- windshield slab (22.5 deg) ---
-    els.append(slope_slab('windshield', p['cabin_width'] - 1.0, 1.1,
-                          (p['ws_base_y'], p['ws_base_z']), (p['ws_top_y'], p['ws_top_z']),
-                          {'north': 'glass_plain', 'south': 'glass_plain',
-                           'east': 'paint_dark', 'west': 'paint_dark',
-                           'up': 'glass_plain', 'down': 'glass_plain'}, 'glass_plain'))
-    # --- roof ---
+    # --- rear clip (trunk structure) ---
+    els.append(box('rear_clip', -13.9, hb, -L, 13.9, ht, -21.0,
+                   {'south': 'paint', 'north': 'paint', 'east': 'paint', 'west': 'paint',
+                    'up': 'paint', 'down': 'shadow'}))
+    # --- trunk bulkhead (closes the cabin from the trunk void) ---
+    els.append(box('bulkhead', -13.0, 5.0, -18.6, 13.0, ht, -17.8,
+                   {'north': 'interior', 'south': 'interior', 'east': 'interior',
+                    'west': 'interior', 'up': 'interior', 'down': 'carpet'}))
+    # --- firewall between engine bay and cabin ---
+    els.append(box('firewall', -12.9, 5.0, 8.5, 12.9, ht, 9.0,
+                   {'north': 'trim', 'south': 'interior', 'east': 'interior', 'west': 'interior',
+                    'up': 'paint_dark', 'down': 'carpet'}))
+    # --- roof (front edge extended to lap the B-pillars) ---
     rz0, rz1 = p['roof_z_rear'], p['roof_z_front']
     ry = p['ws_top_y']
-    roof_x = p['cabin_x'] * 0.88   # roof tapers inboard of the beltline
-    els.append(box('roof', -roof_x, ry, rz0, roof_x, ry + p['roof_thickness'], rz1,
+    els.append(box('roof', -p['roof_x'], ry, rz0, p['roof_x'], ry + p['roof_thickness'], rz1,
                    {'up': 'paint_roof', 'north': 'paint_roof', 'south': 'paint_roof',
                     'east': 'paint_roof', 'west': 'paint_roof', 'down': 'paint_dark'}))
-    # --- rear glass slab ---
-    els.append(slope_slab('rear_glass', p['cabin_width'] - 1.0, 1.1,
-                          (p['rw_base_y'], p['rw_base_z']), (p['rw_top_y'], p['rw_top_z']),
-                          {'north': 'glass_plain', 'south': 'glass_plain',
-                           'east': 'paint_dark', 'west': 'paint_dark',
-                           'up': 'glass_plain', 'down': 'glass_plain'}, 'glass_plain'))
-    # --- side glass (vertical, painted B-pillar in texture) ---
-    els.append(box('glass_left', -p['cabin_x'] - 0.3, hb + 4.0, p['rw_top_z'] + 1.2,
-                   -p['cabin_x'] + 0.05, ry + 0.4, p['ws_base_z'] - 0.3,
-                   {'west': 'glass', 'east': 'glass',
-                    'north': 'paint_dark', 'south': 'paint_dark',
-                    'up': 'paint_roof', 'down': 'paint_dark'}))
-    els.append(box('glass_right', p['cabin_x'] - 0.05, hb + 4.0, p['rw_top_z'] + 1.2,
-                   p['cabin_x'] + 0.3, ry + 0.4, p['ws_base_z'] - 0.3,
-                   {'east': 'glass', 'west': 'glass',
-                    'north': 'paint_dark', 'south': 'paint_dark',
-                    'up': 'paint_roof', 'down': 'paint_dark'}))
-    # --- A-pillars: rotated slabs parallel to the windshield ---
-    def inset_segment(y0, z0, y1, z1, dy):
-        # move both ends inwards along the segment by dy units
+    # --- A-pillars: rotated slabs parallel to the windshield aperture ---
+    def extended_segment(y0, z0, y1, z1, ext_start, ext_end):
         length = math.hypot(y1 - y0, z1 - z0)
         uy, uz = (y1 - y0) / length, (z1 - z0) / length
-        return (y0 + uy * dy, z0 + uz * dy), (y1 - uy * dy, z1 - uz * dy)
+        return (y0 - uy * ext_start, z0 - uz * ext_start), (y1 + uy * ext_end, z1 + uz * ext_end)
     for sx in (-1, 1):
-        a, b = inset_segment(p['ws_base_y'], p['ws_base_z'], p['ws_top_y'], p['ws_top_z'], 1.6)
+        a, b = extended_segment(p['ws_base_y'], p['ws_base_z'], p['ws_top_y'], p['ws_top_z'], 1.9, 1.1)
         slab = slope_slab('apillar_l' if sx < 0 else 'apillar_r', 1.3, 1.5, a, b,
                           {'north': 'paint_dark', 'south': 'paint_dark',
                            'east': 'paint_dark', 'west': 'paint_dark',
                            'up': 'paint_dark', 'down': 'paint_dark'}, 'paint_dark')
-        cx = sx * (p['cabin_x'] - 0.45)
+        cx = sx * 11.05
         slab['from'] = [slab['from'][0] + cx, slab['from'][1], slab['from'][2]]
         slab['to'] = [slab['to'][0] + cx, slab['to'][1], slab['to'][2]]
         slab['rotation']['origin'] = [cx, slab['rotation']['origin'][1], slab['rotation']['origin'][2]]
         els.append(slab)
-    # --- C-pillars: rotated slabs parallel to the rear glass ---
+    # --- B-pillars (updated: inside the roof zone, lapped by the roof slab) ---
+    els.append(box('bpillar_l', -12.95, 5.6, -2.9, -11.4, ry + 0.7, -1.3,
+                   {'west': 'paint_dark', 'east': 'paint_dark', 'north': 'paint_dark',
+                    'south': 'paint_dark', 'up': 'paint_dark', 'down': 'paint_dark'}))
+    els.append(box('bpillar_r', 11.4, 5.6, -2.9, 12.95, ry + 0.7, -1.3,
+                   {'east': 'paint_dark', 'west': 'paint_dark', 'north': 'paint_dark',
+                    'south': 'paint_dark', 'up': 'paint_dark', 'down': 'paint_dark'}))
+    # --- C-pillars: rotated slabs parallel to the rear aperture ---
     for sx in (-1, 1):
-        a, b = inset_segment(p['rw_base_y'], p['rw_base_z'], p['rw_top_y'], p['rw_top_z'], 1.4)
+        a, b = extended_segment(p['rw_base_y'], p['rw_base_z'], p['rw_top_y'], p['rw_top_z'], 1.2, 2.6)
         slab = slope_slab('cpillar_l' if sx < 0 else 'cpillar_r', 1.45, 1.5, a, b,
                           {'north': 'paint_dark', 'south': 'paint_dark',
                            'east': 'paint_dark', 'west': 'paint_dark',
                            'up': 'paint_dark', 'down': 'paint_dark'}, 'paint_dark')
-        cx = sx * (p['cabin_x'] - 0.45)
+        cx = sx * 11.05
         slab['from'] = [slab['from'][0] + cx, slab['from'][1], slab['from'][2]]
         slab['to'] = [slab['to'][0] + cx, slab['to'][1], slab['to'][2]]
         slab['rotation']['origin'] = [cx, slab['rotation']['origin'][1], slab['rotation']['origin'][2]]
         els.append(slab)
+    # ================= INTERIOR (visible through the open glasshouse) =================
+    # --- carpet ---
+    els.append(box('carpet', -12.4, 5.6, -17.4, 12.4, 6.1, 8.4,
+                   {'up': 'carpet', 'down': 'carpet', 'north': 'carpet', 'south': 'carpet',
+                    'east': 'carpet', 'west': 'carpet'}))
+    # --- transmission tunnel ---
+    els.append(box('tunnel', -2.2, 6.1, -8.5, 2.2, 8.3, 8.5,
+                   {'up': 'interior', 'down': 'interior', 'north': 'interior',
+                    'south': 'interior', 'east': 'interior', 'west': 'interior'}))
+    # --- centre console with armrest top ---
+    els.append(box('console', -2.0, 8.3, -5.6, 2.0, 10.1, 5.0,
+                   {'up': 'console', 'down': 'console', 'north': 'console', 'south': 'console',
+                    'east': 'console', 'west': 'console'}))
+    # --- gear stick + knob (ahead of the console) ---
+    els.append(box('gear_stick', -0.32, 8.3, 5.7, 0.32, 9.8, 6.3,
+                   {'up': 'trim', 'down': 'trim', 'north': 'trim', 'south': 'trim',
+                    'east': 'trim', 'west': 'trim'}))
+    els.append(box('gear_knob', -0.55, 9.8, 5.45, 0.55, 10.55, 6.55,
+                   {'up': 'dash_dark', 'down': 'dash_dark', 'north': 'dash_dark',
+                    'south': 'dash_dark', 'east': 'dash_dark', 'west': 'dash_dark'}))
+    # --- dashboard beam ---
+    els.append(box('dash', -12.5, 10.3, 6.6, 12.5, 12.5, 8.3,
+                   {'up': 'interior', 'down': 'interior', 'north': 'interior',
+                    'south': 'interior', 'east': 'interior', 'west': 'interior'}))
+    # --- instrument cluster hump (driver side = left, LHD) ---
+    els.append(box('cluster', -8.6, 12.5, 7.0, -3.6, 13.2, 8.2,
+                   {'up': 'dash_dark', 'down': 'dash_dark', 'north': 'dash_dark',
+                    'south': 'dash_dark', 'east': 'dash_dark', 'west': 'dash_dark'}))
+    # --- glovebox lid (passenger side) ---
+    els.append(box('glovebox', 3.6, 10.55, 6.45, 12.0, 11.95, 6.7,
+                   {'up': 'dash_dark', 'down': 'dash_dark', 'north': 'dash_dark',
+                    'south': 'dash_dark', 'east': 'dash_dark', 'west': 'dash_dark'}))
+    # --- steering column (tilted slab, offset to the LHD driver side) ---
+    col = slope_slab('steer_column', 1.0, 0.7, (9.3, 6.35), (10.9, 4.75),
+                     {'north': 'dash_dark', 'south': 'dash_dark',
+                      'east': 'dash_dark', 'west': 'dash_dark',
+                      'up': 'dash_dark', 'down': 'dash_dark'}, 'dash_dark')
+    for key in ('from', 'to'):
+        col[key] = [col[key][0] - 5.6, col[key][1], col[key][2]]
+    col['rotation']['origin'] = [-5.6, col['rotation']['origin'][1], col['rotation']['origin'][2]]
+    els.append(col)
+    # --- steering rim (solid tilt slab) + hub ---
+    rim = slope_slab('steer_rim', 5.4, 0.55, (10.65, 5.05), (11.25, 4.45),
+                     {'north': 'dash_dark', 'south': 'dash_dark',
+                      'east': 'dash_dark', 'west': 'dash_dark',
+                      'up': 'dash_dark', 'down': 'dash_dark'}, 'dash_dark')
+    for key in ('from', 'to'):
+        rim[key] = [rim[key][0] - 5.6, rim[key][1], rim[key][2]]
+    rim['rotation']['origin'] = [-5.6, rim['rotation']['origin'][1], rim['rotation']['origin'][2]]
+    els.append(rim)
+    els.append(box('steer_hub', -6.35, 10.35, 4.6, -4.85, 11.15, 5.2,
+                   {'up': 'dash_dark', 'down': 'dash_dark', 'north': 'dash_dark',
+                    'south': 'dash_dark', 'east': 'dash_dark', 'west': 'dash_dark'}))
+    # --- front bucket seats (2) ---
+    for sx in (-1, 1):
+        x0, x1 = (sx * 4.5, sx * 9.9) if sx > 0 else (-9.9, -4.5)
+        tag = 'r' if sx > 0 else 'l'
+        els.append(box('seat_base_%s' % tag, x0, 6.1, 0.3, x1, 8.2, 6.9,
+                       {'up': 'seat', 'down': 'seat', 'north': 'seat', 'south': 'seat',
+                        'east': 'seat', 'west': 'seat'}))
+        els.append(box('seat_back_%s' % tag, x0, 8.2, -1.5, x1, 13.9, 0.9,
+                       {'up': 'seat', 'down': 'seat', 'north': 'seat', 'south': 'seat',
+                        'east': 'seat', 'west': 'seat'}))
+        hx0, hx1 = ((5.4, 9.0) if sx > 0 else (-9.0, -5.4))
+        els.append(box('headrest_%s' % tag, hx0, 13.6, -1.3, hx1, 15.5, 0.7,
+                       {'up': 'seat', 'down': 'seat', 'north': 'seat', 'south': 'seat',
+                        'east': 'seat', 'west': 'seat'}))
+    # --- rear bench + headrests (3 seats -> 5 total) ---
+    els.append(box('bench_base', -11.3, 6.1, -11.3, 11.3, 7.9, -5.8,
+                   {'up': 'seat', 'down': 'seat', 'north': 'seat', 'south': 'seat',
+                    'east': 'seat', 'west': 'seat'}))
+    els.append(box('bench_back', -11.3, 7.9, -14.9, 11.3, 13.6, -12.4,
+                   {'up': 'seat', 'down': 'seat', 'north': 'seat', 'south': 'seat',
+                    'east': 'seat', 'west': 'seat'}))
+    for tag, x0, x1 in (('l', -10.1, -6.7), ('r', 6.7, 10.1)):
+        els.append(box('bench_headrest_%s' % tag, x0, 13.3, -14.6, x1, 15.0, -12.6,
+                       {'up': 'seat', 'down': 'seat', 'north': 'seat', 'south': 'seat',
+                        'east': 'seat', 'west': 'seat'}))
+    # ================= EXTERIOR DETAILS (kept, glass-free) =================
     # --- ducktail / lip spoiler ---
     els.append(box('ducktail', -11.0, ht, L - 3.0, 11.0, ht + 1.15, L + 0.4,
                    {'up': 'paint_roof', 'north': 'paint_roof', 'south': 'paint_roof',
@@ -207,17 +296,29 @@ def build_body():
     els.append(box('sill_r', W - 0.55, hb - 0.9, -29.0, W + 0.35, hb + 0.7, 29.0,
                    {'east': 'trim', 'west': 'trim', 'north': 'trim', 'south': 'trim',
                     'up': 'trim', 'down': 'trim'}))
-    # --- mirrors (attached to glasshouse lower corners) ---
-    els.append(box('mirror_l', -p['cabin_x'] - 2.4, hb + 6.4, 5.6, -p['cabin_x'] - 0.15, hb + 8.9, 8.3,
+    # --- mirrors ---
+    els.append(box('mirror_l', -13.9, hb + 6.6, 5.4, -11.35, hb + 9.3, 8.7,
                    {'west': 'paint_roof', 'north': 'paint_roof', 'south': 'paint_roof',
                     'east': 'paint_roof', 'up': 'paint_roof', 'down': 'paint_dark'}))
-    els.append(box('mirror_r', p['cabin_x'] + 0.15, hb + 6.4, 5.6, p['cabin_x'] + 2.4, hb + 8.9, 8.3,
+    els.append(box('mirror_r', 11.35, hb + 6.6, 5.4, 13.9, hb + 9.3, 8.7,
                    {'east': 'paint_roof', 'north': 'paint_roof', 'south': 'paint_roof',
                     'west': 'paint_roof', 'up': 'paint_roof', 'down': 'paint_dark'}))
     # --- exhaust ---
     els.append(box('exhaust', -9.0, 3.3, -L - 1.1, -7.8, 4.3, -L + 1.5,
                    {'south': 'chrome', 'north': 'chrome', 'east': 'chrome', 'west': 'chrome',
                     'up': 'chrome', 'down': 'chrome'}))
+    # --- trunk lid panel (breaks up the rear deck) ---
+    els.append(box('trunk_lid', -12.3, ht, -33.2, 12.3, ht + 0.28, -22.6,
+                   {'up': 'paint_dark', 'north': 'paint_dark', 'south': 'paint_dark',
+                    'east': 'paint_dark', 'west': 'paint_dark', 'down': 'paint'}))
+    # --- trunk shut line bar (front edge of the lid) ---
+    els.append(box('trunk_shut', -12.7, ht, -22.5, 12.7, ht + 0.18, -21.9,
+                   {'up': 'trim', 'north': 'trim', 'south': 'trim',
+                    'east': 'trim', 'west': 'trim', 'down': 'trim'}))
+    # --- antenna (roof rear, right side) ---
+    els.append(box('antenna', 7.0, ry + p['roof_thickness'], -14.9, 7.6, 21.3, -14.3,
+                   {'up': 'trim', 'down': 'trim', 'north': 'trim', 'south': 'trim',
+                    'east': 'trim', 'west': 'trim'}))
     return els
 
 def build_wheel():

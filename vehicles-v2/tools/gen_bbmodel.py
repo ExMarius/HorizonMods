@@ -132,20 +132,24 @@ def main():
         atlas_bytes = buf.getvalue()
     else:
         atlas_bytes = atlas_path.read_bytes()
+    from PIL import Image
+    import io as _io
+    atlas_size = Image.open(_io.BytesIO(atlas_bytes)).size
+    aw, ah = atlas_size
     texture = {
         'name': 'atlas.png',
         'source': 'data:image/png;base64,' + base64.b64encode(atlas_bytes).decode('ascii'),
-        'width': 512,
-        'height': 512,
-        'uv_width': 512,
-        'uv_height': 512,
+        'width': aw,
+        'height': ah,
+        'uv_width': aw,
+        'uv_height': ah,
         'frame_time': 1,
         'frame_interpolate': False,
     }
 
     model = {
         'meta': {'format_version': '5.0.0'},
-        'resolution': {'width': 512, 'height': 512},
+        'resolution': {'width': aw, 'height': ah},
         'elements': elements,
         'outliner': outliner,
         'textures': [texture],
