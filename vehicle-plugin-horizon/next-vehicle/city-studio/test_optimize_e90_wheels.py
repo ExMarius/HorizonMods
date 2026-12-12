@@ -29,8 +29,8 @@ class WheelOptimizationTest(unittest.TestCase):
             before, after = Path(temp)/'before', Path(temp)/'after'
             initial = compiler.compile_meshes(before, data, flatten_discs=True, flatten_spokes=True, flatten_trim=True)
             result = optimizer.optimize(before, after)
-            self.assertEqual(len(initial['parts']), 94)
-            self.assertEqual(len(result['parts']), 66)
+            self.assertEqual(len(initial['parts']), 182)
+            self.assertEqual(len(result['parts']), 154)
             self.assertEqual(sum(p['elements'] for p in initial['parts']), sum(p['elements'] for p in result['parts']))
             for name in ('Roată -1 -17', 'Roată -1 17', 'Roată 1 -17', 'Roată 1 17'):
                 parts=[p for p in result['parts'] if p['category']==name]

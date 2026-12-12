@@ -6,6 +6,10 @@ on:
         description: Update E90 seat backs only, no restart or server test
         type: boolean
         default: false
+      model_update:
+        description: Install refreshed E90 model and pack pair (user restarts server)
+        type: boolean
+        default: false
       interior:
         description: Update E90 interior without server restart or test
         type: boolean
@@ -281,5 +285,62 @@ jobs:
           set -o pipefail
           python3 paper-vehicles/deploy/falix_update_e90_backrests.py /tmp/e90-current/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/e90-backrests.log || {
             python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/e90-backrests.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
+            exit 1
+          }
+
+  model-update:
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && github.event_name == 'workflow_dispatch' && inputs.model_update == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Offline tests and compilation
+        run: |
+          set -euo pipefail
+          python3 -m pip install Pillow==11.3.0
+          cd vehicle-plugin-horizon/next-vehicle/city-studio
+          python3 -m unittest discover -p 'test_*.py'
+          python3 build_e90_candidate.py /tmp/e90-model-candidate
+          python3 integrare-candidat/generate_groups.py /tmp/e90-model-candidate/manifest.json /tmp/e90-groups.java
+          cmp /tmp/e90-groups.java ../../paper-plugin/src/main/java/com/mrcrayfish/vehicle/paper/render/E90CandidateGroups.java
+      - name: Compile plugin and test E90 spec
+        run: ./vehicle-plugin-horizon/paper-plugin/gradlew -p vehicle-plugin-horizon/paper-plugin test --tests 'com.mrcrayfish.vehicle.paper.vehicle.E90CandidateSpecTest' assemble
+      - name: Build pack from verified base, compare with installed E90 pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/e90-base /tmp/e90-current /tmp/e90-new
+          gh release download horizon-offroader-47102314995 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-base
+          gh release download horizon-offroader-48195055543 --repo "$GITHUB_REPOSITORY" --pattern HorizonOffRoader-1.21.4.zip --dir /tmp/e90-current
+          python3 vehicle-plugin-horizon/next-vehicle/city-studio/build_e90_test_pack.py /tmp/e90-base/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip --expected-sha1 4bedd7a919cf98afc736b1742d6753b749afad75
+          python3 - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          spec=importlib.util.spec_from_file_location('interior','paper-vehicles/deploy/falix_update_e90_interior.py')
+          m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);m.OLD_PACK='46f9373734dc774ed7f9f62eca1635bb21aaef09'
+          print('E90 assets changed vs installed pack:',len(m.validate_pack(Path('/tmp/e90-current/HorizonOffRoader-1.21.4.zip').read_bytes(),Path('/tmp/e90-new/HorizonOffRoader-1.21.4.zip').read_bytes())))
+          PY
+      - name: Publish and verify refreshed pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="horizon-offroader-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/e90-new/HorizonOffRoader-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'BMW E90 model refresh' --notes 'Refreshed E90 model and rig; existing pack entries preserved; rig/pack model set validated; user restarts the server and tests in game.'
+          echo "PACK_URL=https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 "https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonOffRoader-1.21.4.zip" -o /tmp/e90-verify.zip
+          cmp /tmp/e90-verify.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip
+      - name: Back up and install JAR and pack, no restart
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_update_e90_model.py vehicle-plugin-horizon/paper-plugin/build/libs/MrCrayfishVehiclePlugin-0.1.0-SNAPSHOT.jar /tmp/e90-current/HorizonOffRoader-1.21.4.zip /tmp/e90-new/HorizonOffRoader-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/e90-model-install.log || {
+            python3 -c "from pathlib import Path; print('::error::'+' | '.join(Path('/tmp/e90-model-install.log').read_text().splitlines()[-15:]).replace('%','%25')[:5000])"
             exit 1
           }

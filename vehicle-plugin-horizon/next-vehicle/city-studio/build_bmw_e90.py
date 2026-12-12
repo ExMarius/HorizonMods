@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""BMW E90-inspired original model study; no glass and no server export."""
+"""BMW E90-inspired original model study; no glass in the apertures, no server export."""
 import base64, json, math, struct, uuid, zlib
 from pathlib import Path
 P=Path(__file__).resolve().parent
@@ -8,14 +8,21 @@ def uid(s):return str(uuid.uuid5(N,s))
 def png(rgb):
  def chunk(t,b):return struct.pack('>I',len(b))+t+b+struct.pack('>I',zlib.crc32(t+b)&0xffffffff)
  return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b'\0'+bytes.fromhex(rgb)+b'\xff'))+chunk(b'IEND',b'')
-colors={'red':'92313b','red_dark':'781623','rubber':'161b20','trim':'273039','seat':'9c8e7a','seat_light':'b2a48f','silver':'abb5ba','badge_blue':'638aa5','rim':'858f98','lamp':'d9e7e5','lamp_cover':'a8b9bb','headlens':'56636b','tail':'b62532','tail_glow':'dc4142','amber':'eea64b','dash':'1b2229'}
+colors={'red':'c42430','red_dark':'8f1822','rubber':'161b20','trim':'273039','seat':'9c8e7a','seat_light':'b2a48f','silver':'abb5ba','badge_blue':'638aa5','rim':'858f98','lamp':'d9e7e5','lamp_cover':'a8b9bb','headlens':'56636b','tail':'b62532','tail_glow':'e8483f','tail_dark':'39161c','amber':'eea64b','dash':'1b2229'}
 textures=[];ids={}
 for name,color in colors.items():
  i=len(textures);ids[name]=i;textures.append({'name':name+'.png','id':str(i),'uuid':uid('tex:'+name),'width':16,'height':16,'uv_width':16,'uv_height':16,'source':'data:image/png;base64,'+base64.b64encode(png(color)).decode(),'saved':False,'internal':True})
 # Use the same Romanian plate texture as the user's police Logan.
 plate_file=P.parents[2]/'exports/dacia-logan-editor/assets/daciapolice/textures/item/logan_plate.png'
 ids['plate_ro']=len(textures)
-textures.append({'name':'plate_ro.png','id':str(len(textures)),'uuid':uid('tex:plate_ro'),'width':16,'height':16,'uv_width':16,'uv_height':16,'source':'data:image/png;base64,'+base64.b64encode(plate_file.read_bytes()).decode(),'saved':False,'internal':True})
+# The editable model already embeds the user's plate; allow rebuilding from a
+# clean checkout even if the optional original export is not present locally.
+if plate_file.is_file():
+ plate_source='data:image/png;base64,'+base64.b64encode(plate_file.read_bytes()).decode()
+else:
+ current=json.loads((P/'horizon_bmw_e90_studiu.bbmodel').read_text())
+ plate_source=next(t['source'] for t in current['textures'] if t['name']=='plate_ro.png')
+textures.append({'name':'plate_ro.png','id':str(len(textures)),'uuid':uid('tex:plate_ro'),'width':16,'height':16,'uv_width':16,'uv_height':16,'source':plate_source,'saved':False,'internal':True})
 E=[];G=[];O=[]
 def group(name,origin=(0,0,0)):
  k=uid('group:'+name);G.append({'name':name,'uuid':k,'origin':list(origin),'rotation':[0,0,0],'visibility':True});n={'uuid':k,'children':[]};O.append(n);return n
@@ -49,12 +56,20 @@ def tapered_nose(g,name,side):
  outer0,inner0=side*14,side*12.8
  outer1,inner1=side*12.9,side*11.7
  vertices=[(outer0,4,23.5),(inner0,4,23.5),(inner1,4,26),(outer1,4,26),
-           (outer0,12.806,23.5),(inner0,12.806,23.5),(inner1,12.6,26),(outer1,12.6,26)]
+           (outer0,12.806,23.5),(inner0,12.806,23.5),(inner1,12.0,26),(outer1,12.0,26)]
  mesh(g,name,vertices,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'red')
 def hood(g):
- vertices=[(-14,11.85,9),(14,11.85,9),(12.9,11.85,26),(-12.9,11.85,26),
-           (-14,14.05,9),(14,14.05,9),(12.9,12.6,26),(-12.9,12.6,26)]
- mesh(g,'Capotă sculptată',vertices,[(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'red')
+ # Three cross-sections keep the profiled bonnet joined to the untouched wing
+ # at z=9 and z=23.5, and the separately shaped nose at z=26.
+ vertices=[(-14,11.85,9),(14,11.85,9),(-14,11.85,23.5),(14,11.85,23.5),(-12.9,11.25,26),(12.9,11.25,26),
+           (-14,14.05,9),(-6.2,14.28,9),(6.2,14.28,9),(14,14.05,9),
+           (-14,12.806,23.5),(-6,13.036,23.5),(6,13.036,23.5),(14,12.806,23.5),
+           (-12.9,12.0,26),(-5.8,12.18,26),(5.8,12.18,26),(12.9,12.0,26)]
+ faces=[(0,2,3,1),(2,4,5,3),(0,1,9,8,7,6),(4,14,15,16,17,5),
+        (0,6,10,2),(2,10,14,4),(1,3,13,9),(3,5,17,13),
+        (6,7,11,10),(7,8,12,11),(8,9,13,12),
+        (10,11,15,14),(11,12,16,15),(12,13,17,16)]
+ mesh(g,'Capotă sculptată',vertices,faces,'red')
 body=group('Caroserie');cabin=group('Cabină și geamuri');interior=group('Interior')
 # Two independently inset axles, measured from the same chassis dimensions.
 W=14;AXLES=(-17,17);R=5.0; CY=5.15
@@ -149,12 +164,15 @@ for side in (-1,1):
  for k,z in enumerate((-7.0,4.0)):
   ox0,ox1=(-14.15,-13.99) if side<0 else (13.99,14.15)
   cube(body,f'Mâner {label} {k}',(ox0,12.6,z-1.2),(ox1,12.82,z+1.2),'silver')
- for z in (-10.5,-0.65,10.0):
+ for z in (-10.5,-1.35,10.0):
   ox0,ox1=(-14.06,-13.99) if side<0 else (13.99,14.06)
   cube(body,f'Contur ușă {label} {z}',(ox0,5.4,z-.06),(ox1,10.8,z+.06),'red_dark')
 # nose, rear and stepped hood, all tied to side panels
 hood(body)
-cube(body,'Față',(-12.9,5.0,25.3),(12.9,12.3,26.1),'red')
+# Front face leans back gently toward the hood, rather than a vertical slab.
+mesh(body,'Față', [(-12.9,5,25.3),(12.9,5,25.3),(12.9,5,26.14),(-12.9,5,26.14),
+                  (-12.9,12.0,25.3),(12.9,12.0,25.3),(12.9,12.0,26.0),(-12.9,12.0,26.0)],
+     [(0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)],'red')
 # Front bumper remains untouched. Rear body is rebuilt separately below.
 cube(body,'Bară față',(-12.95,3.8,25.77),(12.95,5.3,26.53),'red')
 # The BMW-inspired face uses four round headlamps and twin vertical kidneys.
@@ -176,14 +194,15 @@ def face_panel(g,name,points,z0,z1,mat):
 for side in (-1,1):
  # Restore the darker headlight housing and bright twin lights the user
  # preferred, shaped into the front rather than a light-grey mask.
- pts=[(side*x,y) for x,y in ((5.0,10.0),(5.65,11.55),(11.7,12.05),(12.65,11.7),(12.55,10.25),(11.65,9.75),(6.0,9.5))]
+ pts=[(side*x,y) for x,y in ((4.60,10.05),(5.15,11.50),(11.4,11.85),(12.80,11.22),(12.55,10.18),(11.10,9.75),(5.85,9.62))]
  face_panel(body,'Carcasă far '+str(side),pts,26.12,26.30,'trim')
- pts=[(side*x,y) for x,y in ((5.3,10.05),(5.9,11.4),(11.55,11.88),(12.42,11.6),(12.32,10.35),(11.5,9.94),(6.15,9.73))]
+ pts=[(side*x,y) for x,y in ((4.88,10.15),(5.38,11.32),(11.30,11.64),(12.51,11.10),(12.28,10.30),(11.04,9.93),(5.98,9.82))]
  face_panel(body,'Lentilă far E90 '+str(side),pts,26.31,26.38,'dash')
- for k,xv in enumerate((7.15,9.75)):
+ for k,xv in enumerate((7.0,9.85)):
   x=side*xv
-  lamp_disc(body,f'Far inel {side} {k}',x,10.70,26.39,.84,.05,'rim')
-  lamp_disc(body,f'Far lentilă {side} {k}',x,10.70,26.45,.66,.05,'lamp')
+  lamp_disc(body,f'Far inel {side} {k}',x,10.65,26.39,.70,.05,'rim')
+  lamp_disc(body,f'Far lentilă {side} {k}',x,10.65,26.45,.51,.05,'lamp')
+ cube(body,'Bandă LED far '+str(side),(min(side*5.5,side*11.35),11.32,26.39),(max(side*5.5,side*11.35),11.42,26.45),'lamp')
  cube(body,'Semnal față '+str(side),(min(side*11.55,side*12.18),10.42,26.39),(max(side*11.55,side*12.18),11.18,26.46),'silver')
 # Paired kidney surrounds with softened corners instead of square grilles.
 def kidney(name,side,x_inner,x_outer,y0,y1,corner,z0,z1,mat):
@@ -194,20 +213,20 @@ def kidney(name,side,x_inner,x_outer,y0,y1,corner,z0,z1,mat):
  faces=[tuple(range(7,-1,-1)),tuple(range(8,16))]+[(i,(i+1)%8,(i+1)%8+8,i+8) for i in range(8)]
  mesh(body,name,vertices,faces,mat)
 for side in (-1,1):
- kidney('Rinichi ramă '+str(side),side,.3,3.95,9.1,11.85,.38,26.13,26.34,'silver')
- kidney('Rinichi interior '+str(side),side,.55,3.7,9.35,11.6,.28,26.35,26.45,'dash')
+ kidney('Rinichi ramă '+str(side),side,.25,4.10,9.62,11.73,.45,26.13,26.34,'silver')
+ kidney('Rinichi interior '+str(side),side,.53,3.82,9.84,11.50,.31,26.35,26.45,'dash')
  for i in range(5):
   xx=side*(.85+i*.56)
-  cube(body,f'Lamă grilă {side} {i}',(xx-.07,9.62,26.46),(xx+.07,11.34,26.54),'silver')
-cube(body,'Admisie inferioară',(-7.5,5.35,26.17),(7.5,7.25,26.34),'dash')
-for y in (5.9,6.45,7.0):cube(body,'Admisie lamelă '+str(y),(-6.7,y,26.35),(6.7,y+.10,26.43),'trim')
+  cube(body,f'Lamă grilă {side} {i}',(xx-.07,10.00,26.46),(xx+.07,11.31,26.54),'silver')
+cube(body,'Admisie inferioară',(-7.5,5.35,26.17),(7.5,8.25,26.34),'dash')
+for y in (5.9,6.8,7.7):cube(body,'Admisie lamelă '+str(y),(-6.7,y,26.35),(6.7,y+.10,26.43),'trim')
 cube(body,'Margine bară față',(-12.0,5.0,26.43),(12.0,5.12,26.53),'red_dark')
 # Layered fascia, a restrained central badge and bumper inserts. Details sit
 # in front of the base panels rather than sharing their depth plane.
 for side in (-1,1):
  # Two low ridges break up the broad hood, joined to its surface.
  xx=side*6.5
- beam(body,'Muchie capotă '+str(side),xx-.1,xx+.1,13.85,11.4,12.72,24.8,.09,'red_dark')
+ beam(body,'Muchie capotă '+str(side),xx-.10,xx+.10,14.14,11.4,12.66,24.8,.09,'red_dark')
 # Pair of side intakes in the body-colored lower bumper.
 for side in (-1,1):
  x=side*9.5
@@ -239,7 +258,7 @@ cube(rear,'Bandă inferioară spate',(-8.7,4.05,-26.61),(8.7,4.38,-26.53),'trim'
 # Distinct but understated tail lamps: the outside segment flows around
 # the corner, the inner segment continues toward the boot lid.
 for side in (-1,1):
- outer=[(side*x,y) for x,y in ((7.6,9.05),(12.65,9.05),(13.05,9.5),(13.05,11.6),(12.4,11.95),(7.6,11.7))]
+ outer=[(side*x,y) for x,y in ((7.4,9.05),(12.4,9.05),(13.05,9.45),(12.95,11.25),(12.15,11.72),(7.4,11.45))]
  inner=[(side*x,y) for x,y in ((4.8,9.4),(7.45,9.05),(7.45,11.7),(4.95,11.4))]
  face_panel(rear,'Stop exterior '+str(side),outer,-26.24,-26.11,'tail')
  face_panel(rear,'Stop portbagaj '+str(side),inner,-26.25,-26.11,'tail')
@@ -266,10 +285,9 @@ for side in (-1,1):
  # A narrow molding belongs on the door, not in the wheel opening.
  xa,xb=(-14.12,-13.99) if side<0 else (13.99,14.12)
  cube(body,'Bandă uși '+str(side),(xa,6.8,-10.0),(xb,7.12,10.0),'red_dark')
-# Roof and frames: no glass; short cabin with back directly behind rear seats.
-# The four-door E90 silhouette: lower painted roof, slanted windshield and
-# rear frame.  The apertures deliberately contain no glass.
-# A single flat rectangular roof with uniform width and shared frame edges.
+# Roof and frames: built from scratch by bmw_e90_caroserie_noua.rebuild()
+# (doubly-curved shell, bare apertures, no glass). The lines below are the
+# superseded flat-roof baseline kept for reference.
 cube(cabin,'Plafon drept',(-13.2,22.3,-11.0),(13.2,22.9,5.1),'red')
 # Fine roof channels echo the hood and boot seams without changing the
 # accepted flat roof outline or its supports. Their height avoids z-fighting.
@@ -280,7 +298,7 @@ for side in (-1,1):
  x0,x1=(-13.2,-12.45) if side<0 else (12.45,13.2);label=str(side)
  beam(cabin,'Montant față '+label,x0,x1,13.9,9.0,22.2,4.95,.80,'trim')
  beam(cabin,'Montant spate '+label,x0,x1,13.9,-15.2,22.2,-10.85,.80,'trim')
- cube(cabin,'Montant central '+label,(x0,5.95,-0.975),(x1,22.45,-0.325),'trim')
+ cube(cabin,'Montant central '+label,(x0,5.95,-1.675),(x1,22.45,-1.025),'trim')
  cube(cabin,'Ramă neagră laterală '+label,(x0,21.95,-11.05),(x1,22.38,5.15),'trim')
  cube(cabin,'Seuil de fenêtre '+label,(x0,13.75,-15.2),(x1,14.05,9.0),'trim')
  # Compact mirrors mounted on the front windshield pillars. The housing's
@@ -391,7 +409,7 @@ for side in (-1,1):
  xa,xb=(-12.79,-12.60) if side<0 else (12.60,12.79)
  # Full interior door lining, stopping short of the centre pillar and
  # rear wheelhouse. Beige faces hide the red painted inner door surface.
- for name,z0,z1 in (('față',-.32,9.0),('spate',-11.0,-.98)):
+ for name,z0,z1 in (('față',-1.02,9.0),('spate',-11.0,-1.68)):
   cube(interior,'Panou ușă '+name+str(side),(xa,6.0,z0),(xb,13.8,z1),'seat')
   ia,ib=(-12.61,-12.54) if side<0 else (12.54,12.61)
   cube(interior,'Inserție ușă '+name+str(side),(ia,7.15,z0+.5),(ib,11.05,z1-.5),'seat')
@@ -444,6 +462,52 @@ for part in E:
  if name.startswith(('Spătar ', 'Extensie spătar ', 'Inserție spătar ', 'Susținere spătar ', 'Tetieră ', 'Inserție tetieră ', 'Tijă tetieră ')):
   dy = -.8 if 'față' in name else -.5
   for key in ('from','to','origin'): part[key][1] += dy
+# Sculpt the two front backrests as true sloping prisms (toward -Z as Y
+# rises), without rotating cuboids or moving the accepted rear bench.
+def recline_front(e, slope=.16, base=6.6):
+ lo,hi=e['from'],e['to']
+ pts=[(lo[0],lo[1],lo[2]),(hi[0],lo[1],lo[2]),(hi[0],lo[1],hi[2]),(lo[0],lo[1],hi[2]),
+      (lo[0],hi[1],lo[2]),(hi[0],hi[1],lo[2]),(hi[0],hi[1],hi[2]),(lo[0],hi[1],hi[2])]
+ verts={str(i):[x,y,z-slope*(y-base)] for i,(x,y,z) in enumerate(pts)}
+ specs=[('down',(0,3,2,1)),('up',(4,5,6,7)),('north',(0,1,5,4)),
+        ('east',(1,2,6,5)),('south',(2,3,7,6)),('west',(3,0,4,7))]
+ faces={}
+ for i,(direction,idx) in enumerate(specs):
+  face=e['faces'][direction];refs=[str(v) for v in idx]
+  faces[str(i)]={'vertices':refs,'uv':{v:[0,0] for v in refs},'texture':face['texture']}
+ for key in ('from','to'):del e[key]
+ e.update(type='mesh',vertices=verts,faces=faces,origin=[0,0,0])
+for part in E:
+ if part['type']!='cube' or 'față' not in part['name']:continue
+ if part['name'].startswith(('Spătar ', 'Inserție spătar ', 'Susținere spătar ')):
+  recline_front(part)
+ elif part['name'].startswith(('Tetieră ', 'Inserție tetieră ', 'Tijă tetieră ')):
+  for key in ('from','to','origin'):part[key][2] -= .16*(14.75-6.6)
+# Shape the outer faces of the two door shoulders without touching the wheel
+# arch cubes. Their cabin-side face remains exactly at x=12.8.
+for part in E:
+ if part['type']!='cube' or part['name'] not in ('Centură stânga','Centură dreapta'):continue
+ side=-1 if part['name'].endswith('stânga') else 1
+ lo,hi=part['from'],part['to']
+ pts=[(lo[0],lo[1],lo[2]),(hi[0],lo[1],lo[2]),(hi[0],lo[1],hi[2]),(lo[0],lo[1],hi[2]),
+      (lo[0],hi[1],lo[2]),(hi[0],hi[1],lo[2]),(hi[0],hi[1],hi[2]),(lo[0],hi[1],hi[2])]
+ points=[]
+ for x,y,z in pts:
+  if abs(x-side*14)<1e-7 and y==hi[1]:x-=side*.25
+  points.append((x,y,z))
+ faces=[('down',(0,3,2,1)),('up',(4,5,6,7)),('north',(0,1,5,4)),('east',(1,2,6,5)),('south',(2,3,7,6)),('west',(3,0,4,7))]
+ old_faces=part['faces'];vertices={str(i):list(v) for i,v in enumerate(points)}
+ built={}
+ for i,(direction,indices) in enumerate(faces):
+  refs=[str(k) for k in indices]
+  built[str(i)]={'vertices':refs,'uv':{k:[0,0] for k in refs},'texture':old_faces[direction]['texture']}
+ for key in ('from','to'):del part[key]
+ part.update(type='mesh',vertices=vertices,faces=built,origin=[0,0,0])
+# Bring the handles onto the newly shaped door skin.
+for part in E:
+ if part['type']=='cube' and part['name'].startswith('Mâner ') and ('stânga' in part['name'] or 'dreapta' in part['name']):
+  side=-1 if 'stânga' in part['name'] else 1
+  for key in ('from','to','origin'):part[key][0]-=side*.14
 # Extend the dashboard toward the cabin, without moving its hood-side edge.
 for part in E:
  name=part['name']
@@ -474,6 +538,8 @@ for side in (-1,1):
    points=[(xf,CY+dy*r+py*t,z+dz*r+pz*t) for r,t in ((inner,-1),(outer,-1),(outer,1),(inner,1))]
    verts=points+[(px+thick,pyy,pzz) for px,pyy,pzz in points]
    mesh(g,f'Spiță {side} {z} {i}',verts,[(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],'silver')
+from bmw_e90_caroserie_noua import rebuild
+rebuild(E,G,O,body,cabin,rear,cube,mesh,beam,ids)
 project={'meta':{'format_version':'5.0','model_format':'free','box_uv':False},'name':'BMW E90 - studiu după fotografii' ,'resolution':{'width':16,'height':16},'elements':E,'groups':G,'outliner':O,'textures':textures}
 (P/'horizon_bmw_e90_studiu.bbmodel').write_text(json.dumps(project,ensure_ascii=False,separators=(',',':'))+'\n')
 print(len(E),'elemente, 4 roți')
