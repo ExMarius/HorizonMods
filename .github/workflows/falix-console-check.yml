@@ -53,4 +53,11 @@ jobs:
           for x in shown[:10]:
               clean = x.replace('%', '%25').replace('\r', ' ')
               print('::notice title=console::' + clean[:290], flush=True)
+          for directory in ('/plugins', '/plugins/BetterModel', '/plugins/BetterModel/models'):
+              try:
+                  listing = req(prefix + '/files?' + urllib.parse.urlencode({'directory': directory, 'limit': 100}), headers=headers).get('data', [])
+                  names = sorted(str(x.get('name')) for x in listing if isinstance(x, dict))
+                  print('::notice title=files::%s -> %s' % (directory, names), flush=True)
+              except SystemExit as e:
+                  print('::notice title=files::%s -> unavailable (%s)' % (directory, e), flush=True)
           PY
