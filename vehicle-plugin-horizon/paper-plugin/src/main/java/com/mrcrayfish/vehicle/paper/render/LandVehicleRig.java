@@ -42,6 +42,13 @@ public final class LandVehicleRig {
     private static final double UTB_SEAT_CARRIER_SCALE = 0.25D;
     private static final double SEAT_GAUGE_MAX_HEALTH = FuelGauge.MAX_HALF_HEARTS;
 
+    // Display tracking range multiplier. 0.5 keeps vehicles visible at ordinary
+    // driving distances while hiding parked vehicles from far-away clients.
+    private static final float DISPLAY_VIEW_RANGE = 0.5F;
+    // Everything a static vehicle needs is deterministic; when the pose is unchanged
+    // since the previous tick, no teleport/transform packets are sent to clients.
+    private double[] lastPose;
+    private int cableVersion;
     private final UUID vehicleId;
     private final LandVehicleSpec spec;
     private final Interaction interaction;
@@ -242,6 +249,11 @@ public final class LandVehicleRig {
             rig.setWheelModel("standard_wheel");
         }
         for (Entity entity : all) rig.markSpawnSession(entity);
+        for (Entity entity : all) {
+            if (entity instanceof Display display) {
+                display.setViewRange(DISPLAY_VIEW_RANGE);
+            }
+        }
         rig.update(location, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, false, 0);
         return rig;
     }
@@ -375,166 +387,171 @@ public final class LandVehicleRig {
             return;
         }
 
-        float yaw = root.getYaw();
-        Quaternionf chassisRotation = usesAircraftBodyRotation()
-                ? SourceTransforms.aircraftRotation(wheelieAngle, bodyRoll)
-                : SourceTransforms.chassisRotation(wheelieAngle, bodyRoll);
-        Vector3f bodyOrigin = point(spec.bodyOrigin());
-        Vector3f driverSeat = pigAnchor(chassis(driverSeatOffset(), wheelieAngle, bodyRoll));
-        Location renderAnchor = local(root, driverSeat);
-
-        if (combineRig == null || !root.equals(lastCombineHitbox)) {
-            interaction.teleport(root);
-            interaction.setRotation(yaw, 0.0F);
-            if (combineRig != null) lastCombineHitbox = root.clone();
-        }
         if (tickCount % 5 == 0) {
             updateBrightness(root);
         }
+        boolean staticPose = !poseChanged(root, renderSteeringAngle, frontWheelRotation,
+                rearWheelRotation, wheelieAngle, bodyRoll, engineRunning);
+        float yaw = root.getYaw();
+        if (!staticPose) {
+            Quaternionf chassisRotation = usesAircraftBodyRotation()
+                    ? SourceTransforms.aircraftRotation(wheelieAngle, bodyRoll)
+                    : SourceTransforms.chassisRotation(wheelieAngle, bodyRoll);
+            Vector3f bodyOrigin = point(spec.bodyOrigin());
+            Vector3f driverSeat = pigAnchor(chassis(driverSeatOffset(), wheelieAngle, bodyRoll));
+            Location renderAnchor = local(root, driverSeat);
 
-        Vector3f bodyCenter = chassis(bodyOrigin, wheelieAngle, bodyRoll);
-        place(body, renderAnchor, relativeToSeat(bodyCenter, driverSeat), yaw, chassisRotation,
-                new Vector3f(spec.bodyScale() * spec.modelScaleCorrection(spec.bodyModel())),
-                new Quaternionf());
-        if (horizonRig != null) {
-            horizonRig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
-                    frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()));
-        }
-
-        if (kartRig != null) kartRig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
-                frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()),
-                engineRunning, tickCount);
-
-        if (combineRig != null) combineRig.update(root, chassisRotation,
-                combineHeader, combinePipe, combineReel, frontWheelRotation, rearWheelRotation, renderSteeringAngle);
-
-        if (e90Rig != null) e90Rig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
-                frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()));
-
-        if (engine != null) {
-            LandVehicleSpec.Part part = spec.engine();
-            Quaternionf shake = new Quaternionf();
-            if (engineRunning && (tickCount & 1) == 1) {
-                shake.rotateX(radians(0.5F)).rotateZ(radians(0.5F)).rotateY(radians(-0.5F));
+            if (combineRig == null || !root.equals(lastCombineHitbox)) {
+                interaction.teleport(root);
+                interaction.setRotation(yaw, 0.0F);
+                if (combineRig != null) lastCombineHitbox = root.clone();
             }
-            Vector3f relative = point(part.center()).sub(bodyOrigin);
-            shake.transform(relative);
-            Vector3f center = chassis(new Vector3f(bodyOrigin).add(relative), wheelieAngle, bodyRoll);
-            Quaternionf rotation = new Quaternionf(chassisRotation).mul(shake);
-            Quaternionf sourceRotation = new Quaternionf()
-                    .rotateX(radians(part.rotationX()))
-                    .rotateY(radians(part.rotationY()))
-                    .rotateZ(radians(part.rotationZ()));
-            place(engine, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
-                    new Vector3f(part.scale()), sourceRotation);
-        }
 
-        if (daciaWheels != null) daciaWheels.update(renderAnchor, driverSeat, chassisRotation,
-                recoveryRootPivot ? new Vector3f() : point(spec.wheeliePivot()), renderSteeringAngle, frontWheelRotation, rearWheelRotation,
-                wheelieAngle, bodyRoll);
+            Vector3f bodyCenter = chassis(bodyOrigin, wheelieAngle, bodyRoll);
+            place(body, renderAnchor, relativeToSeat(bodyCenter, driverSeat), yaw, chassisRotation,
+                    new Vector3f(spec.bodyScale() * spec.modelScaleCorrection(spec.bodyModel())),
+                    new Quaternionf());
+            if (horizonRig != null) {
+                horizonRig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
+                        frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()));
+            }
 
-        float steeringRotation = renderSteeringAngle / spec.maxSteeringAngle()
-                * spec.steeringVisualAngle();
-        Quaternionf forkRotation = SourceTransforms.motorcycleSteering(spec.motorcycle(), steeringRotation);
-        if (steering != null) {
-            LandVehicleSpec.Part part = spec.steering();
-            Vector3f unsteeredCenter = point(part.center()).add(point(spec.steeringDisplayOffset()));
-            Vector3f center;
-            Quaternionf rotation;
-            if (spec.motorcycle() != null) {
-                center = SourceTransforms.forkPoint(
-                        unsteeredCenter, bodyOrigin, spec.motorcycle(), forkRotation);
-                center = chassis(center, wheelieAngle, bodyRoll);
-                rotation = new Quaternionf(chassisRotation).mul(forkRotation)
+            if (kartRig != null) kartRig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
+                    frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()),
+                    engineRunning, tickCount);
+
+            if (combineRig != null) combineRig.update(root, chassisRotation,
+                    combineHeader, combinePipe, combineReel, frontWheelRotation, rearWheelRotation, renderSteeringAngle);
+
+            if (e90Rig != null) e90Rig.update(renderAnchor, driverSeat, chassisRotation, renderSteeringAngle,
+                    frontWheelRotation, rearWheelRotation, wheelieAngle, bodyRoll, point(spec.wheeliePivot()));
+
+            if (engine != null) {
+                LandVehicleSpec.Part part = spec.engine();
+                Quaternionf shake = new Quaternionf();
+                if (engineRunning && (tickCount & 1) == 1) {
+                    shake.rotateX(radians(0.5F)).rotateZ(radians(0.5F)).rotateY(radians(-0.5F));
+                }
+                Vector3f relative = point(part.center()).sub(bodyOrigin);
+                shake.transform(relative);
+                Vector3f center = chassis(new Vector3f(bodyOrigin).add(relative), wheelieAngle, bodyRoll);
+                Quaternionf rotation = new Quaternionf(chassisRotation).mul(shake);
+                Quaternionf sourceRotation = new Quaternionf()
                         .rotateX(radians(part.rotationX()))
                         .rotateY(radians(part.rotationY()))
                         .rotateZ(radians(part.rotationZ()));
-            } else {
-                center = chassis(unsteeredCenter, wheelieAngle, bodyRoll);
-                rotation = new Quaternionf(chassisRotation)
-                        .rotateX(radians(part.rotationX()))
-                        .rotateY(radians(part.rotationY() + steeringRotation))
-                        .rotateZ(radians(part.rotationZ()));
+                place(engine, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
+                        new Vector3f(part.scale()), sourceRotation);
             }
-            place(steering, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
-                    new Vector3f(part.scale()), new Quaternionf());
-        }
 
-        updateRecoveryCable(renderAnchor,driverSeat,yaw,wheelieAngle,bodyRoll);
-        for (PartDisplay partDisplay : chassisParts) {
-            placePropertyPart(partDisplay, renderAnchor, driverSeat,
-                    yaw, wheelieAngle, bodyRoll, chassisRotation, renderSteeringAngle);
-        }
-
-        for (PartDisplay partDisplay : forkParts) {
-            LandVehicleSpec.Part part = partDisplay.properties;
-            Vector3f center = SourceTransforms.forkPoint(
-                    point(part.center()), bodyOrigin, spec.motorcycle(), forkRotation);
-            center = chassis(center, wheelieAngle, bodyRoll);
-            Quaternionf rotation = new Quaternionf(chassisRotation).mul(forkRotation);
-            Quaternionf sourceRotation = new Quaternionf()
-                    .rotateX(radians(part.rotationX()))
-                    .rotateY(radians(part.rotationY()))
-                    .rotateZ(radians(part.rotationZ()));
-            place(partDisplay.entity, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
-                    new Vector3f(part.scale()), sourceRotation);
-        }
-
-        if (storageChest != null && spec.mopedParts() != null) {
-            placePropertyPart(storageChest, spec.mopedParts().chest(), renderAnchor, driverSeat,
-                    yaw, wheelieAngle, bodyRoll, chassisRotation);
-            Vector3f interactionPoint = chassis(point(spec.mopedParts().chest().center()),
+            if (daciaWheels != null) daciaWheels.update(renderAnchor, driverSeat, chassisRotation,
+                    recoveryRootPivot ? new Vector3f() : point(spec.wheeliePivot()), renderSteeringAngle, frontWheelRotation, rearWheelRotation,
                     wheelieAngle, bodyRoll);
-            storageInteraction.teleport(local(root, interactionPoint));
-            storageInteraction.setRotation(yaw, 0.0F);
-        }
 
-        if (towBar != null) {
-            /* AbstractLandVehicleRenderer renders the tow bar before applying the
-             * axle/wheel translations and wheelie matrix. Keep its root-space
-             * center and orientation fixed while the chassis wheelies. */
-            Vector3f center = point(spec.towBarVisualCenter());
-            place(towBar, renderAnchor, relativeToSeat(center, driverSeat), yaw, new Quaternionf(),
-                    new Vector3f(1.0F), TOW_BAR_SOURCE_ROTATION);
-        }
-
-        for (WheelDisplay wheelDisplay : wheels) {
-            LandVehicleSpec.Wheel wheel = wheelDisplay.properties;
-            float spin = wheel.front() ? frontWheelRotation : rearWheelRotation;
-            if ("horizon_recovery_prototype".equals(spec.id())) spin = -spin;
-            Vector3f center;
-            Quaternionf rotation;
-            Quaternionf sourceRotation;
-            if (wheel.front() && spec.motorcycle() != null) {
-                Vector3f unsteeredCenter = point(wheel.visualCenter());
-                center = SourceTransforms.forkPoint(
-                        unsteeredCenter, bodyOrigin, spec.motorcycle(), forkRotation);
-                center = chassis(center, wheelieAngle, bodyRoll);
-                rotation = new Quaternionf(chassisRotation).mul(forkRotation)
-                        .rotateX(radians(-spin));
-                sourceRotation = spec.motorcycle().frontWheelYaw180()
-                        ? new Quaternionf().rotateY((float) Math.PI) : new Quaternionf();
-            } else {
-                float steeringAngle = wheel.front() ? renderSteeringAngle : 0.0F;
-                float steerRadians = radians(steeringAngle);
-                center = new Vector3f(
-                        wheel.axleX() + wheel.halfWidthOffset() * (float) Math.cos(steerRadians),
-                        wheel.centerY(),
-                        wheel.axleZ() - wheel.halfWidthOffset() * (float) Math.sin(steerRadians)
-                );
-                center = chassis(center, wheelieAngle, bodyRoll);
-                rotation = new Quaternionf(chassisRotation)
-                        .rotateY(steerRadians)
-                        .rotateX(radians(-spin));
-                sourceRotation = wheel.side() > 0 && !"bmw_m6".equals(spec.id())
-                        ? new Quaternionf().rotateY((float) Math.PI) : new Quaternionf();
+            float steeringRotation = renderSteeringAngle / spec.maxSteeringAngle()
+                    * spec.steeringVisualAngle();
+            Quaternionf forkRotation = SourceTransforms.motorcycleSteering(spec.motorcycle(), steeringRotation);
+            if (steering != null) {
+                LandVehicleSpec.Part part = spec.steering();
+                Vector3f unsteeredCenter = point(part.center()).add(point(spec.steeringDisplayOffset()));
+                Vector3f center;
+                Quaternionf rotation;
+                if (spec.motorcycle() != null) {
+                    center = SourceTransforms.forkPoint(
+                            unsteeredCenter, bodyOrigin, spec.motorcycle(), forkRotation);
+                    center = chassis(center, wheelieAngle, bodyRoll);
+                    rotation = new Quaternionf(chassisRotation).mul(forkRotation)
+                            .rotateX(radians(part.rotationX()))
+                            .rotateY(radians(part.rotationY()))
+                            .rotateZ(radians(part.rotationZ()));
+                } else {
+                    center = chassis(unsteeredCenter, wheelieAngle, bodyRoll);
+                    rotation = new Quaternionf(chassisRotation)
+                            .rotateX(radians(part.rotationX()))
+                            .rotateY(radians(part.rotationY() + steeringRotation))
+                            .rotateZ(radians(part.rotationZ()));
+                }
+                place(steering, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
+                        new Vector3f(part.scale()), new Quaternionf());
             }
-            place(wheelDisplay.entity, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
-                    new Vector3f(wheel.scaleX(), wheel.scaleY(), wheel.scaleZ()), sourceRotation);
+
+            updateRecoveryCable(renderAnchor,driverSeat,yaw,wheelieAngle,bodyRoll);
+            for (PartDisplay partDisplay : chassisParts) {
+                placePropertyPart(partDisplay, renderAnchor, driverSeat,
+                        yaw, wheelieAngle, bodyRoll, chassisRotation, renderSteeringAngle);
+            }
+
+            for (PartDisplay partDisplay : forkParts) {
+                LandVehicleSpec.Part part = partDisplay.properties;
+                Vector3f center = SourceTransforms.forkPoint(
+                        point(part.center()), bodyOrigin, spec.motorcycle(), forkRotation);
+                center = chassis(center, wheelieAngle, bodyRoll);
+                Quaternionf rotation = new Quaternionf(chassisRotation).mul(forkRotation);
+                Quaternionf sourceRotation = new Quaternionf()
+                        .rotateX(radians(part.rotationX()))
+                        .rotateY(radians(part.rotationY()))
+                        .rotateZ(radians(part.rotationZ()));
+                place(partDisplay.entity, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
+                        new Vector3f(part.scale()), sourceRotation);
+            }
+
+            if (storageChest != null && spec.mopedParts() != null) {
+                placePropertyPart(storageChest, spec.mopedParts().chest(), renderAnchor, driverSeat,
+                        yaw, wheelieAngle, bodyRoll, chassisRotation);
+                Vector3f interactionPoint = chassis(point(spec.mopedParts().chest().center()),
+                        wheelieAngle, bodyRoll);
+                storageInteraction.teleport(local(root, interactionPoint));
+                storageInteraction.setRotation(yaw, 0.0F);
+            }
+
+            if (towBar != null) {
+                /* AbstractLandVehicleRenderer renders the tow bar before applying the
+                 * axle/wheel translations and wheelie matrix. Keep its root-space
+                 * center and orientation fixed while the chassis wheelies. */
+                Vector3f center = point(spec.towBarVisualCenter());
+                place(towBar, renderAnchor, relativeToSeat(center, driverSeat), yaw, new Quaternionf(),
+                        new Vector3f(1.0F), TOW_BAR_SOURCE_ROTATION);
+            }
+
+            for (WheelDisplay wheelDisplay : wheels) {
+                LandVehicleSpec.Wheel wheel = wheelDisplay.properties;
+                float spin = wheel.front() ? frontWheelRotation : rearWheelRotation;
+                if ("horizon_recovery_prototype".equals(spec.id())) spin = -spin;
+                Vector3f center;
+                Quaternionf rotation;
+                Quaternionf sourceRotation;
+                if (wheel.front() && spec.motorcycle() != null) {
+                    Vector3f unsteeredCenter = point(wheel.visualCenter());
+                    center = SourceTransforms.forkPoint(
+                            unsteeredCenter, bodyOrigin, spec.motorcycle(), forkRotation);
+                    center = chassis(center, wheelieAngle, bodyRoll);
+                    rotation = new Quaternionf(chassisRotation).mul(forkRotation)
+                            .rotateX(radians(-spin));
+                    sourceRotation = spec.motorcycle().frontWheelYaw180()
+                            ? new Quaternionf().rotateY((float) Math.PI) : new Quaternionf();
+                } else {
+                    float steeringAngle = wheel.front() ? renderSteeringAngle : 0.0F;
+                    float steerRadians = radians(steeringAngle);
+                    center = new Vector3f(
+                            wheel.axleX() + wheel.halfWidthOffset() * (float) Math.cos(steerRadians),
+                            wheel.centerY(),
+                            wheel.axleZ() - wheel.halfWidthOffset() * (float) Math.sin(steerRadians)
+                    );
+                    center = chassis(center, wheelieAngle, bodyRoll);
+                    rotation = new Quaternionf(chassisRotation)
+                            .rotateY(steerRadians)
+                            .rotateX(radians(-spin));
+                    sourceRotation = wheel.side() > 0 && !"bmw_m6".equals(spec.id())
+                            ? new Quaternionf().rotateY((float) Math.PI) : new Quaternionf();
+                }
+                place(wheelDisplay.entity, renderAnchor, relativeToSeat(center, driverSeat), yaw, rotation,
+                        new Vector3f(wheel.scaleX(), wheel.scaleY(), wheel.scaleZ()), sourceRotation);
+            }
+
         }
 
         for (SeatCarrier carrier : seats) {
-            if (carrier.anchor != body) {
+            if (carrier.anchor != body && !staticPose) {
                 Vector3f seatPoint = pigAnchor(chassis(
                         seatOffset(carrier.properties), wheelieAngle, bodyRoll));
                 Location seatLocation = local(root, seatPoint);
@@ -587,6 +604,7 @@ public final class LandVehicleRig {
     /** Test/internal hook: coordinates are in the authored truck frame, not world.
      * Calling this does not attach or move another vehicle, nor check obstacles. */
     public void setRecoveryCable(java.util.List<com.mrcrayfish.vehicle.paper.recovery.RecoveryCable.Point> points) {
+        cableVersion++;
         if (!"horizon_recovery_prototype".equals(spec.id())) throw new IllegalStateException("Not a recovery prototype");
         if (points==null || points.isEmpty()) {recoveryCable=List.of();return;}
         if (!com.mrcrayfish.vehicle.paper.recovery.RecoveryCable.clearsLevelBed(points,.18,5.35,.86,.018))
@@ -765,6 +783,39 @@ public final class LandVehicleRig {
                 display.setBrightness(brightness);
             }
         }
+    }
+
+    private static final double POSE_EPS = 1.0e-4D;
+
+    /** Records the current pose and reports whether it moved enough to re-apply transforms. */
+    private boolean poseChanged(Location root, float steering, float frontSpin, float rearSpin,
+                                float wheelieAngle, float bodyRoll, boolean engineRunning) {
+        float open = 0.0F;
+        for (PartDisplay part : chassisParts) {
+            open += part.openAngle();
+        }
+        for (PartDisplay part : forkParts) {
+            open += part.openAngle();
+        }
+        double[] pose = {
+                root.getX(), root.getY(), root.getZ(), root.getYaw(),
+                steering, frontSpin, rearSpin, wheelieAngle, bodyRoll,
+                combineHeader, combinePipe, combineReel,
+                recoveryCable.size(), cableVersion, open,
+                propellerRotation, flapAngle, elevatorAngle,
+                helicopterBladeRotation, helicopterJoystickForward, helicopterJoystickStrafe
+        };
+        double[] last = lastPose;
+        lastPose = pose;
+        if (engineRunning || last == null) {
+            return true;
+        }
+        for (int i = 0; i < pose.length; i++) {
+            if (Math.abs(pose[i] - last[i]) > POSE_EPS) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Vector3f driverSeatOffset() {

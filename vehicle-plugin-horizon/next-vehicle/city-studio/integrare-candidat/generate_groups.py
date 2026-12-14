@@ -38,7 +38,8 @@ def generate(manifest):
             basis=(part.get('u',[1,0,0]),part.get('v',[0,1,0]),part.get('normal',[0,0,1]))
         numbers = ', '.join(fmt(n) for v in basis for n in v)
         entries.append('        new Group("'+name.split(':',1)[1]+'", '+str(wheel)+', '+numbers+')')
-    if len(entries) != 69: raise ValueError('unexpected candidate group count')
+    expected = len(manifest['cube_parts']) + len(manifest['mesh_parts'])
+    if len(entries) != expected: raise ValueError('unexpected candidate group count')
     lines.append(',\n'.join(entries));lines += ['    );', '    private E90CandidateGroups() {}', '}', '']
     return '\n'.join(lines)
 

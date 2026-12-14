@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+pack/build/
+pack/*.zip
+plugin/.gradle/
+plugin/build/

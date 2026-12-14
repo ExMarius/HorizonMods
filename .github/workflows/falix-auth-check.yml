@@ -154,3 +154,5 @@ jobs:
           print('::notice title=Remote plugin SHA-256::'+hashlib.sha256(remote).hexdigest())
           print('No server operation was performed.')
           PY
+
+# read-only snapshot after v2 phase A (no changes)

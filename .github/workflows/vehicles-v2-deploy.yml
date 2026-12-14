@@ -1,0 +1,121 @@
+name: Deploy vehicles-v2 test build (user tests in game)
+on:
+  push:
+    branches: [arena/fb5f91ff-horizonmods]
+    paths: ['.github/workflows/vehicles-v2-deploy.yml']
+  workflow_dispatch:
+
+# Trigger: push touching this file (or manual dispatch after merge).
+# Installs the vehicles-v2 test build on the authorized Falix server:
+#   1. verifies CI (v2 + Paper/BetterModel smoke) is green for THIS commit,
+#   2. installs HorizonVehiclesV2 + BetterModel 2.2.0 + v2_sedan.bbmodel,
+#   3. merges the live Horizon pack with the BetterModel-generated pack
+#      (BetterModel overlay declarations are carried into the merged
+#      pack.mcmeta; the live pack keeps its own pack_format and pack.png;
+#      BetterModel names are obfuscated, so pack contents are verified
+#      structurally),
+#   4. publishes the merged pack as a prerelease,
+#   5. swaps server.properties + both plugin pack configs to the merged pack
+#      (with verified backups and automatic rollback on failure),
+#   6. restarts the server and verifies the console.
+#   - seat scale: BetterModel inherits the anchor Pig's SCALE attribute; the
+#     invisible seat stays at 1.0 (a 0.5 seat rendered the sedan tiny).
+# Everything pre-existing is backed up with a mcv-v2-<run>- prefix on the
+# server root. The user performs all in-game tests.
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: falix-vehicle-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/arena/fb5f91ff-horizonmods' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Deploy vehicles-v2 test build'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify CI is green for this commit (waits for the check suite)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          for i in $(seq 1 80); do
+            v2=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name=="v2")][0].conclusion // "pending"')
+            smoke=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" --jq '[.check_runs[] | select(.name=="Paper 1.21.4 + BetterModel boot smoke test")][0].conclusion // "pending"')
+            echo "HEAD=$GITHUB_SHA v2=$v2 smoke=$smoke (poll $i)"
+            if [ "$v2" != "pending" ] && [ "$smoke" != "pending" ]; then break; fi
+            sleep 15
+          done
+          test "$v2" = "success" && test "$smoke" = "success"
+
+      - name: Download vehicles-v2 CI artifact (exact tested jar)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vehicles-v2-check.yml/runs?head_sha=$GITHUB_SHA" --jq '[.workflow_runs[] | select(.conclusion=="success")][0].id')
+          test -n "$run_id" && test "$run_id" != "null"
+          echo "vehicles-v2-check run: $run_id"
+          gh run download "$run_id" --name vehicles-v2-plugin --dir dist
+          ls -la dist
+
+      - name: Download BetterModel 2.2.0 (paper jar)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh release download 2.2.0 --repo toxicity188/BetterModel --pattern '*-paper.jar' --dir bettermodel
+          ls -la bettermodel
+
+      - name: Download vehicles-v2 pack (display-fallback item models)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/vehicles-v2-check.yml/runs?head_sha=$GITHUB_SHA" --jq '[.workflow_runs[] | select(.conclusion=="success")][0].id')
+          gh run download "$run_id" --name vehicles-v2-pack --dir dist-pack
+          ls -la dist-pack
+
+      - name: Unit tests (pack merge tool)
+        run: python3 -m unittest paper-vehicles/tests/test_v2_pack_merge.py -v
+
+      - name: Phase A - install jars and model, boot-verify
+        run: |
+          set -o pipefail
+          bm_jar=$(ls bettermodel/*-paper.jar)
+          v2_jar=$(ls dist/HorizonVehiclesV2-*.jar)
+          python3 paper-vehicles/deploy/falix_install_vehicles_v2.py "$v2_jar" "$bm_jar" vehicles-v2/models/v2_sedan.bbmodel 2>&1 | tee /tmp/v2a.log || {
+            python3 -c "import pathlib; print('::error::'+' | '.join(pathlib.Path('/tmp/v2a.log').read_text().splitlines()[-12:]).replace('%','%25')[:5000])"
+            exit 1
+          }
+
+      - name: Phase B1 - build merged pack from live state
+        run: |
+          set -e -o pipefail
+          mkdir -p /tmp/v2
+          python3 paper-vehicles/deploy/falix_pack_merge_v2.py /tmp/v2/HorizonV2-1.21.4.zip dist-pack/horizon-v2-pack-1.21.4.zip 2>&1 | tee /tmp/v2b.log || {
+            python3 -c "import pathlib; print('::error::'+' | '.join(pathlib.Path('/tmp/v2b.log').read_text().splitlines()[-12:]).replace('%','%25')[:5000])"
+            exit 1
+          }
+
+      - name: Publish merged pack as prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag="horizon-v2-${GITHUB_RUN_ID}"
+          gh release create "$tag" /tmp/v2/HorizonV2-1.21.4.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title 'Horizon v2 test pack (Horizon + BetterModel merged)' --notes 'Live Horizon pack + BetterModel 2.2.0 generated pack (v2_sedan). For in-game testing by the user only.'
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/HorizonV2-1.21.4.zip"
+          curl -fsSL --retry 3 "$url" -o /tmp/v2/verify.zip
+          cmp /tmp/v2/verify.zip /tmp/v2/HorizonV2-1.21.4.zip
+          echo "PACK_URL=$url" >> "$GITHUB_ENV"
+
+      - name: Phase B2 - swap live pack settings (backups, rollback, restart)
+        run: |
+          set -o pipefail
+          python3 paper-vehicles/deploy/falix_swap_v2_pack.py /tmp/v2/HorizonV2-1.21.4.zip "$PACK_URL" 2>&1 | tee /tmp/v2c.log || {
+            python3 -c "import pathlib; print('::error::'+' | '.join(pathlib.Path('/tmp/v2c.log').read_text().splitlines()[-12:]).replace('%','%25')[:5000])"
+            exit 1
+          }

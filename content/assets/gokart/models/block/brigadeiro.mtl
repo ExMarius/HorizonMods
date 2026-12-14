@@ -1,0 +1,21 @@
+newmtl body
+map_Kd #body
+newmtl glass
+map_Kd #glass
+newmtl housing
+map_Kd #housing
+newmtl black
+map_Kd #black
+newmtl chrome
+map_Kd #chrome
+newmtl plate
+map_Kd #plate
+newmtl headlights
+map_Kd #headlights
+newmtl taillights
+map_Kd #taillights
+newmtl headliner
+map_Kd #headliner
+newmtl seat
+map_Kd #seat
+

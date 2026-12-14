@@ -1,0 +1,11 @@
+resource-pack:
+  url: ""
+  sha1: ""
+  required: true
+  prompt: "Acest resource pack este necesar pentru vehicule."
+vehicle:
+  max-speed: 13.0
+  sprint-boost: 5.0
+  engine-accel: 9.0
+  brake-decel: 14.0
+  turn-rate: 1.75

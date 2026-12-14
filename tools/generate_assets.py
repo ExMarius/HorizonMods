@@ -778,7 +778,7 @@ def generate_item_textures() -> None:
 
     # Original street-car icons: each palette matches its default paint.
     street_icon = ["................", "......KKKK......", "....KKGGGGKK....", "...KGGGGGGGGK...", "..KCCCCCCCCCCK..", ".KCCCCCCCCCCCCK.", ".KCCCCCCCCCCCCK.", ".KCCCCCCCCCCCCK.", ".KCCCCCCCCCCCCK.", ".KKKKKKKKKKKKKK.", "..KKK......KKK..", ".KGGGK....KGGGK.", ".KGGGK....KGGGK.", "..KKK......KKK..", "................", "................"]
-    for name, color in (("street_coupe", (185,36,45,255)), ("muscle_car", (226,104,27,255)), ("supercar", (36,92,192,255)), ("city_suv", (98,105,114,255)), ("taxi", (237,194,31,255))):
+    for name, color in (("street_coupe", (185,36,45,255)), ("muscle_car", (226,104,27,255)), ("supercar", (36,92,192,255)), ("city_suv", (98,105,114,255)), ("taxi", (237,194,31,255)), ("brigadeiro", (235,237,240,255))):
         grid_to_png(idir / (name + ".png"), street_icon, {".": T, "K": (25,29,35,255), "G": (126,153,164,255), "C": color})
 
     # 1d. Romanian Police Car (`Poliția Română`) item icon (`police_car.png`)
@@ -2617,6 +2617,7 @@ ITEMS = [
     "supercar",
     "city_suv",
     "taxi",
+    "brigadeiro",
     "police_car",
     "small_engine_iron",
     "small_engine_gold",
@@ -2907,6 +2908,9 @@ def generate_recipes() -> None:
         "taxi": {"type": "minecraft:crafting_shaped", "category": "transportation",
             "pattern": ["DGI", "III", "WEW"], "key": {"D": "minecraft:yellow_dye", "G": "minecraft:glass", "I": "minecraft:iron_ingot", "W": "gokart:sports_wheel", "E": "gokart:small_engine_gold"},
             "result": {"id": "gokart:taxi", "count": 1}},
+        "brigadeiro": {"type": "minecraft:crafting_shaped", "category": "transportation",
+            "pattern": ["DGI", "III", "WEW"], "key": {"D": "minecraft:white_dye", "G": "minecraft:glass", "I": "minecraft:iron_ingot", "W": "gokart:sports_wheel", "E": "gokart:small_engine_gold"},
+            "result": {"id": "gokart:brigadeiro", "count": 1}},
         # 13. Romanian Police Car (`Poliția Română` — Redstone + Lapis Girofar, Iron Sedan, Diamond/Gold Engine, Racing/Sports Wheels)
         "police_car": {
             "type": "minecraft:crafting_shaped",
@@ -3103,6 +3107,8 @@ def generate_lang() -> None:
         "gokart.vehicle.city_suv": "City SUV",
         "item.gokart.taxi": "Taxi",
         "gokart.vehicle.taxi": "Taxi",
+        "item.gokart.brigadeiro": "Brigadeiro 1.8",
+        "gokart.vehicle.brigadeiro": "Brigadeiro 1.8",
         "item.gokart.fire_truck": "Fire Engine",
         "gokart.vehicle.fire_truck": "Fire Engine",
         "gokart.tooltip.place_fire_truck": "Right-click to deploy fire engine ([H]: siren)",
@@ -3238,6 +3244,8 @@ def generate_lang() -> None:
         "gokart.vehicle.city_suv": "SUV Urban",
         "item.gokart.taxi": "Taxi",
         "gokart.vehicle.taxi": "Taxi",
+        "item.gokart.brigadeiro": "Brigadeiro 1.8",
+        "gokart.vehicle.brigadeiro": "Brigadeiro 1.8",
         "item.gokart.fire_truck": "Autospecială de Pompieri",
         "gokart.vehicle.fire_truck": "Autospecială de Pompieri",
         "gokart.tooltip.place_fire_truck": "Click-dreapta pentru autospeciala de pompieri ([H]: sirenă)",
@@ -3431,6 +3439,7 @@ def generate_creative_tab() -> None:
             "gokart:supercar",
             "gokart:city_suv",
             "gokart:taxi",
+            "gokart:brigadeiro",
             "gokart:off_roader",
             "gokart:police_car",
             "gokart:small_engine_iron",
