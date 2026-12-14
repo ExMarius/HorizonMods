@@ -12,3 +12,6 @@ paper-vehicles/build/
 vehicle-plugin-horizon/forge-client/.gradle/
 vehicle-plugin-horizon/forge-client/build/
 vehicle-plugin-horizon/forge-client/run/
+
+# Native mod build/clone directory for CI and local SDK fetches
+gokart-native/.horizon/
