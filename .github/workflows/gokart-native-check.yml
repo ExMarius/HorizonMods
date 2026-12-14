@@ -1,0 +1,51 @@
+name: Gokart native check (no deployment)
+# Check-only workflow for the flat `.hmod` native mod package in `gokart-native/`.
+# Verifies the mod compiles against the released 26.3 SDK source pinned in
+# gokart-native/horizon-mod.toml. Nothing is built for release and nothing is deployed.
+on:
+  push:
+    branches: [arena/fb5f91ff-horizonmods]
+    paths:
+      - 'gokart-native/**'
+      - '.github/workflows/gokart-native-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cargo-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch the pinned SDK source (7ec3f5b46c2cd06bff377e8080bffef3e7edff19)
+        run: |
+          set -euo pipefail
+          mkdir -p gokart-native/.horizon/sdk
+          cd gokart-native/.horizon/sdk
+          git init -q api
+          cd api
+          git remote add origin https://github.com/horizon-rust/horizon.git
+          git fetch -q --depth 1 origin 7ec3f5b46c2cd06bff377e8080bffef3e7edff19
+          git checkout -q FETCH_HEAD
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: gokart-native
+      - name: Check the mod against the released SDK
+        working-directory: gokart-native
+        run: |
+          set -o pipefail
+          cargo check --all-targets 2>&1 | tee check.log
+      - name: Report failures as annotations
+        if: failure()
+        working-directory: gokart-native
+        run: |
+          if [ -f check.log ]; then
+            grep -E -m 20 -B1 -A8 -E 'error(\[|:)' check.log | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr -d '\r')
+              clean=${clean//%/%25}
+              clean=${clean//\\/\\\\}
+              clean=${clean//:/\\:}
+              echo "::error title=cargo check::$clean"
+            done || true
+          fi
