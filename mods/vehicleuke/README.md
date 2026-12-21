@@ -3,6 +3,12 @@
 Mod **100% al nostru** pentru Horizon (țintă: Nightly 2026-12-13, `7ec3f5b`+).
 Grațis; susținere pe Patreon/Ko-fi.
 
+> ⚠️ **Ce este și ce NU este (v0.2.0):** pachet **content-only** — iteme, texturi, modele, rețete, tab Creative.
+> Itelemele vehiculelor sunt iteme de colecție/crafting: click-dreapta pe ele **nu spawn-ește și nu plasează nimic**.
+> Condusibilitatea vine din cod nativ (Rust) — același motiv pentru care în `gokart_native` itemele
+> `gokart:go_kart` sunt și ele `minecraft:iron_ingot` pe hârtie. Integrarea nativă pentru flota VehicleUke:
+> vezi `docs/vehicleuke-native-integration.md` (Milestone 4).
+
 - **Nume:** VehicleUke · **ID / namespace:** `vehicleuke`
 - **Stil:** pixel art HD (texturi 64×64, fețe clare, umbre desenate)
 - **Licență:** CC BY 4.0 pentru asset-uri (texturi, sunete), MIT pentru cod
@@ -43,10 +49,10 @@ utb_650_body 194 el.) cu namespace `vehicleuke:` și texturi 100% noi. Logan-ul 
 
 - [x] Nume/ID + licență aleasă (VehicleUke / `vehicleuke`)
 - [x] Milestone 1: `.hmod` content-only cu 3 vehicule + Creative tab + rețete + lang EN/RO
-- [ ] **Test in-game** pe Nightly `7ec3f5b`+: install `dist/vehicleuke.hmod` → Creative → verificare items/rețete
+- [x] **Test in-game** pe Nightly `7ec3f5b`+ (2026-12-21): mod-ul se încarcă, tab-ul „VehicleUke” apare, toate itemele/rețetele sunt prezente — dar **click-dreapta nu face nimic** (așteptat: content-only; vehiculele driveabile vin cu fizica nativă = Milestone 4)
 - [ ] Milestone 2: finisaj (descrieri, eventual per-face textures), sunete motor
 - [ ] Milestone 3: flotă completă (Logan taxi/SMURD, Gloria C12, Combina) + Patreon/Ko-fi
-- [ ] Milestone 4: fizică nativă scrisă de la zero (`impl Hooks`) — proiect separat, după validarea conținutului
+- [ ] Milestone 4: fizică nativă scrisă de la zero (`impl Hooks`) — proiect separat; plan complet în `docs/vehicleuke-native-integration.md` (necesită toolchain Rust + SDK Horizon; NU se poate compila din sandbox-ul Arena)
 
 ## Reguli
 
