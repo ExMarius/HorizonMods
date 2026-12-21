@@ -1,0 +1,11 @@
+id = "vehicleuke"
+name = "VehicleUke"
+version = "0.2.0"
+description = "HD original vehicles for Horizon: Go-Kart, Dacia Logan Politia, UTB 650, off-roaders, ambulances, fire engine, trailers. Own models, EN/RO."
+authors = ["ExMarius"]
+license = "MIT AND CC-BY-4.0"
+homepage = "https://github.com/ExMarius/HorizonMods"
+issues = "https://github.com/ExMarius/HorizonMods/issues"
+api = "0.2"
+side = "both"
+capabilities = ["registries"]

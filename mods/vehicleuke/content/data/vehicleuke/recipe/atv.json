@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "transportation",
+  "pattern": [
+    "BLB",
+    "IEI",
+    "W W"
+  ],
+  "key": {
+    "B": "minecraft:iron_ingot",
+    "L": "minecraft:leather",
+    "I": "minecraft:iron_bars",
+    "E": "vehicleuke:small_engine_gold",
+    "W": "vehicleuke:sports_wheel"
+  },
+  "result": {
+    "id": "vehicleuke:atv",
+    "count": 1
+  }
+}

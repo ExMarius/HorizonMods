@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "DDD",
+    "DED",
+    "BDR"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "E": "vehicleuke:small_engine_gold",
+    "B": "minecraft:blaze_rod",
+    "R": "minecraft:redstone_block"
+  },
+  "result": {
+    "id": "vehicleuke:small_engine_diamond",
+    "count": 1
+  }
+}

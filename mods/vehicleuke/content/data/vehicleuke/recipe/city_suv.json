@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "transportation",
+  "pattern": [
+    "DGI",
+    "III",
+    "WEW"
+  ],
+  "key": {
+    "D": "minecraft:gray_dye",
+    "G": "minecraft:glass",
+    "I": "minecraft:iron_ingot",
+    "W": "vehicleuke:sports_wheel",
+    "E": "vehicleuke:small_engine_gold"
+  },
+  "result": {
+    "id": "vehicleuke:city_suv",
+    "count": 1
+  }
+}

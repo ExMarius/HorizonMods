@@ -1,0 +1,29 @@
+{
+  "title": "VehicleUke",
+  "icon": "vehicleuke:go_kart",
+  "items": [
+    "vehicleuke:go_kart",
+    "vehicleuke:logan_politie",
+    "vehicleuke:utb_650",
+    "vehicleuke:quad_bike",
+    "vehicleuke:atv",
+    "vehicleuke:off_roader",
+    "vehicleuke:city_suv",
+    "vehicleuke:street_coupe",
+    "vehicleuke:muscle_car",
+    "vehicleuke:taxi",
+    "vehicleuke:ambulance",
+    "vehicleuke:smurd",
+    "vehicleuke:fire_truck",
+    "vehicleuke:remorca_mica",
+    "vehicleuke:remorca_rm5t",
+    "vehicleuke:small_engine_iron",
+    "vehicleuke:small_engine_gold",
+    "vehicleuke:small_engine_diamond",
+    "vehicleuke:standard_wheel",
+    "vehicleuke:sports_wheel",
+    "vehicleuke:racing_wheel",
+    "vehicleuke:wrench",
+    "vehicleuke:jerry_can"
+  ]
+}
