@@ -264,6 +264,16 @@ pub(in crate::game) fn component_types(types: &mut Vec<String>) {
     types.push(rules::COMP_JERRY_FUEL.into());
 }
 
+/// True pentru cheișor, în oricare namespace (gokart / VehicleUke).
+fn is_wrench(id: &str) -> bool {
+    id == rules::ITEM_WRENCH || id == "vehicleuke:wrench"
+}
+
+/// True pentru canistra de combustibil, în oricare namespace.
+fn is_jerry_can(id: &str) -> bool {
+    id == rules::ITEM_JERRY_CAN || id == "vehicleuke:jerry_can"
+}
+
 pub(in crate::game) fn items(items: &mut Vec<Item>) {
     let push_item = |items: &mut Vec<Item>, id: &str, max_stack: u8, rarity: Rarity| {
         items.push(Item {
@@ -288,6 +298,28 @@ pub(in crate::game) fn items(items: &mut Vec<Item>) {
     push_item(items, "gokart:taxi", 1, Rarity::Rare);
     push_item(items, "gokart:brigadeiro", 1, Rarity::Rare);
     push_item(items, rules::ITEM_POLICE_CAR, 1, Rarity::Epic);
+    push_item(items, rules::ITEM_DACIA_LOGAN_POLICE, 1, Rarity::Epic);
+    // VehicleUke („Flotă completă”) — iteme aliat către entitățile native
+    push_item(items, "vehicleuke:go_kart", 1, Rarity::Uncommon);
+    push_item(items, "vehicleuke:atv", 1, Rarity::Uncommon);
+    push_item(items, "vehicleuke:quad_bike", 1, Rarity::Uncommon);
+    push_item(items, "vehicleuke:off_roader", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:ambulance", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:smurd", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:fire_truck", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:street_coupe", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:muscle_car", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:city_suv", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:taxi", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:logan_politie", 1, Rarity::Epic);
+    push_item(items, "vehicleuke:small_engine_iron", 1, Rarity::Common);
+    push_item(items, "vehicleuke:small_engine_gold", 1, Rarity::Uncommon);
+    push_item(items, "vehicleuke:small_engine_diamond", 1, Rarity::Rare);
+    push_item(items, "vehicleuke:standard_wheel", 16, Rarity::Common);
+    push_item(items, "vehicleuke:sports_wheel", 16, Rarity::Common);
+    push_item(items, "vehicleuke:racing_wheel", 16, Rarity::Uncommon);
+    push_item(items, "vehicleuke:wrench", 1, Rarity::Common);
+    push_item(items, "vehicleuke:jerry_can", 1, Rarity::Common);
     push_item(items, rules::ITEM_ENGINE_IRON, 1, Rarity::Common);
     push_item(items, rules::ITEM_ENGINE_GOLD, 1, Rarity::Uncommon);
     push_item(items, rules::ITEM_ENGINE_DIAMOND, 1, Rarity::Rare);
@@ -643,7 +675,7 @@ pub(in crate::game) fn use_item_on(
     }
     let item_id = &*stack.item;
     let is_vehicle_item = rules::VehicleKind::from_item(item_id).is_some();
-    if !is_vehicle_item && item_id != rules::ITEM_JERRY_CAN {
+    if !is_vehicle_item && !is_jerry_can(item_id) {
         return;
     }
     let Some(who) = game.native_acting_player() else {
@@ -710,7 +742,7 @@ pub(in crate::game) fn use_item_on(
         if cur < rules::JERRY_MAX_FUEL_MB {
             *claimed = true;
             let next = (cur + add_mb).min(rules::JERRY_MAX_FUEL_MB);
-            game.native_take_items(rules::ITEM_JERRY_CAN, 1);
+            game.native_take_items(&stack.item, 1);
             let filled = make_jerry_can(game, next);
             let _ = game.native_give_stack(who.uuid, filled);
             game.native_play_sound_in_place("gokart:refuel", who.position, SOUND_PLAYERS, 0.9, 1.0);
@@ -730,7 +762,7 @@ pub(in crate::game) fn use_item(game: &mut Game<'_>, stack: &ItemStack, claimed:
     if *claimed || !game.native_on(rules::ID) {
         return;
     }
-    if &*stack.item == rules::ITEM_WRENCH && game.native_window() {
+    if is_wrench(&stack.item) && game.native_window() {
         *claimed = true;
         lock(&CLIENT).pending_open_garage = true;
     }
@@ -773,7 +805,7 @@ pub(in crate::game) fn interact_entity(
     let item_id = &*held.item;
 
     // 1. Wrench -> Open Garage UI (or if riding nothing & sneaking on client, Garage has 1-click Pack button!)
-    if item_id == rules::ITEM_WRENCH {
+    if is_wrench(item_id) {
         *claimed = true;
         game.native_play_sound_in_place("gokart:wrench", pos, SOUND_PLAYERS, 0.85, 1.1);
         broadcast_sync_now(game, st);
@@ -865,7 +897,7 @@ pub(in crate::game) fn interact_entity(
     }
 
     // 5. Jerry Can -> Pour fuel into vehicle tank!
-    if item_id == rules::ITEM_JERRY_CAN {
+    if is_jerry_can(item_id) {
         *claimed = true;
         let jerry_mb = read_jerry_fuel(game, held);
         let (cur_fuel, max_fuel) = st
@@ -890,7 +922,7 @@ pub(in crate::game) fn interact_entity(
             };
             st.dirty = true;
             if who.game_mode != 1 {
-                game.native_take_items(rules::ITEM_JERRY_CAN, 1);
+                game.native_take_items(item_id, 1);
                 let updated = make_jerry_can(game, jerry_mb.saturating_sub(transfer));
                 let _ = game.native_give_stack(who.uuid, updated);
             }
@@ -990,7 +1022,7 @@ pub(in crate::game) fn attack_entity(
     }
     // Always protect Go-Kart from pig hurt/knockback; Wrench hit packs it cleanly into an item!
     *canceled = true;
-    if held_item == rules::ITEM_WRENCH {
+    if is_wrench(&held_item) {
         pickup_kart_for_player(game, st, &who, entity_id);
     }
 }
@@ -3340,7 +3372,19 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
         | "gokart:taxi"
         | "gokart:brigadeiro"
         | rules::ITEM_POLICE_CAR
-        | rules::ITEM_DACIA_LOGAN_POLICE => {
+        | rules::ITEM_DACIA_LOGAN_POLICE
+        | "vehicleuke:go_kart"
+        | "vehicleuke:atv"
+        | "vehicleuke:quad_bike"
+        | "vehicleuke:off_roader"
+        | "vehicleuke:ambulance"
+        | "vehicleuke:smurd"
+        | "vehicleuke:fire_truck"
+        | "vehicleuke:street_coupe"
+        | "vehicleuke:muscle_car"
+        | "vehicleuke:city_suv"
+        | "vehicleuke:taxi"
+        | "vehicleuke:logan_politie" => {
             let spec = read_kart_spec(game, stack);
             let eng = tr(spec.engine.lang_key(), spec.engine.slug());
             let whl = tr(spec.wheels.lang_key(), spec.wheels.slug());
@@ -3396,7 +3440,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
             };
             lines.push((Text::literal(hint), 0x9AA4B2));
         }
-        rules::ITEM_JERRY_CAN => {
+        rules::ITEM_JERRY_CAN | "vehicleuke:jerry_can" => {
             let mb = read_jerry_fuel(game, stack);
             let pct = (mb * 100) / rules::JERRY_MAX_FUEL_MB;
             lines.push((
@@ -3417,7 +3461,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
                 0x9AA4B2,
             ));
         }
-        rules::ITEM_WRENCH => {
+        rules::ITEM_WRENCH | "vehicleuke:wrench" => {
             lines.push((
                 Text::literal(tr(
                     "gokart.tooltip.wrench_hint",
@@ -3426,7 +3470,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
                 0x9AA4B2,
             ));
         }
-        rules::ITEM_ENGINE_IRON => {
+        rules::ITEM_ENGINE_IRON | "vehicleuke:small_engine_iron" => {
             lines.push((
                 Text::literal(tr(
                     "gokart.tooltip.engine_iron",
@@ -3435,7 +3479,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
                 0xC8D0DC,
             ));
         }
-        rules::ITEM_ENGINE_GOLD => {
+        rules::ITEM_ENGINE_GOLD | "vehicleuke:small_engine_gold" => {
             lines.push((
                 Text::literal(tr(
                     "gokart.tooltip.engine_gold",
@@ -3444,7 +3488,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
                 0xF8C628,
             ));
         }
-        rules::ITEM_ENGINE_DIAMOND => {
+        rules::ITEM_ENGINE_DIAMOND | "vehicleuke:small_engine_diamond" => {
             lines.push((
                 Text::literal(tr(
                     "gokart.tooltip.engine_diamond",
@@ -3453,7 +3497,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
                 0x4CE0D6,
             ));
         }
-        rules::ITEM_WHEEL_STANDARD => {
+        rules::ITEM_WHEEL_STANDARD | "vehicleuke:standard_wheel" => {
             lines.push((
                 Text::literal(tr(
                     "gokart.tooltip.wheel_standard",
@@ -3462,7 +3506,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
                 0xC8D0DC,
             ));
         }
-        rules::ITEM_WHEEL_SPORTS => {
+        rules::ITEM_WHEEL_SPORTS | "vehicleuke:sports_wheel" => {
             lines.push((
                 Text::literal(tr(
                     "gokart.tooltip.wheel_sports",
@@ -3471,7 +3515,7 @@ pub(in crate::game) fn tooltip(game: &Game<'_>, stack: &ItemStack, lines: &mut V
                 0x66D9EF,
             ));
         }
-        rules::ITEM_WHEEL_RACING => {
+        rules::ITEM_WHEEL_RACING | "vehicleuke:racing_wheel" => {
             lines.push((
                 Text::literal(tr(
                     "gokart.tooltip.wheel_racing",
@@ -3492,7 +3536,7 @@ pub(in crate::game) fn item_bar(
     if !game.native_on(rules::ID) {
         return;
     }
-    if &*stack.item == rules::ITEM_JERRY_CAN {
+    if is_jerry_can(&stack.item) {
         let mb = read_jerry_fuel(game, stack);
         let fill = ((mb as f32 / rules::JERRY_MAX_FUEL_MB as f32) * 13.0).round() as i32;
         *bar = Some((fill.clamp(0, 13), 0xF8C628));

@@ -452,6 +452,19 @@ impl VehicleKind {
             "gokart:taxi" => Some(Self::Taxi),
             "gokart:brigadeiro" => Some(Self::Brigadeiro),
             ITEM_POLICE_CAR => Some(Self::PoliceCar),
+            // VehicleUke („Flotă completă” v0.2.0) — alias către entitățile native
+            "vehicleuke:go_kart" => Some(Self::GoKart),
+            "vehicleuke:atv" => Some(Self::Atv),
+            "vehicleuke:quad_bike" => Some(Self::QuadBike),
+            "vehicleuke:off_roader" => Some(Self::OffRoader),
+            "vehicleuke:ambulance" => Some(Self::Ambulance),
+            "vehicleuke:smurd" => Some(Self::Smurd),
+            "vehicleuke:fire_truck" => Some(Self::FireTruck),
+            "vehicleuke:street_coupe" => Some(Self::StreetCoupe),
+            "vehicleuke:muscle_car" => Some(Self::MuscleCar),
+            "vehicleuke:city_suv" => Some(Self::CitySuv),
+            "vehicleuke:taxi" => Some(Self::Taxi),
+            "vehicleuke:logan_politie" => Some(Self::DaciaLoganPolice),
             _ => None,
         }
     }
@@ -864,6 +877,9 @@ impl EngineTier {
             ITEM_ENGINE_IRON => Some(Self::Iron),
             ITEM_ENGINE_GOLD => Some(Self::Gold),
             ITEM_ENGINE_DIAMOND => Some(Self::Diamond),
+            "vehicleuke:small_engine_iron" => Some(Self::Iron),
+            "vehicleuke:small_engine_gold" => Some(Self::Gold),
+            "vehicleuke:small_engine_diamond" => Some(Self::Diamond),
             _ => None,
         }
     }
@@ -1028,6 +1044,9 @@ impl WheelType {
             ITEM_WHEEL_STANDARD => Some(Self::Standard),
             ITEM_WHEEL_SPORTS => Some(Self::Sports),
             ITEM_WHEEL_RACING => Some(Self::Racing),
+            "vehicleuke:standard_wheel" => Some(Self::Standard),
+            "vehicleuke:sports_wheel" => Some(Self::Sports),
+            "vehicleuke:racing_wheel" => Some(Self::Racing),
             _ => None,
         }
     }
