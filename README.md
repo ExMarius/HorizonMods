@@ -98,11 +98,12 @@ Windows sau lansarea jocului în acest mediu.
 Pași rapizi (Windows):
 
 1. Instalează [Launcher 0.2.69 portabil Windows x64](https://github.com/horizon-rust/horizon/releases/download/launcher%400.2.69/horizon-launcher-windows-x64.zip) — nu actualiza această copie la 0.2.70.
-2. Descarcă acest repo (Code → Download ZIP) și dezarhivează-l.
-3. Rulează `install-windows.bat` din folderul dezarhivat (compilează modul în instanța ta; prima compilare durează 15–25 min, apoi 1–2 min).
-   - Alternativ, în Launcher: **Add a native mod from GitHub** → `https://github.com/ExMarius/HorizonMods/tree/arena/fb5f91ff-horizonmods` → build cu trust pentru cod nativ.
+2. Asigură-te că instanța ta rulează **Horizon 26.3 pe nightly-ul 2026-11-13** (sursa pinuită: `9f42064c11efe7ef3e5ed2baad7ddc2a3b36eea0`, `nightly-source/2026-11-13-9f42064`) — modul este construit contra exact acestei surse.
+3. Descarcă acest repo (Code → Download ZIP) și dezarhivează-l.
+4. Rulează `install-windows.bat` din folderul dezarhivat (folosește `dist\gokart_native.hnmod`; dacă lipsește, cade pe folderul sursă `mixins\gokart_native`; prima compilare durează 15–25 min, apoi 1–2 min).
+   - Alternativ, în Launcher: **Add native mod from GitHub** → `https://github.com/ExMarius/HorizonMods/tree/arena/fb5f91ff-horizonmods` → build cu trust pentru cod nativ.
    - Alternativ, CLI: `horizon-launcher native-build dist/gokart_native.hnmod --trust-native-code`.
-4. PLAY → în joc: `/gokart kit`.
+5. PLAY → în joc: `/gokart kit`.
 
 **Atenție:** codul launcherului 0.2.69 urmărește branch-ul implicit al repo-ului
 pentru butonul Update când un mod este instalat dintr-un commit, nu neapărat
