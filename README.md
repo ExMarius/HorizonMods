@@ -110,6 +110,16 @@ pentru butonul Update când un mod este instalat dintr-un commit, nu neapărat
 branch-ul din linkul original. Pentru a lua versiunea de pe acest branch,
 readaugă explicit linkul de mai sus în loc să presupui că Update îl urmărește.
 
+**Pe launcherul nou (0.2.70+):** butonul „Add from GitHub" refuză formatul vechi
+cu `unsupported package path horizon-mixin.toml` — nu e o eroare de configurare,
+formatul `.hnmod` este eliminat din launcher. În plus, scanarea pachetelor din
+GitHub refuză **întregul archive** dacă găsește un astfel de fișier undeva
+(în acest repo există două: `mixins/gokart_native/horizon-mixin.toml` și
+`vehicle-plugin/horizon/engine-mod/mixins/vehicle/horizon-mixin.toml`).
+Pe launcherul nou, astăzi poți instala doar content-only `.hmod`-ul (manual,
+vezi `docs/gokart-hmod-nightly.md`) — fără vehicule conduse; portul nativ flat
+(`gokart-native/`) este momentan doar stage 1 (înregistrări, fără fizică).
+
 Alternativ, pentru 0.2.69 CLI: `horizon-launcher native-build dist/gokart_native.hnmod --trust-native-code`.
 
 ### Dezvoltare & Testare Locală
