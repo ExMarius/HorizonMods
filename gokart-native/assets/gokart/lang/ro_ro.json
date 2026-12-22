@@ -132,5 +132,8 @@
   "gokart.color.brown": "Bronz Maro",
   "gokart.color.green": "Verde British Racing",
   "gokart.color.red": "Roșu Clasic Corsa",
-  "gokart.color.black": "Negru Carbon"
+  "gokart.color.black": "Negru Carbon",
+  "itemGroup.gokart.vehicles": "Horizon Vehicule",
+  "gokart.key.horn": "Claxon vehicul",
+  "gokart.key.garage": "Garaj & vopsitorie vehicule"
 }

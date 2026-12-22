@@ -1,4 +1,4 @@
-# Horizon Vehicles: Go-Kart, ATV Quad Bike, ATV utilitar, 4x4 Off-Roader, Poliția Română (`gokart_native` v0.13.7)
+# Horizon Vehicles: Go-Kart, ATV Quad Bike, ATV utilitar, 4x4 Off-Roader, Poliția Română (`gokart_native` v0.13.15)
 
 Mod nativ **FiveM-style de Vehicule 3D** pentru **Horizon 26.3 (Launcher `0.2.69+` / Nightly)**: **Go-Kart**, **ATV Quad Bike**, **ATV utilitar**, **Off-Roader 4x4**, **Autospecială Poliția Română (Pursuit Sedan)** — cu aripi 3D poligonale curbate în 5 segmente pe conturul roții + contra-aripi interioare și praguri continue de la roți la roți, girofar Red/Blue dinamic + sirenă pe tasta `[H]`, faruri emisive (`light_emission: 15`) + blocuri reale `minecraft:light` noaptea, categorie dedicată **Horizon Vehicles** în Creative Inventory și modele 3D verificate fără z-fighting.
 
@@ -89,16 +89,20 @@ Pachetul `dist/gokart_native.hnmod` este **100% autonom (un singur fișier)**: c
 modul nu a fost încă migrat și testat în noul format `.hmod` nativ. Schimbarea
 numelui fișierului sau folosirea pachetului vechi `.hnmod` nu repară acest lucru.
 
-O soluție temporară de încercat este launcherul oficial **0.2.69**, care încă
-recunoaște formatul vechi. Fă mai întâi o copie de siguranță a instanței/lumilor;
-folosește o copie separată a launcherului și nu accepta actualizarea la 0.2.70
-pentru această probă. Nu am putut verifica instalarea pe Windows sau lansarea
-jocului în acest mediu.
+Calea de instalare aleasă pentru această versiune este launcherul oficial
+**0.2.69**, care încă recunoaște formatul vechi. Fă mai întâi o copie de siguranță
+a instanței/lumilor; folosește o copie separată a launcherului și nu accepta
+actualizarea la 0.2.70 pentru această probă. Nu am putut verifica instalarea pe
+Windows sau lansarea jocului în acest mediu.
 
-- [Launcher 0.2.69 portabil Windows x64](https://github.com/horizon-rust/horizon/releases/download/launcher%400.2.69/horizon-launcher-windows-x64.zip)
-- În **Add a native mod from GitHub**, introdu:
-  `https://github.com/ExMarius/HorizonMods/tree/arena/fb5f91ff-horizonmods`
-- Construiește modul cu opțiunea de încredere pentru cod nativ.
+Pași rapizi (Windows):
+
+1. Instalează [Launcher 0.2.69 portabil Windows x64](https://github.com/horizon-rust/horizon/releases/download/launcher%400.2.69/horizon-launcher-windows-x64.zip) — nu actualiza această copie la 0.2.70.
+2. Descarcă acest repo (Code → Download ZIP) și dezarhivează-l.
+3. Rulează `install-windows.bat` din folderul dezarhivat (compilează modul în instanța ta; prima compilare durează 15–25 min, apoi 1–2 min).
+   - Alternativ, în Launcher: **Add a native mod from GitHub** → `https://github.com/ExMarius/HorizonMods/tree/arena/fb5f91ff-horizonmods` → build cu trust pentru cod nativ.
+   - Alternativ, CLI: `horizon-launcher native-build dist/gokart_native.hnmod --trust-native-code`.
+4. PLAY → în joc: `/gokart kit`.
 
 **Atenție:** codul launcherului 0.2.69 urmărește branch-ul implicit al repo-ului
 pentru butonul Update când un mod este instalat dintr-un commit, nu neapărat

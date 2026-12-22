@@ -27,6 +27,9 @@ package_all() {
     python3 tools/generate_assets.py
     python3 -m unittest discover -s tests -v
 
+    echo "==> Validating content mod against the Nightly content loader..."
+    python3 tools/check_content.py
+
     echo "==> Packaging content mod (.hmod) and native bundle (.hnmod)..."
     python3 - <<'PY'
 import hashlib
@@ -65,9 +68,19 @@ dist_hmod = dist_dir / "gokart-content.hmod"
 hmod_sha = write_deterministic_zip(embedded_hmod, content_files)
 dist_hmod.write_bytes(embedded_hmod.read_bytes())
 
+# 1b. Build the standalone content mod for Horizon Nightly 2026-12-13+ (`7ec3f5b`):
+# the same content plus the package icon. This is the file players install as
+# `horizon-mods/gokart.hmod` (the legacy native `.hnmod` is refused by the new loader).
+standalone_files = dict(content_files)
+icon = root / "icon.png"
+if icon.is_file():
+    standalone_files["icon.png"] = icon.read_bytes()
+dist_standalone = dist_dir / "gokart.hmod"
+standalone_sha = write_deterministic_zip(dist_standalone, standalone_files)
+
 # 2. Build native `.hnmod` (exact `horizon-mods/native/tools/native.py` schema 1 format)
 mod_id = "gokart_native"
-version = "0.13.14"
+version = "0.13.15"
 native_manifest = {
     "schema": 1,
     "id": mod_id,
@@ -100,6 +113,11 @@ print(json.dumps({
         "path": str(dist_hmod.relative_to(root)),
         "size_bytes": dist_hmod.stat().st_size,
         "sha256": hmod_sha,
+    },
+    "standalone_hmod": {
+        "path": str(dist_standalone.relative_to(root)),
+        "size_bytes": dist_standalone.stat().st_size,
+        "sha256": standalone_sha,
     },
     "native_hnmod": {
         "path": str(dist_hnmod.relative_to(root)),

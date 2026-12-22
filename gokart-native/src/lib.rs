@@ -12,8 +12,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use mod_api::{
     ComponentTypesEvent, Hooks, IPayloadContext, IPayloadHandler, Item, ItemsEvent,
-    KeyRegistration, PayloadBytes, PayloadHandleError, PayloadId, Rarity, Registrar,
-    RegistrationContext, StandaloneModelsEvent,
+    KeyMappingsRegistrar, KeyRegistration, PayloadBytes, PayloadHandleError, PayloadId, Rarity,
+    Registrar, RegistrationContext, StandaloneModelsEvent,
 };
 
 #[derive(Default)]

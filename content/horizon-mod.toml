@@ -1,7 +1,7 @@
 id = "gokart"
 name = "Horizon Vehicles: FiveM Edition & Politia Romana"
-version = "0.13.14"
-description = "Realistic 3D Go-Kart, Quad Bike ATV, 4x4 Off-Roader & Romanian Police Car, Ambulance & SMURD: dynamic night headlights, siren & girofar, Creative Tab, /vehicle remove, EN/RO."
+version = "0.14.0"
+description = "Realistic 3D Go-Kart, Quad Bike ATV, 4x4 Off-Roader, Ambulance, SMURD, Fire Truck, Dacia-style Romanian Police Car, engines, wheels & jerry can - custom models, recipes, Horizon Vehicles Creative tab and full EN/RO localization. Content mod (.hmod) for Horizon Nightly 2026-12-13 (7ec3f5b)+."
 authors = ["ExMarius"]
 api = "0.2"
 side = "both"

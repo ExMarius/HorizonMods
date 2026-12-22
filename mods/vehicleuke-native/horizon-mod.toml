@@ -1,0 +1,20 @@
+id = "vehicleuke_native"
+name = "VehicleUke Native"
+version = "0.1.0"
+description = "Native gameplay for the VehicleUke content mod: spawn, ride and drive the go-kart. Right-click the go_kart item to spawn it, right-click the kart with an empty hand to ride, sneak to dismount."
+authors = ["ExMarius"]
+license = "MIT"
+homepage = "https://github.com/ExMarius/HorizonMods"
+issues = "https://github.com/ExMarius/HorizonMods/issues"
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+# Built against the 2026-12-19/20 SDK (`sdk-c666da0ce8…`): the first build
+# whose general-entity family draws mod-declared types through a registered
+# `EntityRenderer`. Older builds (e.g. `sdk-7ec3f5b46c…`, 2026-12-13) keep
+# mod-declared general entities invisible — do not build against them.
+[native]
+game = "26.3"
+horizon = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"

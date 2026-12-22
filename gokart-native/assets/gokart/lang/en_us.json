@@ -132,5 +132,8 @@
   "gokart.color.brown": "Bronze Brown",
   "gokart.color.green": "British Racing Green",
   "gokart.color.red": "Classic Rosso Red",
-  "gokart.color.black": "Carbon Black"
+  "gokart.color.black": "Carbon Black",
+  "itemGroup.gokart.vehicles": "Horizon Vehicles",
+  "gokart.key.horn": "Vehicle horn",
+  "gokart.key.garage": "Vehicle Garage & Paint Shop"
 }

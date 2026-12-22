@@ -1,6 +1,6 @@
 id = "gokart"
 name = "Horizon Vehicles: FiveM Edition & Politia Romana"
-version = "0.13.14"
+version = "0.13.15"
 description = "FiveM-inspired 3D Vehicles for Horizon: Go-Kart, Quad Bike ATV, 4x4 Off-Roader, Romanian Police Car with sculpted wheel arches, emissive lights, dynamic night headlights, siren & girofar, Creative Tab, /vehicle commands, EN/RO."
 authors = ["ExMarius"]
 api = "0.2"
