@@ -71,13 +71,14 @@ pub const MODEL_ENGINE_IRON: &str = "gokart:block/engine_iron";
 pub const MODEL_ENGINE_GOLD: &str = "gokart:block/engine_gold";
 pub const MODEL_ENGINE_DIAMOND: &str = "gokart:block/engine_diamond";
 
-pub const STANDALONE_MODELS: [&str; 23] = [
+pub const STANDALONE_MODELS: [&str; 24] = [
     MODEL_BODY,
     "gokart:block/street_coupe_body",
     "gokart:block/muscle_car_body",
     "gokart:block/supercar_body",
     "gokart:block/city_suv_body",
     "gokart:block/taxi_body",
+    "gokart:block/brigadeiro_body",
     MODEL_OFF_ROADER_BODY,
     MODEL_QUAD_BIKE_BODY,
     MODEL_ATV_BODY,
@@ -114,6 +115,25 @@ pub const SUPERCAR_PAINT_MODELS: [&str; 16] = [
     "gokart:block/supercar_mesh_13",
     "gokart:block/supercar_mesh_14",
     "gokart:block/supercar_mesh_15",
+];
+
+pub const BRIGADEIRO_PAINT_MODELS: [&str; 16] = [
+    "gokart:block/brigadeiro_mesh_00",
+    "gokart:block/brigadeiro_mesh_01",
+    "gokart:block/brigadeiro_mesh_02",
+    "gokart:block/brigadeiro_mesh_03",
+    "gokart:block/brigadeiro_mesh_04",
+    "gokart:block/brigadeiro_mesh_05",
+    "gokart:block/brigadeiro_mesh_06",
+    "gokart:block/brigadeiro_mesh_07",
+    "gokart:block/brigadeiro_mesh_08",
+    "gokart:block/brigadeiro_mesh_09",
+    "gokart:block/brigadeiro_mesh_10",
+    "gokart:block/brigadeiro_mesh_11",
+    "gokart:block/brigadeiro_mesh_12",
+    "gokart:block/brigadeiro_mesh_13",
+    "gokart:block/brigadeiro_mesh_14",
+    "gokart:block/brigadeiro_mesh_15",
 ];
 
 // Mod network channels
@@ -180,6 +200,7 @@ pub enum VehicleKind {
     Supercar,
     CitySuv,
     Taxi,
+    Brigadeiro,
     PoliceCar,
     DaciaLoganPolice,
 }
@@ -321,6 +342,7 @@ impl VehicleKind {
             Self::Supercar => 11,
             Self::CitySuv => 12,
             Self::Taxi => 13,
+            Self::Brigadeiro => 14,
             Self::PoliceCar => 3,
             Self::DaciaLoganPolice => 4,
         }
@@ -339,6 +361,7 @@ impl VehicleKind {
             11 => Self::Supercar,
             12 => Self::CitySuv,
             13 => Self::Taxi,
+            14 => Self::Brigadeiro,
             3 => Self::PoliceCar,
             4 => Self::PoliceCar,
             _ => Self::GoKart,
@@ -385,6 +408,7 @@ impl VehicleKind {
             Self::Supercar => "supercar",
             Self::CitySuv => "city_suv",
             Self::Taxi => "taxi",
+            Self::Brigadeiro => "brigadeiro",
             Self::PoliceCar => "police_car",
             Self::DaciaLoganPolice => "dacia_logan_police",
         }
@@ -402,6 +426,7 @@ impl VehicleKind {
             "supercar" => Self::Supercar,
             "city_suv" => Self::CitySuv,
             "taxi" => Self::Taxi,
+            "brigadeiro" => Self::Brigadeiro,
             "fire_truck" | "firetruck" | "pompieri" => Self::FireTruck,
             "police_car" | "policecar" | "police" | "politia" | "politie" | "bmw" => Self::PoliceCar,
             "dacia_logan_police" | "dacia_logan" | "dacia" | "logan" | "logan_politie" | "logan_police" => {
@@ -425,7 +450,21 @@ impl VehicleKind {
             "gokart:supercar" => Some(Self::Supercar),
             "gokart:city_suv" => Some(Self::CitySuv),
             "gokart:taxi" => Some(Self::Taxi),
+            "gokart:brigadeiro" => Some(Self::Brigadeiro),
             ITEM_POLICE_CAR => Some(Self::PoliceCar),
+            // VehicleUke („Flotă completă” v0.2.0) — alias către entitățile native
+            "vehicleuke:go_kart" => Some(Self::GoKart),
+            "vehicleuke:atv" => Some(Self::Atv),
+            "vehicleuke:quad_bike" => Some(Self::QuadBike),
+            "vehicleuke:off_roader" => Some(Self::OffRoader),
+            "vehicleuke:ambulance" => Some(Self::Ambulance),
+            "vehicleuke:smurd" => Some(Self::Smurd),
+            "vehicleuke:fire_truck" => Some(Self::FireTruck),
+            "vehicleuke:street_coupe" => Some(Self::StreetCoupe),
+            "vehicleuke:muscle_car" => Some(Self::MuscleCar),
+            "vehicleuke:city_suv" => Some(Self::CitySuv),
+            "vehicleuke:taxi" => Some(Self::Taxi),
+            "vehicleuke:logan_politie" => Some(Self::DaciaLoganPolice),
             _ => None,
         }
     }
@@ -444,6 +483,7 @@ impl VehicleKind {
             Self::Supercar => "gokart:supercar",
             Self::CitySuv => "gokart:city_suv",
             Self::Taxi => "gokart:taxi",
+            Self::Brigadeiro => "gokart:brigadeiro",
             Self::PoliceCar => ITEM_POLICE_CAR,
             Self::DaciaLoganPolice => ITEM_DACIA_LOGAN_POLICE,
         }
@@ -463,6 +503,7 @@ impl VehicleKind {
             Self::Supercar => "gokart.vehicle.supercar",
             Self::CitySuv => "gokart.vehicle.city_suv",
             Self::Taxi => "gokart.vehicle.taxi",
+            Self::Brigadeiro => "gokart.vehicle.brigadeiro",
             Self::PoliceCar => "gokart.vehicle.police_car",
             Self::DaciaLoganPolice => "gokart.vehicle.dacia_logan_police",
         }
@@ -474,7 +515,7 @@ impl VehicleKind {
             Self::QuadBike | Self::Atv => QUAD_BIKE_MAX_FUEL_MB,
             Self::OffRoader => OFF_ROADER_MAX_FUEL_MB,
             Self::DaciaLoganPolice => DACIA_LOGAN_MAX_FUEL_MB,
-            Self::PoliceCar | Self::Ambulance | Self::Smurd | Self::FireTruck | Self::StreetCoupe | Self::MuscleCar | Self::Supercar | Self::CitySuv | Self::Taxi => POLICE_CAR_MAX_FUEL_MB,
+            Self::PoliceCar | Self::Ambulance | Self::Smurd | Self::FireTruck | Self::StreetCoupe | Self::MuscleCar | Self::Supercar | Self::CitySuv | Self::Taxi | Self::Brigadeiro => POLICE_CAR_MAX_FUEL_MB,
         }
     }
 
@@ -607,6 +648,22 @@ impl VehicleKind {
                 rear_track_half_x: 13.23 / 16.0,
                 front_wheel_scale: [0.70, 1.24, 1.24],
                 rear_wheel_scale: [0.70, 1.24, 1.24],
+                ..Self::PoliceCar.layout()
+            },
+            Self::Brigadeiro => VehicleLayout {
+                // Full-size CC0 mesh: 1.87 m wide x 1.47 m tall x 4.29 m long; 1 unit = 1 block.
+                body_model: "gokart:block/brigadeiro_body",
+                body_scale: [1.0, 1.0, 1.0],
+                front_axle_z: 1.31,
+                rear_axle_z: -1.31,
+                wheelbase: 2.62,
+                front_track_half_x: 0.75,
+                rear_track_half_x: 0.75,
+                front_hub_y: 0.310,
+                rear_hub_y: 0.310,
+                front_wheel_scale: [0.70, 1.24, 1.24],
+                rear_wheel_scale: [0.70, 1.24, 1.24],
+                nose_light_dist: 2.45,
                 ..Self::PoliceCar.layout()
             },
             Self::StreetCoupe | Self::MuscleCar | Self::CitySuv | Self::Taxi => VehicleLayout {
@@ -820,6 +877,9 @@ impl EngineTier {
             ITEM_ENGINE_IRON => Some(Self::Iron),
             ITEM_ENGINE_GOLD => Some(Self::Gold),
             ITEM_ENGINE_DIAMOND => Some(Self::Diamond),
+            "vehicleuke:small_engine_iron" => Some(Self::Iron),
+            "vehicleuke:small_engine_gold" => Some(Self::Gold),
+            "vehicleuke:small_engine_diamond" => Some(Self::Diamond),
             _ => None,
         }
     }
@@ -984,6 +1044,9 @@ impl WheelType {
             ITEM_WHEEL_STANDARD => Some(Self::Standard),
             ITEM_WHEEL_SPORTS => Some(Self::Sports),
             ITEM_WHEEL_RACING => Some(Self::Racing),
+            "vehicleuke:standard_wheel" => Some(Self::Standard),
+            "vehicleuke:sports_wheel" => Some(Self::Sports),
+            "vehicleuke:racing_wheel" => Some(Self::Racing),
             _ => None,
         }
     }
@@ -1322,6 +1385,7 @@ impl KartSpec {
             VehicleKind::Supercar => Self { kind, paint: PaintColor::Blue, ..Self::default_police_car() },
             VehicleKind::CitySuv => Self { kind, paint: PaintColor::Gray, ..Self::default_police_car() },
             VehicleKind::Taxi => Self { kind, paint: PaintColor::Yellow, ..Self::default_police_car() },
+            VehicleKind::Brigadeiro => Self { kind, paint: PaintColor::White, ..Self::default_police_car() },
             VehicleKind::PoliceCar => Self::default_police_car(),
             VehicleKind::DaciaLoganPolice => Self::default_dacia_logan(),
         }
@@ -2051,7 +2115,7 @@ mod tests {
 
     #[test]
     fn street_cars_round_trip_and_have_separate_models() {
-        let kinds = [VehicleKind::StreetCoupe, VehicleKind::MuscleCar, VehicleKind::Supercar, VehicleKind::CitySuv, VehicleKind::Taxi];
+        let kinds = [VehicleKind::StreetCoupe, VehicleKind::MuscleCar, VehicleKind::Supercar, VehicleKind::CitySuv, VehicleKind::Taxi, VehicleKind::Brigadeiro];
         let mut models = std::collections::BTreeSet::new();
         for (i, kind) in kinds.into_iter().enumerate() {
             assert_eq!(VehicleKind::from_code(kind.code()), kind);

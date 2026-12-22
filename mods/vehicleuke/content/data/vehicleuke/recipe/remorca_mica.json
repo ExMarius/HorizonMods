@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "transportation",
+  "pattern": [
+    "W W",
+    "IRI",
+    "I I"
+  ],
+  "key": {
+    "W": "vehicleuke:standard_wheel",
+    "I": "minecraft:iron_ingot",
+    "R": "minecraft:redstone"
+  },
+  "result": {
+    "id": "vehicleuke:remorca_mica",
+    "count": 1
+  }
+}

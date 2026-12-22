@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "transportation",
+  "pattern": [
+    "I L",
+    "III",
+    "WEW"
+  ],
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "L": "minecraft:leather",
+    "W": "vehicleuke:standard_wheel",
+    "E": "vehicleuke:small_engine_iron"
+  },
+  "result": {
+    "id": "vehicleuke:go_kart",
+    "count": 1
+  }
+}

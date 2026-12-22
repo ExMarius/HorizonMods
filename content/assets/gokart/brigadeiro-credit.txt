@@ -1,0 +1,23 @@
+# Brigadeiro 1.8 — CC0 street hatchback body mesh
+
+- Source model: "Street Hatchback Brigadeiro" by Kayque Rotondo (kayquer)
+  - Pack: Rally Cars Low Poly 3D Models (GitHub `kayquer/rally-cars-low-poly-3d-models`)
+  - License: CC0 1.0 (public domain) — https://creativecommons.org/publicdomain/zero/1.0/
+  - Local source: `downloads/kayquer-rally-cars/street_hatchback_brigadeiro.glb`
+  - Original file size ~166 KB; model 1974-2010 fictional Brazilian street car.
+- `tools/import_brigadeiro.py` exports the body (Windows, doors, hood, tailgate,
+  interior, lights, plate, mirrors — wheels and shadow omitted: Horizon uses its
+  own animated wheels) to `models/block/brigadeiro.obj`, 1 unit = 1 m = 1 block,
+  centered on (0.5, y, 0.5), front at +Z. UVs are copied verbatim from the
+  source GLB; the model JSONs set "flip_v": true (the NeoForge OBJ loader
+  assumes V=0 at the top of the image and inverts the V axis for wavefront
+  files), which keeps the plate and livery art in their authored orientation
+  in game — matching the City Bus loader precedent. If the car ever appears
+  vertically mirrored in game, clear "flip_v" in the generated
+  brigadeiro_mesh_*.json / brigadeiro_body.json model files.
+  The plate/marker/grille detail keeps the source 256x256 texture.
+- Paint: the stock body texture is a light base coat (~184,184,200). Recolored
+  `brigadeiro_body_00..15.png` reuse it with hue swapped to the 16 Horizon paint
+  colors; shading is preserved per-pixel.
+- Plate texture `brigadeiro_plate.png` is the source 128x40 plate, unmodified.
+- Names, shapes and liveries are fictional; no real manufacturer or trademark.

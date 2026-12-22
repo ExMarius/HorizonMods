@@ -1,0 +1,18 @@
+{
+  "loader": "neoforge:obj",
+  "model": "gokart:models/block/brigadeiro.obj",
+  "shade_quads": true,
+  "flip_v": true,
+  "textures": {
+    "body": "gokart:block/brigadeiro_body_03",
+    "glass": "gokart:block/sport_window",
+    "housing": "gokart:block/sport_trim",
+    "black": "gokart:block/sport_trim",
+    "chrome": "gokart:block/brigadeiro_chrome",
+    "plate": "gokart:block/brigadeiro_plate",
+    "headlights": "gokart:block/sport_head",
+    "taillights": "gokart:block/sport_tail",
+    "headliner": "gokart:block/sport_trim",
+    "seat": "gokart:block/brigadeiro_seat"
+  }
+}

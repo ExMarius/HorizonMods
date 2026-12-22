@@ -1,0 +1,5 @@
+name = "VehicleUke"
+summary = "Original HD pixel-art vehicle collection for Horizon: Go-Kart, Logan Poliția, UTB 650, trailers. v0.2.0 is content-only."
+description = "A 100% original vehicle art and content pack for Horizon: own models, own procedurally-drawn HD pixel-art textures. Go-Kart, Dacia Logan Poliția, UTB 650, Quad Bike / ATV, 4x4 Off-Roader, City SUV, Street Coupé, Muscle Car, Taxi, Romanian Ambulance, SMURD, Fire Engine, RM2 and RM-5T trailers, plus crafting parts. EN/RO; creative tab; shaped recipes. IMPORTANT: v0.2.0 is content-only — the vehicle items are collectible/crafting items and do NOT spawn or place vehicles in-game. Drivable vehicles ship with the native VehicleUke engine (in development, see repository docs/vehicleuke-native-integration.md)."
+authors = ["ExMarius"]
+license = "MIT AND CC-BY-4.0"

@@ -1,0 +1,15 @@
+[package]
+name = "gokart"
+version = "0.13.14"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Go-Kart native mod for Horizon 26.3 inspired by MrCrayfish's Vehicle Mod"
+
+[lib]
+name = "gokart"
+path = "src/lib.rs"
+
+[dependencies]
+# The pinned SDK's API crate, fetched into .horizon/sdk/ by any `cargo horizon-mod` command (the
+# launcher builds against its own copy of the same build).
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }

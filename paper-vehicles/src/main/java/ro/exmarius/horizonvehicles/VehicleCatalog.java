@@ -22,6 +22,7 @@ public final class VehicleCatalog {
         new Entry("supercar", "Supercar", "supercar_body"),
         new Entry("city_suv", "City SUV", "city_suv_body"),
         new Entry("taxi", "Taxi", "taxi_body"),
+        new Entry("brigadeiro", "Brigadeiro 1.8", "brigadeiro_body"),
         new Entry("city_bus", "City Bus (prototip)", "prototype_minibus_body")
     );
 }

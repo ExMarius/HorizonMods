@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "transportation",
+  "pattern": [
+    "RLB",
+    "III",
+    "WEW"
+  ],
+  "key": {
+    "R": "minecraft:redstone",
+    "L": "minecraft:leather",
+    "B": "minecraft:lapis_lazuli",
+    "I": "minecraft:iron_ingot",
+    "W": "vehicleuke:racing_wheel",
+    "E": "vehicleuke:small_engine_diamond"
+  },
+  "result": {
+    "id": "vehicleuke:logan_politie",
+    "count": 1
+  }
+}

@@ -10,7 +10,7 @@ class PaperScaffold(unittest.TestCase):
     def test_catalog_points_to_existing_horizon_models(self):
         source = (PAPER / 'src/main/java/ro/exmarius/horizonvehicles/VehicleCatalog.java').read_text()
         entries = re.findall(r'new Entry\("([a-z_]+)", "[^"]+", "([a-z_]+)"\)', source)
-        self.assertEqual(len(entries), 14)
+        self.assertEqual(len(entries), 15)
         self.assertEqual(len({key for key, _ in entries}), len(entries))
         self.assertNotIn('dacia_logan_police', {key for key, _ in entries})
         for _, model in entries:
@@ -60,7 +60,7 @@ class ModelAudit(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         results = {row['vehicle']: row for row in module.audit()}
-        self.assertEqual(len(results), 14)
+        self.assertEqual(len(results), 15)
         self.assertEqual(results['city_bus']['loader'], 'neoforge:obj')
         self.assertTrue(results['go_kart']['unsupported_angles'])
         self.assertTrue(all(not row['missing_textures'] for row in results.values()))

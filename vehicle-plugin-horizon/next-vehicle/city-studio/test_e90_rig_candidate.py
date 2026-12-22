@@ -34,7 +34,7 @@ class RigCandidateTest(unittest.TestCase):
             self.assertIn('new E90CandidateRig(location, vehicleId, all)',rig)
             self.assertIn('e90Rig.hideWheels()',rig)
             self.assertIn('e90Rig.showWheels()',rig)
-            self.assertEqual(generated.count('new Group('),69)
+            self.assertEqual(generated.count('new Group('), len(manifest['cube_parts']) + len(manifest['mesh_parts']))
             for p in manifest['mesh_parts']:
                 if 'u' not in p: continue
                 u,v,n=p['u'],p['v'],p['normal']

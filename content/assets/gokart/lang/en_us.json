@@ -18,6 +18,8 @@
   "gokart.vehicle.city_suv": "City SUV",
   "item.gokart.taxi": "Taxi",
   "gokart.vehicle.taxi": "Taxi",
+  "item.gokart.brigadeiro": "Brigadeiro 1.8",
+  "gokart.vehicle.brigadeiro": "Brigadeiro 1.8",
   "item.gokart.fire_truck": "Fire Engine",
   "gokart.vehicle.fire_truck": "Fire Engine",
   "gokart.tooltip.place_fire_truck": "Right-click to deploy fire engine ([H]: siren)",

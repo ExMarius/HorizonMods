@@ -77,9 +77,15 @@ def optimize(source, destination):
                 sy=((hi[1]-8)-sum(world[i]*v[i] for i in range(3)))/(hi[1]-lo[1])
                 return sx,sy
             p0,p1,p2=src_coords(0,0),src_coords(1,0),src_coords(0,1)
-            # PIL transform coefficients map pixel centers in the output to input.
-            coeff=(p1[0]-p0[0],p2[0]-p0[0],p0[0]*64,p1[1]-p0[1],p2[1]-p0[1],p0[1]*64)
-            image=original.transform((64,64),Image.Transform.AFFINE,coeff,resample=Image.Resampling.NEAREST)
+            # PIL AFFINE maps output pixel coords to input pixel coords.
+            # Normalized source deltas scale by src_size/out_size per output
+            # pixel; offsets scale by src_size. BICUBIC (AFFINE has no LANCZOS)
+            # keeps the anti-aliased edges from the 256px mesh masks.
+            out_size = 64
+            sx, sy = original.width / out_size, original.height / out_size
+            coeff=((p1[0]-p0[0])*sx,(p2[0]-p0[0])*sx,p0[0]*original.width,
+                   (p1[1]-p0[1])*sy,(p2[1]-p0[1])*sy,p0[1]*original.height)
+            image=original.transform((out_size,out_size),Image.Transform.AFFINE,coeff,resample=Image.Resampling.BICUBIC)
             digest=hashlib.sha256(image.tobytes()).hexdigest()[:24]; tex='e90_wheel_optimized_'+digest
             image.save(texdir/(tex+'.png'));batch['textures'][tex]='horizonvehicles:item/'+tex
             low=[8+min(p[i] for p in corners) for i in range(3)]; high=[8+max(p[i] for p in corners) for i in range(3)]

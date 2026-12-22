@@ -1,0 +1,217 @@
+name: Vehicles V2 check (no deployment)
+on:
+  push:
+    branches: [arena/fb5f91ff-horizonmods]
+    paths:
+      - '.github/workflows/vehicles-v2-check.yml'
+      - '.github/workflows/vehicles-v2-deploy.yml'
+      - 'paper-vehicles/deploy/falix_install_vehicles_v2.py'
+      - 'paper-vehicles/deploy/falix_pack_merge_v2.py'
+      - 'paper-vehicles/deploy/falix_swap_v2_pack.py'
+      - 'paper-vehicles/deploy/merge_resource_packs.py'
+      - 'paper-vehicles/tests/test_v2_pack_merge.py'
+      - 'vehicles-v2/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install generator dependency
+        run: python3 -m pip install Pillow==11.3.0
+      - name: Generate sedan atlas, models and pack
+        run: |
+          cd vehicles-v2/tools
+          python3 gen_sedan.py
+          python3 make_pack_zip.py
+          python3 gen_bbmodel.py
+      - name: Verify bbmodel structure
+        run: |
+          python3 - <<'PY'
+          import json, uuid
+          m = json.load(open('vehicles-v2/models/v2_sedan.bbmodel'))
+          assert m['meta']['format_version'].startswith('5'), m['meta']
+          elems = m['elements']
+          names = [e['name'] for e in elems]
+          assert len(elems) >= 30, len(elems)
+          assert all(e['type'] == 'cube' for e in elems)
+          for n in ('wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'):
+              assert n in names, names
+          ids = set()
+          for e in elems:
+              uuid.UUID(e['uuid'])
+              ids.add(e['uuid'])
+              assert e['from'] != e['to']
+              assert set(e['faces']) == {'north', 'south', 'east', 'west', 'up', 'down'}
+              for f in e['faces'].values():
+                  assert len(f['uv']) == 4 and isinstance(f['texture'], int)
+          bones = {g['name'] for g in m['outliner']}
+          assert {'body', 'wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'} <= bones, bones
+          for g in m['outliner']:
+              for c in g['children']:
+                  assert c in ids
+          tex = m['textures'][0]
+          assert tex['source'].startswith('data:image/png;base64,')
+          print('bbmodel OK:', len(elems), 'elements,', len(m['outliner']), 'bones')
+          PY
+      - name: Verify pack structure and IDs
+        run: |
+          cd vehicles-v2/pack/build
+          test -f pack.mcmeta
+          test -f assets/horizonv2/models/item/v2_sedan_body.json
+          test -f assets/horizonv2/models/item/v2_sedan_wheel.json
+          test -f assets/horizonv2/items/v2_sedan_body.json
+          test -f assets/horizonv2/items/v2_sedan_wheel.json
+          test -f assets/horizonv2/textures/item/v2_sedan_atlas.png
+          python3 - <<'PY'
+          import json
+          meta = json.load(open('pack.mcmeta'))
+          assert meta['pack']['pack_format'] == 46, meta
+          body = json.load(open('assets/horizonv2/models/item/v2_sedan_body.json'))
+          assert len(body['elements']) >= 25, len(body['elements'])
+          assert all('from' in e and 'to' in e and 'faces' in e for e in body['elements'])
+          for e in body['elements']:
+              if 'rotation' in e:
+                  angle = e['rotation']['angle']
+                  assert angle % 22.5 == 0, e['name']
+          Items = [json.load(open(f'assets/horizonv2/items/{n}.json')) for n in ('v2_sedan_body', 'v2_sedan_wheel')]
+          for d in Items:
+              assert d['model']['type'] == 'minecraft:model'
+          print('pack structure OK:', len(body['elements']), 'body elements')
+          PY
+      - name: Show JDK and wrapper version
+        run: |
+          java -version
+          ls -la vehicles-v2/plugin/gradlew vehicles-v2/plugin/gradle/wrapper/
+          ./vehicles-v2/plugin/gradlew --version --console=plain
+      - name: Build plugin
+        run: |
+          set -o pipefail
+          ./vehicles-v2/plugin/gradlew -p vehicles-v2/plugin assemble --console=plain --stacktrace 2>&1 | tee build.log
+      - name: Report build failure tail
+        if: failure()
+        run: |
+          { grep -i -E -m 8 -B1 -A6 'what went wrong|could not|caused by|failed to|exception:|unsupported|noclassdef|cannot find' build.log || true; echo ---STACKTAIL---; tail -5 build.log; } | while IFS= read -r line; do
+            # strip CR, escape % and \r and : for workflow commands
+            clean=$(printf '%s' "$line" | tr -d '\r')
+            clean=${clean//%/%25}
+            clean=${clean//\/\\}
+            clean=${clean//:/\:}
+            echo "::error title=gradle::$clean"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vehicles-v2-pack
+          path: vehicles-v2/pack/build/horizon-v2-pack-1.21.4.zip
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vehicles-v2-plugin
+          path: vehicles-v2/plugin/build/libs/*.jar
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vehicles-v2-bbmodel
+          path: vehicles-v2/models/v2_sedan.bbmodel
+          retention-days: 7
+  smoke:
+    name: Paper 1.21.4 + BetterModel boot smoke test
+    needs: v2
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vehicles-v2-plugin
+          path: dist
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download Paper 1.21.4
+        run: |
+          set -e
+          latest=$(curl -fsSL https://fill.papermc.io/v3/projects/paper/versions/1.21.4 | python3 -c 'import json,sys; print(json.load(sys.stdin)["builds"][0])')
+          echo "latest 1.21.4 build: $latest"
+          build_meta=$(curl -fsSL "https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/${latest}")
+          url=$(printf '%s' "$build_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["downloads"]["server:default"]["url"])')
+          sha=$(printf '%s' "$build_meta" | python3 -c 'import json,sys; print(json.load(sys.stdin)["downloads"]["server:default"]["checksums"]["sha256"])')
+          curl -fsSL -o paper.jar "$url"
+          echo "$sha  paper.jar" | sha256sum -c -
+      - name: Download BetterModel 2.2.0
+        run: |
+          set -e
+          gh release download 2.2.0 --repo toxicity188/BetterModel --pattern '*-paper.jar' --dir bettermodel-dl
+          ls bettermodel-dl
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Prepare server
+        run: |
+          set -e
+          mkdir -p server/plugins/BetterModel/models
+          cp paper.jar server/
+          cp dist/*.jar server/plugins/
+          cp bettermodel-dl/*-paper.jar server/plugins/
+          cp vehicles-v2/models/v2_sedan.bbmodel server/plugins/BetterModel/models/
+          cd server
+          echo eula=true > eula.txt
+          printf 'online-mode=false\nspawn-protection=0\ndifficulty=peaceful\n' > server.properties
+          ls -laR plugins
+      - name: Boot server and verify plugins load
+        run: |
+          set -e
+          cd server
+          mkfifo server-in
+          nohup java -jar paper.jar --nogui < server-in > server.log 2>&1 &
+          echo $! > server.pid
+          exec 3> server-in
+          for i in $(seq 1 150); do
+            grep -q 'Done (' server.log && break
+            if ! kill -0 "$(cat server.pid)" 2>/dev/null; then echo 'server exited early'; tail -80 server.log; exit 1; fi
+            sleep 2
+          done
+          grep -q 'Done (' server.log || { echo 'server did not finish booting'; tail -80 server.log; exit 1; }
+          printf 'stop\n' >&3
+          exec 3>&-
+          for i in $(seq 1 60); do ! kill -0 "$(cat server.pid)" 2>/dev/null && break; sleep 2; done
+          echo '===== server.log (key lines)'
+          grep -E 'BetterModel|HorizonVehiclesV2|horizon|ERROR|SEVERE|Exception' server.log || true
+          echo '===== assertions'
+          grep -q 'HorizonVehiclesV2 enabled' server.log
+          grep -q 'Renderer: bettermodel' server.log
+          grep -qi 'BetterModel' server.log
+          if grep -E 'Failed to load model|Unable to load this asset|JsonParseException|UnsupportedOperationException|NoClassDefFoundError' server.log; then
+            echo 'BetterModel failed to load the model (see above)'; exit 1
+          fi
+          if grep -E 'ERROR|SEVERE' server.log; then
+            echo 'server logged errors (see above)'; exit 1
+          fi
+          find . -path '*BetterModel*build*.zip' -o -path '*BetterModel*build*' -name '*.zip' | grep -q . || { echo 'BetterModel pack zip not found'; find . -name '*.zip' | head; exit 1; }
+          echo 'SMOKE OK: paper 1.21.4 + bettermodel 2.2.0 + horizonv2 booted clean'
+      - name: Report smoke failure
+        if: failure()
+        run: |
+          cd server || exit 0
+          if [ -f server.log ]; then
+            { grep -i -E -m 12 -B2 -A5 'error|severe|exception|failed|bettermodel|horizon|Done \(' server.log || true; echo ---TAIL---; tail -20 server.log; } | while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | tr -d '\r')
+              clean=${clean//%/%25}
+              clean=${clean//\/\\}
+              clean=${clean//:/\:}
+              echo "::error title=smoke::$clean"
+            done
+          else
+            echo '::error title=smoke::server.log missing (boot step died before server start)'
+          fi
